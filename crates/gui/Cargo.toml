@@ -1,0 +1,16 @@
+[package]
+name = "arcsafe-gui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "arcsafe-gui"
+path = "src/main.rs"
+
+[dependencies]
+eframe.workspace = true
+anyhow.workspace = true
+arcsafe-core = { path = "../core" }
+unicode-bidi = "0.3.18"

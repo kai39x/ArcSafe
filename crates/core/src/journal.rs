@@ -1,0 +1,316 @@
+use crate::{
+    fsops,
+    plan::{Mode, Plan},
+};
+use anyhow::{Context, Result, bail, ensure};
+use serde::{Deserialize, Serialize};
+use std::{
+    fs::{File, OpenOptions},
+    io::{Read, Seek, SeekFrom, Write},
+    path::Path,
+};
+
+const MAGIC: &[u8] = b"ARCSAFE\x01\n";
+const MAX_FRAME: usize = 192 * 1024 * 1024;
+const FRAME_DIGEST: usize = 32;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum Record {
+    Staged {
+        index: usize,
+        hash: String,
+    },
+    Published {
+        index: usize,
+    },
+    Retry {
+        index: usize,
+    },
+    Cut {
+        index: usize,
+        end: u64,
+        allocated: Option<u64>,
+    },
+    Done,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Phase {
+    Staged,
+    Published,
+}
+
+#[derive(Debug)]
+pub struct Pending {
+    pub index: usize,
+    pub hash: String,
+    pub phase: Phase,
+}
+
+#[derive(Debug)]
+pub struct State {
+    pub pending: Option<Pending>,
+    pub completed: Vec<Option<String>>,
+    pub done: bool,
+    pub length: u64,
+    pub allocated: Option<u64>,
+    pub count: usize,
+}
+impl State {
+    fn new(plan: &Plan) -> Self {
+        Self {
+            pending: None,
+            completed: vec![None; plan.entries.len()],
+            done: false,
+            length: plan.original,
+            allocated: plan.original_allocated,
+            count: 0,
+        }
+    }
+
+    fn apply(&mut self, record: Record, plan: &Plan) -> Result<()> {
+        ensure!(!self.done, "Journal contains a record after completion");
+        match record {
+            Record::Staged { index, hash } => {
+                ensure!(
+                    self.pending.is_none()
+                        && self.completed.get(index).is_some_and(Option::is_none),
+                    "Invalid staging record"
+                );
+                ensure!(
+                    plan.mode != Mode::MaxSpace || index == self.count,
+                    "File staged out of cut order"
+                );
+                ensure!(
+                    blake3::Hash::from_hex(&hash).is_ok(),
+                    "Invalid staging digest"
+                );
+                self.pending = Some(Pending {
+                    index,
+                    hash,
+                    phase: Phase::Staged,
+                });
+            }
+            Record::Published { index } => {
+                let pending = self
+                    .pending
+                    .as_mut()
+                    .context("Publication without staging")?;
+                ensure!(
+                    pending.index == index && pending.phase == Phase::Staged,
+                    "Invalid publication record"
+                );
+                if plan.mode == Mode::Safe || plan.entries[index].extent.is_none() {
+                    self.complete()?;
+                } else {
+                    pending.phase = Phase::Published;
+                }
+            }
+            Record::Retry { index } => {
+                let pending = self.pending.as_ref().context("Retry without staging")?;
+                ensure!(
+                    pending.index == index && pending.phase == Phase::Staged,
+                    "Invalid retry record"
+                );
+                self.pending = None;
+            }
+            Record::Cut {
+                index,
+                end,
+                allocated,
+            } => {
+                let pending = self.pending.as_ref().context("Cut without publication")?;
+                ensure!(
+                    plan.mode == Mode::MaxSpace
+                        && pending.index == index
+                        && pending.phase == Phase::Published
+                        && end < self.length
+                        && plan.entries[index]
+                            .extent
+                            .as_ref()
+                            .is_some_and(|e| e.header == end),
+                    "Invalid cut record"
+                );
+                self.length = end;
+                self.allocated = allocated;
+                self.complete()?;
+            }
+            Record::Done => {
+                ensure!(
+                    self.pending.is_none() && self.count == plan.entries.len(),
+                    "Incomplete journal marked finished"
+                );
+                self.done = true;
+            }
+        }
+        Ok(())
+    }
+
+    fn complete(&mut self) -> Result<()> {
+        let pending = self.pending.take().context("Missing pending file")?;
+        self.completed[pending.index] = Some(pending.hash);
+        self.count += 1;
+        Ok(())
+    }
+}
+
+pub struct Journal {
+    file: File,
+    previous: [u8; FRAME_DIGEST],
+    valid_end: u64,
+    pub plan: Plan,
+    pub state: State,
+}
+
+impl Journal {
+    pub fn create(plan: Plan) -> Result<Self> {
+        plan.validate()?;
+        let parent = plan.journal.parent().context("Missing journal parent")?;
+        let mut temp = tempfile::NamedTempFile::new_in(parent)?;
+        fs2::FileExt::try_lock_exclusive(temp.as_file())?;
+        temp.write_all(MAGIC)?;
+        let previous = write_frame(&mut temp, &[0; FRAME_DIGEST], &serde_json::to_vec(&plan)?)?;
+        temp.as_file().sync_all()?;
+        let valid_end = temp.stream_position()?;
+        let file = temp
+            .persist_noclobber(&plan.journal)
+            .map_err(|e| e.error)
+            .context("Cannot publish new journal. A journal may already exist")?;
+        fsops::sync_dir(parent)?;
+        let state = State::new(&plan);
+        Ok(Self {
+            file,
+            previous,
+            valid_end,
+            plan,
+            state,
+        })
+    }
+
+    pub fn open(path: &Path, writable: bool) -> Result<Self> {
+        ensure!(
+            fsops::metadata(path)?
+                .context("Journal is missing")?
+                .is_file(),
+            "Journal must be a regular file"
+        );
+        let mut file = OpenOptions::new().read(true).write(writable).open(path)?;
+        if writable {
+            fs2::FileExt::try_lock_exclusive(&file)?;
+        } else {
+            fs2::FileExt::try_lock_shared(&file)?;
+        }
+        let mut magic = [0; MAGIC.len()];
+        file.read_exact(&mut magic)?;
+        ensure!(magic == MAGIC, "Unknown journal format");
+        let file_len = file.metadata()?.len();
+        let mut previous = [0u8; FRAME_DIGEST];
+        let bytes = read_frame(&mut file, file_len, &mut previous)?
+            .context("Journal plan is incomplete")?;
+        let plan: Plan = serde_json::from_slice(&bytes)?;
+        ensure!(
+            path == plan.journal,
+            "Journal is at a different path than recorded"
+        );
+        ensure!(
+            plan.archive.is_absolute()
+                && plan.output.is_absolute()
+                && plan.archive != plan.output
+                && path != plan.archive
+                && path != plan.output
+                && !path.starts_with(&plan.output)
+                && !plan.archive.starts_with(&plan.output),
+            "Invalid journal paths"
+        );
+        plan.validate()?;
+        let mut state = State::new(&plan);
+        let mut valid_end = file.stream_position()?;
+        while let Some(bytes) = read_frame(&mut file, file_len, &mut previous)? {
+            state.apply(serde_json::from_slice(&bytes)?, &plan)?;
+            valid_end = file.stream_position()?;
+        }
+        Ok(Self {
+            file,
+            previous,
+            valid_end,
+            plan,
+            state,
+        })
+    }
+
+    pub fn sync_all(&self) -> Result<()> {
+        self.file.sync_all().context("Cannot synchronize journal")
+    }
+
+    pub fn append(&mut self, record: Record) -> Result<()> {
+        let bytes = serde_json::to_vec(&record)?;
+        // Repair only a partial trailing frame. A complete bad digest is
+        // treated as corruption, even for the last record.
+        if self.file.metadata()?.len() != self.valid_end {
+            self.file.set_len(self.valid_end)?;
+            self.file.sync_all()?;
+        }
+        self.file.seek(SeekFrom::Start(self.valid_end))?;
+        self.previous = write_frame(&mut self.file, &self.previous, &bytes)?;
+        self.sync_all()?;
+        self.valid_end = self.file.stream_position()?;
+        self.state.apply(record, &self.plan)
+    }
+}
+
+fn frame_hash(previous: &[u8; FRAME_DIGEST], size: &[u8; 4], bytes: &[u8]) -> [u8; FRAME_DIGEST] {
+    let mut hash = blake3::Hasher::new();
+    hash.update(MAGIC);
+    hash.update(previous);
+    hash.update(size);
+    hash.update(bytes);
+    *hash.finalize().as_bytes()
+}
+
+fn write_frame(
+    file: &mut impl Write,
+    previous: &[u8; FRAME_DIGEST],
+    bytes: &[u8],
+) -> Result<[u8; FRAME_DIGEST]> {
+    ensure!(
+        !bytes.is_empty() && bytes.len() <= MAX_FRAME,
+        "Journal record exceeds the size limit"
+    );
+    let size = (bytes.len() as u32).to_le_bytes();
+    let hash = frame_hash(previous, &size, bytes);
+    file.write_all(&size)?;
+    file.write_all(bytes)?;
+    file.write_all(&hash)?;
+    Ok(hash)
+}
+
+fn read_frame(
+    file: &mut File,
+    len: u64,
+    previous: &mut [u8; FRAME_DIGEST],
+) -> Result<Option<Vec<u8>>> {
+    let available = len
+        .checked_sub(file.stream_position()?)
+        .context("Journal changed while reading")?;
+    if available < 4 {
+        return Ok(None);
+    }
+    let mut raw = [0u8; 4];
+    file.read_exact(&mut raw)?;
+    let size = u32::from_le_bytes(raw) as usize;
+    if size == 0 || size > MAX_FRAME {
+        bail!("Invalid journal frame length");
+    }
+    if available < 4 + size as u64 + FRAME_DIGEST as u64 {
+        return Ok(None);
+    }
+    let mut bytes = vec![0u8; size];
+    file.read_exact(&mut bytes)?;
+    let mut actual = [0u8; FRAME_DIGEST];
+    file.read_exact(&mut actual)?;
+    ensure!(
+        actual == frame_hash(previous, &raw, &bytes),
+        "Journal frame checksum mismatch"
+    );
+    *previous = actual;
+    Ok(Some(bytes))
+}

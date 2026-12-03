@@ -1,0 +1,32 @@
+[package]
+name = "arcsafe-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+default = ["windows-ntfs"]
+windows-ntfs = []
+
+[dependencies]
+anyhow.workspace = true
+blake3.workspace = true
+crc32fast.workspace = true
+fs2.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+uuid.workspace = true
+unicode-normalization.workspace = true
+arcsafe-formats = { path = "../formats" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+arcsafe-ntfs = { path = "../ntfs" }
+
+[dev-dependencies]
+arcsafe-testsupport = { path = "../testsupport" }
+proptest = "1.9"

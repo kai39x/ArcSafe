@@ -1,0 +1,89 @@
+use eframe::egui::{self, Color32};
+use std::path::PathBuf;
+
+pub const ACCENT: Color32 = Color32::from_rgb(160, 247, 190);
+const BORDER: Color32 = Color32::from_rgb(42, 60, 49);
+
+pub fn icon() -> egui::IconData {
+    eframe::icon_data::from_png_bytes(include_bytes!("../assets/arc-obsidian.png"))
+        .expect("embedded ArcSafe icon is a valid PNG")
+}
+
+pub fn setup(ctx: &egui::Context) -> egui::TextureHandle {
+    let mut visuals = egui::Visuals::dark();
+    visuals.panel_fill = Color32::BLACK;
+    visuals.window_fill = Color32::from_rgb(15, 20, 17);
+    visuals.extreme_bg_color = Color32::from_rgb(8, 13, 10);
+    visuals.selection.bg_fill = Color32::from_rgb(40, 91, 60);
+    visuals.hyperlink_color = ACCENT;
+    visuals.widgets.inactive.weak_bg_fill = Color32::from_rgb(21, 32, 25);
+    visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(30, 51, 38);
+    visuals.widgets.active.weak_bg_fill = Color32::from_rgb(36, 66, 48);
+    ctx.set_visuals(visuals);
+    ctx.style_mut(|style| {
+        style.spacing.item_spacing = egui::vec2(9.0, 9.0);
+        style.spacing.button_padding = egui::vec2(12.0, 6.0);
+        style.spacing.interact_size.y = 27.0;
+        style
+            .text_styles
+            .get_mut(&egui::TextStyle::Body)
+            .unwrap()
+            .size = 15.0;
+        style
+            .text_styles
+            .get_mut(&egui::TextStyle::Button)
+            .unwrap()
+            .size = 14.0;
+    });
+    install_font(ctx);
+    let icon = icon();
+    let image = egui::ColorImage::from_rgba_unmultiplied(
+        [icon.width as usize, icon.height as usize],
+        &icon.rgba,
+    );
+    ctx.load_texture("ArcSafe archive arc", image, egui::TextureOptions::LINEAR)
+}
+
+fn install_font(ctx: &egui::Context) {
+    let mut candidates = Vec::new();
+    if let Some(windows) = std::env::var_os("WINDIR") {
+        candidates.push(PathBuf::from(windows).join("Fonts").join("segoeui.ttf"));
+    }
+    candidates.extend([
+        PathBuf::from("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        PathBuf::from("/System/Library/Fonts/Supplemental/Arial.ttf"),
+    ]);
+    if let Some(font) = candidates.iter().find_map(|path| std::fs::read(path).ok()) {
+        let mut fonts = egui::FontDefinitions::default();
+        let family = "desktop".to_owned();
+        fonts
+            .font_data
+            .insert(family.clone(), egui::FontData::from_owned(font).into());
+        fonts
+            .families
+            .entry(egui::FontFamily::Proportional)
+            .or_default()
+            .insert(0, family);
+        ctx.set_fonts(fonts);
+    }
+}
+
+pub fn panel() -> egui::Frame {
+    egui::Frame::new()
+        .fill(Color32::from_rgb(15, 21, 17))
+        .stroke(egui::Stroke::new(1.0_f32, BORDER))
+        .inner_margin(17)
+        .corner_radius(12)
+}
+
+pub fn banner() -> egui::Frame {
+    panel().fill(Color32::from_rgb(16, 37, 26))
+}
+
+pub fn primary(label: impl Into<egui::WidgetText>) -> egui::Button<'static> {
+    let label: egui::WidgetText = label.into();
+    let rich = egui::RichText::new(label.text())
+        .color(Color32::from_rgb(11, 37, 22))
+        .strong();
+    egui::Button::new(rich).fill(ACCENT)
+}

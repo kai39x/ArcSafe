@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>ArcSafe — تصوّرات الواجهة والشعار</title>
+<link rel="stylesheet" href="preview.css">
+<body>
+<main class="gallery">
+  <header class="intro">
+    <div>
+      <div class="product" dir="ltr">ArcSafe</div>
+      <h1>الواجهة والشعار</h1>
+      <p>اختر تصميم الواجهة والشعار بشكل مستقل. جرّب الفحص والاستخراج والاستئناف على بيانات نموذجية.</p>
+    </div>
+    <button id="language" type="button" aria-label="تبديل لغة معاينة البرنامج">English UI</button>
+  </header>
+
+  <div class="directions" aria-label="تصميم الواجهة">
+    <button type="button" data-design="aurora" aria-pressed="true"><span class="swatch aurora"></span><span><b>أورورا</b><small>أزرق ليلي وزجاج ناعم</small></span></button>
+    <button type="button" data-design="oled" aria-pressed="false"><span class="swatch oled"></span><span><b>أوبسيديان</b><small>أسود OLED ولوحة فحص عملية</small></span></button>
+    <button type="button" data-design="studio" aria-pressed="false"><span class="swatch studio"></span><span><b>ستوديو</b><small>فاتح ومرتب على خطوات</small></span></button>
+  </div>
+
+  <section class="app" id="app" data-theme="aurora" lang="ar" dir="rtl" aria-label="معاينة واجهة ArcSafe">
+    <header class="titlebar">
+      <div class="product" dir="ltr"><img class="brand-icon" src="assets/arc.png" alt=""> ArcSafe</div>
+      <span class="demo" data-t="demo">معاينة</span>
+    </header>
+    <div class="workspace">
+      <nav class="nav" aria-label="شاشات المعاينة">
+        <button id="extract-tab" type="button" aria-pressed="true"><span aria-hidden="true">↧</span> <span data-t="extractTab">الاستخراج</span></button>
+        <button id="resume-tab" type="button" aria-pressed="false"><span aria-hidden="true">↻</span> <span data-t="resumeTab">الاستئناف</span></button>
+      </nav>
+
+      <div class="content">
+        <section class="hero">
+          <div class="hero-text">
+            <h2 id="screen-title">استخراج أرشيف</h2>
+            <p id="screen-hint">افحص الأرشيف والمساحة المتاحة قبل بدء الاستخراج.</p>
+          </div>
+          <div class="brand-art" aria-hidden="true">
+            <div class="orbit orbit-inner"></div>
+            <div class="orbit orbit-outer"></div>
+            <img class="brand-icon" src="assets/arc.png" alt="">
+          </div>
+        </section>
+
+        <section class="setup panel" aria-labelledby="setup-title">
+          <h3 id="setup-title" data-t="setup">الإعداد</h3>
+          <div id="paths">
+            <label class="path"><span data-t="archive">الأرشيف</span><input id="archive" dir="ltr" spellcheck="false"></label>
+            <label class="path"><span data-t="output">الإخراج</span><input id="output" dir="ltr" spellcheck="false"></label>
+          </div>
+          <label class="path" id="journal-field" hidden><span data-t="journal">سجل الاستئناف</span><input id="journal" dir="ltr" spellcheck="false"></label>
+          <div class="modes" id="modes" role="group" aria-label="Safe / Max-Space">
+            <button type="button" data-mode="safe" aria-pressed="true"><strong>Safe</strong><small data-t="safeSub">يحتفظ بالأرشيف الأصلي</small></button>
+            <button type="button" data-mode="max" aria-pressed="false"><strong>Max-Space</strong><small data-t="maxSub">يحرّر المساحة بقص المصدر</small></button>
+          </div>
+          <button id="check" class="action" type="button" data-t="check">افحص الأرشيف والمساحة</button>
+        </section>
+
+        <section class="review panel" aria-labelledby="review-title">
+          <div class="review-heading">
+            <h3 id="review-title" data-t="review">نتيجة الفحص</h3>
+            <span class="pill" id="status" data-status="idle" role="status"></span>
+          </div>
+          <div id="details" hidden>
+            <div class="file">
+              <span class="file-mark" aria-hidden="true">ZIP</span>
+              <div><b id="file-name" dir="ltr"></b><small id="file-meta"></small></div>
+            </div>
+            <dl class="stats">
+              <div><dt data-t="peak">المساحة المطلوبة</dt><dd id="peak" dir="ltr"></dd></div>
+              <div><dt data-t="free">المساحة المتاحة</dt><dd dir="ltr">28.6 GiB</dd></div>
+              <div><dt data-t="released">المساحة المتحررة</dt><dd id="released" dir="ltr"></dd></div>
+            </dl>
+          </div>
+          <p class="review-hint" id="review-hint"></p>
+          <div id="progress" hidden><progress id="meter" max="24" value="0"></progress><output id="file-count"></output></div>
+          <div class="danger" id="confirm-box" hidden>
+            <span data-t="warning">يُقص الأرشيف الأصلي نهائيًا. احتفظ بسجل الاستئناف.</span>
+            <label><input id="confirm" type="checkbox"><span data-t="confirm">أؤكّد قص الأرشيف</span></label>
+          </div>
+          <div class="actions">
+            <button id="start" class="action primary" type="button" disabled>استخراج</button>
+            <button id="stop" class="action" type="button" hidden data-t="stop">إيقاف مؤقت</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="logo-section" aria-labelledby="logo-title">
+    <div class="section-heading"><h2 id="logo-title">الشعارات</h2><p>اختيار الشعار يغيّره في المعاينة أعلاه.</p></div>
+    <div class="logo-grid">
+      <article><button type="button" data-logo="arc" aria-pressed="true"><img src="assets/arc.png" alt=""><span><b>قوس الأرشيف</b><small>قوس مضيء فوق صندوق أرشيف</small></span></button><a href="assets/arc.png" download>PNG</a><a href="assets/arc.ico" download>ICO</a></article>
+      <article><button type="button" data-logo="shield" aria-pressed="false"><img src="assets/shield.png" alt=""><span><b>درع التحقّق</b><small>درع هندسي مع علامة تأكيد</small></span></button><a href="assets/shield.png" download>PNG</a><a href="assets/shield.ico" download>ICO</a></article>
+      <article><button type="button" data-logo="stack" aria-pressed="false"><img src="assets/stack.png" alt=""><span><b>طبقات الأرشيف</b><small>ثلاث بطاقات داخل أيقونة بنفسجية</small></span></button><a href="assets/stack.png" download>PNG</a><a href="assets/stack.ico" download>ICO</a></article>
+    </div>
+  </section>
+</main>
+<script src="preview.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+[workspace]
+members = ["crates/formats", "crates/core", "crates/cli", "crates/gui", "crates/testsupport", "crates/ntfs"]
+default-members = ["crates/cli"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+anyhow = "1.0"
+blake3 = "1.8"
+clap = { version = "4.5", features = ["derive"] }
+clap_complete = "4.5"
+crc32fast = "1.5"
+eframe = { version = "0.33", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+flate2 = "1.1"
+fs2 = "0.4"
+rustix = { version = "1.1", features = ["fs"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tar = "0.4"
+tempfile = "3.23"
+uuid = { version = "1.18", features = ["v4", "serde"] }
+zip = { version = "8", default-features = false, features = ["deflate", "aes-crypto", "bzip2", "lzma", "zstd", "xz"] }
+xz2 = "0.1"
+zstd = "0.13"
+sevenz-rust2 = { version = "0.20", default-features = false }
+rars = { version = "0.13", default-features = false }
+bzip2 = "0.6"
+unicode-normalization = "0.1"

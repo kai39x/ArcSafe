@@ -1,0 +1,61 @@
+# Architecture
+
+## Workspace
+
+| Crate | Responsibilities |
+| --- | --- |
+| `formats` | Signature detection, index normalization, codec adapters and proof of independent input ranges |
+| `core` | Path policy, preflight, space estimate, durable journal, recovery, extraction and release |
+| `ntfs` | Win32 queries on open file and directory handles, fixed local volume identity and NTFS allocation changes |
+| `cli` | Commands, confirmations and progress text |
+| `gui` | Preflight screens, progress and cooperative control via a background worker |
+| `testsupport` | Locally generated archive fixtures |
+
+Both interfaces call the same extraction and recovery functions. UI callbacks can request a cooperative stop at file boundaries and between writes.
+
+## Plan and admission
+
+Source, output and journal paths are normalized under existing parents. The engine checks signatures, rejects conflicting destination paths and indexes the format before creating the journal. Max-Space additionally checks device identity, a native filesystem allowlist, hard-link count and directory sync. A locked file handle and a persistent sidecar lock protect cooperating destructive jobs. The sidecar remains on disk so a second process cannot create a new inode and acquire a different lock.
+
+The journal's initial frame includes the operation ID, paths, source size and mtime, full BLAKE3 digest, per-cut range digests, verification information, indexed extents and warnings. ZIP uses the relevant central-directory data in normalized form. TAR has no embedded payload checksums, so the index stores BLAKE3 of each payload. For independent 7z, the initial frame also stores the bounded metadata tail. A virtual reader can reconstruct the metadata using the surviving prefix and that tail. Reads of released packed ranges fail.
+
+Max-Space sorts independent ranges from highest to lowest offset. Each step's cut target is the start of that entry's physical range. Directory and empty entries without a packed 7z range publish first. A prefix outside any releasable range remains in the source.
+
+The estimate uses filesystem allocation units and checks the high-water mark immediately before each cut. Previously released allocation is credited for fully allocated sources on the ext family and for admitted, fully allocated NTFS sources. This is an estimate because free space can change during work and storage layers may retain blocks. Runtime preflight checks still apply before each staged file.
+
+## Write and cut protocol
+
+1. Create a private staged payload on the output volume. Bound decoded bytes by the plan. Flush and synchronize it, verify the archive checksum or baseline, then reread the staged data and verify its digest.
+2. Append and synchronize `Staged` with the output digest.
+3. Atomically publish without replacing a destination. On Linux this uses an exclusive rename. Synchronize the destination, ancestor entries and staging directory.
+4. Append and synchronize `Published`. This completes Safe entries and metadata-only 7z entries.
+5. For Max-Space payloads, recheck the source checkpoint, final output, volume and release-range digest. Truncate through the locked source handle, synchronize that file, then append and synchronize `Cut`.
+6. Append and synchronize `Done` after all entries are complete. Remove the empty operation staging directory. Retain the journal and source inode.
+
+Each record is a bounded length-prefixed JSON payload followed by a chained BLAKE3 digest. The first frame is written to a separate same-volume file, synchronized, published without replacement, and followed by a directory sync. A partial final frame can be removed on the next append. A complete frame with a bad digest is treated as corruption.
+
+## Resume
+
+Recovery checks the length against the last committed cut and the one cut authorized by a pending `Published` record, then verifies the remaining byte ranges. It verifies every recorded final output from disk. A pending staged file is reused only after size and digest validation. If the staged and final names are both absent while the source range remains intact, recovery can retry the entry. If a cut happened before its record, recovery verifies the final path and shorter source again before committing the checkpoint.
+
+## Durability decisions
+
+On destructive resume, core synchronizes the journal again before acting on a recovered publication. A process can die after the kernel accepts a complete journal frame and before the original writer finishes its synchronization call.
+
+Linux Max-Space uses exclusive rename, explicit directory synchronization, separate file synchronization and an append-only journal. Source storage must honor those writes. A future macOS implementation needs evidence for namespace and storage-cache ordering on APFS.
+
+### Windows and local NTFS
+
+Safe uses a read-only source handle. Both Windows modes publish the staged file and the initial journal by same-volume, no-replace move through `tempfile::persist_noclobber`. An existing destination causes publication to fail. Safe can be restarted from the original if a directory entry is lost. [Microsoft MoveFileExW](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw)
+
+The destructive profile admits single-volume, unencrypted ZIP and ZIP64 after proving independent Stored or Deflate ranges. Core requires an ordinary writable file with one hard link on fixed local NTFS and requires the archive, output and journal to share its volume GUID. It refuses sparse, compressed and EFS sources. It checks the archive's file ID, retains its locked handle with write/delete sharing denied and records the volume and file ID for recovery. Both interfaces call this path. [Volume identity from an open handle](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfinalpathnamebyhandlew) · [Volume information](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getvolumeinformationbyhandlew)
+
+1. Before extraction, synchronize the locked source and the existing archive, output and journal parents and their immediate parents where present. Fingerprint the source, synchronize the initial journal, publish it without replacement and flush the directory that holds its name.
+2. Check the decoded size and CRC, synchronize the staged file and verify its BLAKE3 digest by rereading it. Synchronize the staged record, then publish the final name without replacement. Flush the staging directory, final directory chain through the existing output parent and journal parent. Append and synchronize `Published`.
+3. Recheck the final file, archive identity, release range and directory barriers before shortening EOF. Request `FileAllocationInfo` on the same locked handle, check EOF and allocation against the cluster-rounded bound, then synchronize the source. Only then append and synchronize `Cut`. Recovery repeats the allocation and flush when EOF already moved and the cut record is pending. [Microsoft allocation information](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_allocation_info)
+
+Directory barriers open specific directories for writing with `FILE_FLAG_BACKUP_SEMANTICS` and apply `FlushFileBuffers` through `File::sync_all`. A failing barrier stops progress at that checkpoint. MS-FSA describes persisting directory metadata and flushing the underlying storage for NTFS. Win32 applies the caller's ACLs to directory handles. The tested ancestor had already survived a clean boot. No step requires a volume-wide flush or membership in Administrators. [MS-FSA flush operation](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-fsa/0de7dc40-9627-437e-a4df-c4696cdc3d02) · [NTFS implementation note](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-fsa/4e3695bd-7574-4f24-a223-b4679c065b63) · [Directory handles](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew) · [FlushFileBuffers](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers)
+
+On 2026-12-03 the portable Release CLI passed 20 Hyper-V guest power cuts as an ordinary user on Windows Server 2025. The host checked every published name and SHA-256, surviving archive prefix, journal state and post-resume output. Both formats returned 2,097,152 bytes to NTFS at the first cut. An earlier control that omitted source synchronization lost source data in six cases. Guest power-off exercises NTFS remount and recovery while the physical storage remains powered. [Controls and measurements](lab/ntfs/README.md)
+
+A split set needs locking, ordered identity and fingerprints for every volume. Even in Safe mode it needs an unambiguous policy for finding missing or renamed parts. This build refuses split sets before extraction.

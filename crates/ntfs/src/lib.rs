@@ -1,0 +1,97 @@
+//! Narrow Win32 adapter. All operations borrow an already-open file.
+#![cfg(windows)]
+
+use std::{fs::File, io, mem::size_of, os::windows::io::AsRawHandle, ptr::null_mut};
+use windows_sys::Win32::Storage::FileSystem::*;
+
+fn checked(ok: i32) -> io::Result<()> {
+    if ok == 0 {
+        Err(io::Error::last_os_error())
+    } else {
+        Ok(())
+    }
+}
+
+pub fn file_info(file: &File) -> io::Result<BY_HANDLE_FILE_INFORMATION> {
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: the borrowed handle is live and info is writable for the call.
+    checked(unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) })?;
+    Ok(info)
+}
+
+pub fn local_volume(file: &File) -> io::Result<String> {
+    // Only the 49-character volume GUID root is needed, but this API returns
+    // the full name. Allocate the size requested by Windows, including NUL.
+    let handle = file.as_raw_handle();
+    // SAFETY: null buffer with zero length is the documented sizing query.
+    let capacity = unsafe { GetFinalPathNameByHandleW(handle, null_mut(), 0, VOLUME_NAME_GUID) };
+    if capacity == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let mut name = vec![0u16; capacity as usize];
+    // SAFETY: the buffer contains capacity writable UTF-16 units.
+    let length =
+        unsafe { GetFinalPathNameByHandleW(handle, name.as_mut_ptr(), capacity, VOLUME_NAME_GUID) };
+    if length == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let prefix = r"\\?\Volume{";
+    let root_len = prefix.len() + 36 + 2;
+    if length >= capacity || (length as usize) < root_len {
+        return Err(io::Error::other("Expected a local volume GUID path"));
+    }
+    let root = String::from_utf16(&name[..root_len]).map_err(io::Error::other)?;
+    if !root.starts_with(prefix) || !root.ends_with("}\\") {
+        return Err(io::Error::other("Expected a local volume GUID root"));
+    }
+    name[root_len] = 0;
+    // SAFETY: name starts with the NUL-terminated volume root and trailing slash.
+    const DRIVE_FIXED: u32 = 3;
+    if unsafe { GetDriveTypeW(name.as_ptr()) } != DRIVE_FIXED {
+        return Err(io::Error::other("Expected a fixed local drive"));
+    }
+    Ok(root)
+}
+
+pub fn is_ntfs(file: &File) -> io::Result<bool> {
+    let mut name = [0u16; 32];
+    // SAFETY: optional outputs are null. The filesystem name buffer is writable.
+    checked(unsafe {
+        GetVolumeInformationByHandleW(
+            file.as_raw_handle(),
+            null_mut(),
+            0,
+            null_mut(),
+            null_mut(),
+            null_mut(),
+            name.as_mut_ptr(),
+            name.len() as u32,
+        )
+    })?;
+    Ok(name
+        .iter()
+        .copied()
+        .take_while(|&c| c != 0)
+        .eq("NTFS".encode_utf16()))
+}
+
+pub fn trim_to_eof(file: &File, end: u64) -> io::Result<()> {
+    if file.metadata()?.len() != end {
+        return Err(io::Error::other(
+            "Unexpected EOF before NTFS allocation change",
+        ));
+    }
+    let info = FILE_ALLOCATION_INFO {
+        AllocationSize: i64::try_from(end).map_err(io::Error::other)?,
+    };
+    // SAFETY: pointer/size describe a live FILE_ALLOCATION_INFO; Windows
+    // borrows it synchronously. Operation targets the original locked handle.
+    checked(unsafe {
+        SetFileInformationByHandle(
+            file.as_raw_handle(),
+            FileAllocationInfo,
+            (&raw const info).cast(),
+            size_of::<FILE_ALLOCATION_INFO>() as u32,
+        )
+    })
+}
