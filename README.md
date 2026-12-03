@@ -11,9 +11,9 @@
   <a href="LIMITATIONS.md">Format and platform limits</a>
 </p>
 
-![ArcSafe in English showing a successful ZIP preflight in Safe mode](docs/screenshots/preflight-en.jpg)
+![ArcSafe Obsidian extraction screen in English with Safe selected](docs/screenshots/obsidian-en.png)
 
-The Obsidian desktop app has English and Arabic controls. The desktop and CLI use the same Rust engine. Archive contents stay on your machine and ArcSafe has no telemetry. [Arabic screenshot](docs/screenshots/preflight-ar.jpg)
+The Obsidian desktop app has English and Arabic controls. The desktop and CLI use the same Rust engine. Archive contents stay on your machine and ArcSafe has no telemetry. [Arabic screenshot](docs/screenshots/obsidian-ar.png)
 
 ## Download and run
 
