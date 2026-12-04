@@ -62,7 +62,7 @@ fn crashed(root: &Path, mode: Mode, at: Boundary) -> Result<Request> {
     if mode == Mode::MaxSpace {
         command.env("ARCSAFE_CRASH_MAX", "1");
     }
-    let mut child = command.spawn()?;
+    let mut child = command.spawn().context("Cannot start crash test worker")?;
     let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
     loop {
         let line = lines.next().context("Worker exited before checkpoint")??;
@@ -71,8 +71,13 @@ fn crashed(root: &Path, mode: Mode, at: Boundary) -> Result<Request> {
         }
     }
     let competing = resume(job.journal.as_deref().unwrap(), true, None, |_| Ok(()));
-    child.kill()?;
-    assert!(!child.wait()?.success());
+    child.kill().context("Cannot kill crash test worker")?;
+    assert!(
+        !child
+            .wait()
+            .context("Cannot reap crash test worker")?
+            .success()
+    );
     let error = competing.unwrap_err();
     assert!(
         error.chain().any(|e| e
@@ -248,7 +253,10 @@ fn destructive_resume_at_each_boundary_without_data_loss() -> Result<()> {
             assert_eq!(shortened, original);
         }
         let journal = job.journal.as_deref().unwrap();
-        let before_resume = journal_status(journal)?.max_space_report().unwrap();
+        let before_resume = journal_status(journal)
+            .with_context(|| format!("Cannot inspect journal after killing worker at {at:?}"))?
+            .max_space_report()
+            .unwrap();
         let mut observed = None;
         resume(journal, true, None, |event| {
             if let Event::SpaceReport(report) = event {
@@ -257,7 +265,10 @@ fn destructive_resume_at_each_boundary_without_data_loss() -> Result<()> {
             Ok(())
         })?;
         assert_eq!(observed, Some(before_resume));
-        let finished = journal_status(journal)?.max_space_report().unwrap();
+        let finished = journal_status(journal)
+            .with_context(|| format!("Cannot inspect journal after resuming from {at:?}"))?
+            .max_space_report()
+            .unwrap();
         assert_eq!(finished.estimate, before_resume.estimate);
         assert_eq!(
             finished.estimate.unwrap().expected_logical_release,
