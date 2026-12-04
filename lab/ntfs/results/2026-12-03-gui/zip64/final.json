@@ -1,0 +1,37 @@
+﻿{
+    "archive":  {
+                    "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "length":  0
+                },
+    "journalSha256":  "1348B5EC96220BEC2FFD71059A2871615293D18D031FEBE5A724815D6D3AEEF1",
+    "files":  {
+                  "sub/b.bin":  "246615d4888978236597065e7f4de256483e84fe25e2c5df8e20682c19ecfd43",
+                  "a.bin":  "154158ee9376a2d384d524eb64876502f474608dba5f25a0c1dcd3ff2a4606a2"
+              },
+    "token":  {
+                  "sid":  "S-1-5-21-2465525057-521323347-2530597628-1000",
+                  "groups":  [
+                                 "S-1-5-21-2465525057-521323347-2530597628-513",
+                                 "S-1-1-0",
+                                 "S-1-5-32-545",
+                                 "S-1-5-2",
+                                 "S-1-5-11",
+                                 "S-1-5-15",
+                                 "S-1-5-113",
+                                 "S-1-5-64-10"
+                             ],
+                  "user":  "WIN-6S20LONPN2K\\ArcSafeWorker",
+                  "privileges":  [
+                                     "SeChangeNotifyPrivilege",
+                                     "SeIncreaseWorkingSetPrivilege"
+                                 ]
+              },
+    "boot":  "2026-12-03T12:57:37.8099180Z",
+    "state":  {
+                  "completed":  2,
+                  "done":  true,
+                  "index":  null,
+                  "pending":  null,
+                  "recordedLength":  0
+              }
+}

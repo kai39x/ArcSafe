@@ -1,0 +1,4 @@
+﻿{
+    "error":  "Failed to stop.\r\n\r\n\u0027ArcSafe-29323f72-16a4-441f-b105-f2bc738de2ed\u0027 failed to stop: Access is denied. (0x80070005). (Virtual machine ID AFC63C6E-FC1B-4509-B174-86F2D04A3C91)",
+    "location":  "At C:\\Users\\PCD\\Downloads\\ArcSafe\\target\\gui-hyperv\\controller.ps1:368 char:9\r\n+         Stop-VM -VM $vm\r\n+         ~~~~~~~~~~~~~~~"
+}

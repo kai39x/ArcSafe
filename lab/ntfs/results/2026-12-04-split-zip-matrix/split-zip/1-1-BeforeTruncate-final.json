@@ -1,0 +1,70 @@
+﻿{
+    "files":  {
+                  "sub/b.bin":  "246615d4888978236597065e7f4de256483e84fe25e2c5df8e20682c19ecfd43",
+                  "a.bin":  "73ee874d900758eef00aedc8bf6f60c817ab116d41d1bb9f964008e3fa724618"
+              },
+    "storage":  {
+                    "allocated":  0,
+                    "free":  4227506176,
+                    "parts":  {
+                                  "source.zip.001":  {
+                                                         "length":  0,
+                                                         "allocated":  0
+                                                     },
+                                  "source.zip.002":  {
+                                                         "length":  0,
+                                                         "allocated":  0
+                                                     },
+                                  "source.zip.003":  {
+                                                         "length":  0,
+                                                         "allocated":  0
+                                                     }
+                              },
+                    "length":  0
+                },
+    "archive":  {
+                    "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "length":  0
+                },
+    "journalSha256":  "04CD4C705AA3FBA844E78E8BD34F16F5DAAEDB05D5EAE0E3F9E15EA08B540FF9",
+    "token":  {
+                  "sid":  "S-1-5-21-4106075995-3979669660-2349292182-1000",
+                  "groups":  [
+                                 "S-1-5-21-4106075995-3979669660-2349292182-513",
+                                 "S-1-1-0",
+                                 "S-1-5-32-545",
+                                 "S-1-5-2",
+                                 "S-1-5-11",
+                                 "S-1-5-15",
+                                 "S-1-5-113",
+                                 "S-1-5-64-10"
+                             ],
+                  "user":  "WIN-L8U7E33MLBC\\ArcSafeWorker",
+                  "privileges":  [
+                                     "SeChangeNotifyPrivilege",
+                                     "SeIncreaseWorkingSetPrivilege"
+                                 ]
+              },
+    "parts":  {
+                  "source.zip.001":  {
+                                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                         "length":  0
+                                     },
+                  "source.zip.002":  {
+                                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                         "length":  0
+                                     },
+                  "source.zip.003":  {
+                                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                         "length":  0
+                                     }
+              },
+    "boot":  "2026-12-04T00:11:06.0854350Z",
+    "state":  {
+                  "completed":  2,
+                  "done":  true,
+                  "index":  null,
+                  "pending":  null,
+                  "recordedLength":  0
+              }
+}

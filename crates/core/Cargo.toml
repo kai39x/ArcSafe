@@ -6,8 +6,11 @@ rust-version.workspace = true
 license.workspace = true
 
 [features]
-default = ["windows-ntfs"]
+default = ["windows-ntfs", "windows-ntfs-split-zip"]
 windows-ntfs = []
+# Independent capability for Windows NTFS raw ZIP parts.
+windows-ntfs-split-zip = ["windows-ntfs"]
+lab-ntfs-zip-disks = ["windows-ntfs"]
 
 [dependencies]
 anyhow.workspace = true
@@ -28,5 +31,6 @@ rustix.workspace = true
 arcsafe-ntfs = { path = "../ntfs" }
 
 [dev-dependencies]
+rars = { workspace = true, features = ["write"] }
 arcsafe-testsupport = { path = "../testsupport" }
 proptest = "1.9"

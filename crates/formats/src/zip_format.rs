@@ -14,13 +14,63 @@ pub fn index(file: &mut File, info: &mut Inspection) -> Result<()> {
     // Disk numbers live in the end record even when parsing the central directory fails.
     if split_end_record(file)? {
         info.split = true;
-        info.safe_refusal = Some("Multi-volume ZIP reading is unavailable".into());
+        info.safe_refusal = Some(
+            "ZIP needs its complete set of numbered .z01, .z02, … parts next to the final .zip"
+                .into(),
+        );
         info.max_refusal = Some("ZIP directory points to multiple volumes".into());
         return Ok(());
     }
 
-    let mut zip =
-        zip::ZipArchive::new(file.try_clone()?).context("Invalid ZIP central directory")?;
+    index_for_cut(file.try_clone()?, info)
+}
+
+pub(crate) fn index_for_cut(reader: impl Read + Seek, info: &mut Inspection) -> Result<()> {
+    index_cut_layout(reader, info, false)
+}
+
+pub(crate) fn index_disk_zip_for_cut(
+    reader: impl Read + Seek,
+    info: &mut Inspection,
+) -> Result<()> {
+    index_cut_layout(reader, info, true)
+}
+
+fn index_cut_layout(
+    mut reader: impl Read + Seek,
+    info: &mut Inspection,
+    disk_zip: bool,
+) -> Result<()> {
+    if split_end_record(&mut reader)? {
+        info.max_refusal = Some("ZIP directory points to multiple disks".into());
+        info.safe_refusal = info.max_refusal.clone();
+        return Ok(());
+    }
+    let headers = index_entries(&mut reader, info)?;
+    info.max_refusal = if info.encrypted == Some(true) {
+        Some("Encrypted ZIP requires Safe mode".into())
+    } else {
+        match prove_layout(&mut reader, &headers, &info.entries, disk_zip) {
+            Ok(Some(first)) => {
+                // The split signature belongs to the first member's release range.
+                // The physical payload begins at the unchanged absolute data offset.
+                info.entries[first].extent.as_mut().unwrap().header = 0;
+                None
+            }
+            Ok(None) => None,
+            Err(error) => Some(format!("{error:#}")),
+        }
+    };
+    Ok(())
+}
+
+pub(crate) fn index_joined(reader: impl Read + Seek, info: &mut Inspection) -> Result<()> {
+    index_entries(reader, info)?;
+    Ok(())
+}
+
+fn index_entries(reader: impl Read + Seek, info: &mut Inspection) -> Result<Vec<Header>> {
+    let mut zip = zip::ZipArchive::new(reader).context("Invalid ZIP central directory")?;
     ensure!(zip.len() <= MAX_ENTRIES, "ZIP exceeds the entry limit");
     let mut headers = Vec::with_capacity(zip.len());
     for ordinal in 0..zip.len() {
@@ -81,20 +131,18 @@ pub fn index(file: &mut File, info: &mut Inspection) -> Result<()> {
     }
     info.encrypted = Some(headers.iter().any(|h| h.encrypted));
     info.solid = Some(false);
-    info.max_refusal = if info.encrypted == Some(true) {
-        Some("Encrypted ZIP requires Safe mode".into())
-    } else {
-        prove_layout(file, &headers, &info.entries)
-            .err()
-            .map(|e| format!("{e:#}"))
-    };
-    Ok(())
+    Ok(headers)
 }
 
-fn prove_layout(file: &mut File, headers: &[Header], entries: &[Entry]) -> Result<()> {
+fn prove_layout(
+    file: &mut (impl Read + Seek),
+    headers: &[Header],
+    entries: &[Entry],
+    disk_zip: bool,
+) -> Result<Option<usize>> {
     // For a destructive ZIP64 plan, validate the actual end record as well
     // as its locator. Disk numbers there must agree with single-volume input.
-    let len = file.metadata()?.len();
+    let len = file.seek(SeekFrom::End(0))?;
     let span = len.min(65_557 + 20);
     file.seek(SeekFrom::Start(len - span))?;
     let mut suffix = vec![0; span as usize];
@@ -126,12 +174,20 @@ fn prove_layout(file: &mut File, headers: &[Header], entries: &[Entry]) -> Resul
         );
     }
     if headers.is_empty() {
-        return Ok(());
+        return Ok(None);
     }
     let mut order: Vec<usize> = (0..headers.len()).collect();
     order.sort_unstable_by_key(|&i| headers[i].local);
+    let first = order[0];
+    let marker = disk_zip && headers[first].local == 4;
+    if marker {
+        file.rewind()?;
+        let mut bytes = [0; 4];
+        file.read_exact(&mut bytes)?;
+        ensure!(&bytes == b"PK\x07\x08", "Invalid ZIP split signature");
+    }
     ensure!(
-        headers[order[0]].local == 0,
+        headers[first].local == if marker { 4 } else { 0 },
         "ZIP has a leading region outside the indexed entries"
     );
     let central = headers
@@ -205,7 +261,7 @@ fn prove_layout(file: &mut File, headers: &[Header], entries: &[Entry]) -> Resul
         }
         previous_end = end;
     }
-    Ok(())
+    Ok(marker.then_some(first))
 }
 
 fn word(bytes: &[u8], at: usize) -> u16 {
@@ -215,8 +271,8 @@ fn dword(bytes: &[u8], at: usize) -> u32 {
     u32::from_le_bytes(bytes[at..at + 4].try_into().expect("four bytes"))
 }
 
-fn split_end_record(file: &mut File) -> Result<bool> {
-    let len = file.metadata()?.len();
+fn split_end_record(file: &mut (impl Read + Seek)) -> Result<bool> {
+    let len = file.seek(SeekFrom::End(0))?;
     let suffix = len.min(65_557);
     file.seek(SeekFrom::Start(len - suffix))?;
     let mut tail = vec![0; suffix as usize];
@@ -230,16 +286,22 @@ fn split_end_record(file: &mut File) -> Result<bool> {
         }
         return Ok(word(rest, 4) != 0 || word(rest, 6) != 0 || word(rest, 8) != word(rest, 10));
     }
-    bail!("ZIP end record is missing, truncated or followed by extra data")
+    bail!(integrity::Damage(
+        "ZIP end record is missing, truncated or followed by extra data"
+    ))
 }
 
 pub fn stream(
-    file: &mut File,
+    file: impl Read + Seek,
     password: Option<&[u8]>,
+    selected: Option<&std::collections::BTreeSet<usize>>,
     mut visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
 ) -> Result<()> {
     let mut zip = zip::ZipArchive::new(file)?;
     for ordinal in 0..zip.len() {
+        if selected.is_some_and(|ordinals| !ordinals.contains(&ordinal)) {
+            continue;
+        }
         let encrypted = zip.by_index_raw(ordinal)?.encrypted();
         let mut item = if encrypted {
             zip.by_index_decrypt(
@@ -252,4 +314,13 @@ pub fn stream(
         visit(ordinal, &mut item).with_context(|| format!("ZIP entry {ordinal}"))?;
     }
     Ok(())
+}
+
+pub fn stream_selected(
+    file: &mut File,
+    password: Option<&[u8]>,
+    selected: &std::collections::BTreeSet<usize>,
+    visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
+) -> Result<()> {
+    stream(file, password, Some(selected), visit)
 }

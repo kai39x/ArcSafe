@@ -1,0 +1,17 @@
+{
+  "state": {
+    "completed": 1,
+    "done": false,
+    "index": 1,
+    "pending": "Staged",
+    "recordedLength": 2097207
+  },
+  "archive": {
+    "length": 2097207,
+    "sha256": "ebcc1a7c786d6f965857708b02eaf0eac1382bf34698fa66c469518416c8dd2a"
+  },
+  "files": {
+    "sub/b.bin": "246615d4888978236597065e7f4de256483e84fe25e2c5df8e20682c19ecfd43"
+  },
+  "journalSHA256": "482b5f0ed962123fa4fd20d5a4a97760b2617b22b42bf536857d2df4072f5b88"
+}

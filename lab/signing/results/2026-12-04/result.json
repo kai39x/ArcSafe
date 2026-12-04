@@ -1,0 +1,18 @@
+{
+  "method": "ArcSafe packager: SignTool sign /tr /td",
+  "timestamp_requests_verified_with_sha256": 2,
+  "files": {
+    "arcsafe.exe": {
+      "unsigned_sha256": "24d089c4e8bbdbf01fdb385ac608192439dbf0036170e4745030847bcdef9825",
+      "test_signed_sha256": "17caacd99ef7d4cc73d5e27d0e329f267219df88662d627732e0f9915f7c32fc",
+      "signtool_verify_exit": 0,
+      "timestamp_report": "The signature is timestamped: Fri Dec 04 02:23:20 2026"
+    },
+    "arcsafe-gui.exe": {
+      "unsigned_sha256": "81f1be990ad99360b4959f828ae9969146b3f25dff9776018fdb34c497ca36db",
+      "test_signed_sha256": "e9ecb25299d77617566686551de5d9192138d665c88d9c30f0967c9796db8b95",
+      "signtool_verify_exit": 0,
+      "timestamp_report": "The signature is timestamped: Fri Dec 04 02:23:21 2026"
+    }
+  }
+}

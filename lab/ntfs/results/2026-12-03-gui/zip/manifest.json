@@ -1,0 +1,27 @@
+{
+  "kind": "zip",
+  "prefixes": [
+    {
+      "length": 3663445,
+      "sha256": "0df882521e8d85b732b9bcc2f7504a4d6b5167e000fc35efc0da7735411b50cd"
+    },
+    {
+      "length": 1565486,
+      "sha256": "2a5c33b133c1b963b1068ca567aa946051ebdbdf512f4b5283bbeaf367acc458"
+    },
+    {
+      "length": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "members": [
+    {
+      "path": "sub/b.bin",
+      "sha256": "246615d4888978236597065e7f4de256483e84fe25e2c5df8e20682c19ecfd43"
+    },
+    {
+      "path": "a.bin",
+      "sha256": "154158ee9376a2d384d524eb64876502f474608dba5f25a0c1dcd3ff2a4606a2"
+    }
+  ]
+}

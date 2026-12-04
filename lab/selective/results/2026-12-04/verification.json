@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-04",
+  "platform": "Windows 11",
+  "mode": "Safe",
+  "source": {
+    "name": "sample for drag.zip",
+    "bytes": 383,
+    "sha256_before": "5c6fdc3b4047ed5a28ec599861ec68ed9d27618ef3118f594d4737af29683233",
+    "sha256_after": "5c6fdc3b4047ed5a28ec599861ec68ed9d27618ef3118f594d4737af29683233"
+  },
+  "selectors": [
+    "Keep folder/",
+    "Take.txt"
+  ],
+  "files": {
+    "Keep folder/ملف Server.txt": {
+      "bytes": 16,
+      "sha256_explorer": "5c6402f28e0dd9f69cbaba0a42728890b96e1440152fefbca3aab6093e50f22c",
+      "sha256_cli": "5c6402f28e0dd9f69cbaba0a42728890b96e1440152fefbca3aab6093e50f22c"
+    },
+    "Take.txt": {
+      "bytes": 14,
+      "sha256_explorer": "c2da0b7439630bdc84fd8ab2696a2cc9385fa314d91c24030d5bd6b6c94bf059",
+      "sha256_cli": "c2da0b7439630bdc84fd8ab2696a2cc9385fa314d91c24030d5bd6b6c94bf059"
+    }
+  },
+  "gui_temporary_journal": {
+    "completed": 2,
+    "done": true,
+    "index": null,
+    "pending": null,
+    "recordedLength": 383
+  },
+  "match": {
+    "paths": true,
+    "file_hashes": true,
+    "source_unchanged": true
+  }
+}

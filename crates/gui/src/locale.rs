@@ -1,4 +1,4 @@
-use std::borrow::Cow;
+use std::{borrow::Cow, path::Path};
 use unicode_bidi::{BidiInfo, Level};
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -23,8 +23,26 @@ impl Language {
 
     pub fn status(self, message: &str) -> Cow<'_, str> {
         let arabic = match message {
+            crate::explorer::INVALID_SELECTION => "اختر أرشيفًا واحدًا بمسار كامل من المستكشف.",
             "Reading archive metadata and checking free space…" => {
                 "جار فحص الأرشيف والمساحة المتاحة…"
+            }
+            "Reading archive contents…" => "جار قراءة محتويات الأرشيف…",
+            "Preparing selection to drag…" => "جار تجهيز الملفات المحددة للسحب…",
+            "Selection copied." => "نُسخت الملفات المحددة.",
+            "Drop the selection into an Explorer folder." => {
+                "أفلت الملفات المحددة داخل مجلد في مستكشف ويندوز."
+            }
+            "Checking archive integrity…" => "جار فحص سلامة الأرشيف…",
+            "The ZIP requires a password" => "أدخل كلمة مرور الأرشيف لإكمال الفحص.",
+            "The archive was readable, but independent checksums could not cover all payload data" => {
+                "تمت قراءة الأرشيف.\nمجاميع التحقق المتاحة لا تغطي كل البيانات."
+            }
+            "Selection changed. Check archive and disk space again." => {
+                "تغيّر التحديد. أعد فحص الأرشيف والمساحة."
+            }
+            "The archive changed since preview. Preview its contents again" => {
+                "تغيّر الأرشيف منذ المعاينة. أعد فتح محتوياته."
             }
             "Checking journal…" => "جار فحص سجل الاستئناف…",
             "Checking the checkpoint and cleaning staging…" => {
@@ -32,8 +50,12 @@ impl Language {
             }
             "Validating the source and journal…" => "جار التحقق من المصدر والسجل…",
             "Extracting…" => "جار الاستخراج…",
-            "Stopped safely. Open the journal to continue." => {
-                "توقفت العملية بأمان. افتح السجل للمتابعة."
+            crate::STOPPED_MESSAGE => "توقفت العملية بأمان. اضغط استئناف للمتابعة.",
+            "The journal does not match this recent extraction" => {
+                "السجل لا يطابق عملية الاستخراج المحددة."
+            }
+            "The journal was replaced. Open it again before resuming" => {
+                "استُبدل السجل. افتحه مجددًا قبل الاستئناف."
             }
             "The worker exited. Check the journal before continuing." => {
                 "توقفت العملية. افحص السجل قبل المتابعة."
@@ -46,9 +68,46 @@ impl Language {
     }
 }
 
+pub fn file_name(path: &Path) -> Cow<'_, str> {
+    let label = path
+        .file_name()
+        .unwrap_or(path.as_os_str())
+        .to_string_lossy();
+    match label {
+        Cow::Borrowed(label) => archive_name(label),
+        Cow::Owned(label) => Cow::Owned(archive_name(&label).into_owned()),
+    }
+}
+
+pub fn archive_name(label: &str) -> Cow<'_, str> {
+    if label.chars().any(|ch| forms(ch)[0] != '\0') {
+        Cow::Owned(visual_arabic(label))
+    } else {
+        Cow::Borrowed(label)
+    }
+}
+
+pub fn diagnostic(message: &str) -> Cow<'_, str> {
+    if message.chars().any(|ch| forms(ch)[0] != '\0') {
+        Cow::Owned(
+            message
+                .lines()
+                .map(|line| shape_line(line, None))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )
+    } else {
+        Cow::Borrowed(message)
+    }
+}
+
 // egui 0.33 draws glyphs in visual order without contextual Arabic joining.
 // Shape display labels only. Editable paths, passwords and journal data stay logical.
 fn visual_arabic(text: &str) -> String {
+    shape_line(text, Some(Level::rtl()))
+}
+
+fn shape_line(text: &str, direction: Option<Level>) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut shaped = String::with_capacity(text.len());
     let mut i = 0;
@@ -76,13 +135,13 @@ fn visual_arabic(text: &str) -> String {
         i += 1;
     }
 
-    let bidi = BidiInfo::new(&shaped, Some(Level::rtl()));
+    let bidi = BidiInfo::new(&shaped, direction);
     bidi.paragraphs.first().map_or_else(String::new, |para| {
         bidi.reorder_line(para, para.range.clone()).into_owned()
     })
 }
 
-fn forms(ch: char) -> [char; 4] {
+pub(crate) fn forms(ch: char) -> [char; 4] {
     // Unicode Arabic Presentation Forms-B, in isolated, final, initial, medial order.
     match ch {
         'ء' => ['ﺀ', '\0', '\0', '\0'],
@@ -121,6 +180,13 @@ fn forms(ch: char) -> [char; 4] {
         'و' => ['ﻭ', 'ﻮ', '\0', '\0'],
         'ى' => ['ﻯ', 'ﻰ', '\0', '\0'],
         'ي' => ['ﻱ', 'ﻲ', 'ﻳ', 'ﻴ'],
+        'ـ' => ['ـ'; 4],
+        'پ' => ['ﭖ', 'ﭗ', 'ﭘ', 'ﭙ'],
+        'چ' => ['ﭺ', 'ﭻ', 'ﭼ', 'ﭽ'],
+        'ژ' => ['ﮊ', 'ﮋ', '\0', '\0'],
+        'گ' => ['ﮒ', 'ﮓ', 'ﮔ', 'ﮕ'],
+        'ک' => ['ﮎ', 'ﮏ', 'ﮐ', 'ﮑ'],
+        'ی' => ['ﯼ', 'ﯽ', 'ﯾ', 'ﯿ'],
         _ => ['\0'; 4],
     }
 }

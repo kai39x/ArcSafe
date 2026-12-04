@@ -1,0 +1,3 @@
+﻿"format","allocatedBefore","allocatedAfterEof","allocatedAfter","freeBefore","freeAfterEof","freeAfter","allocatedReleased","volumeFreeDelta","logicalReleased"
+"zip","4198400","4198400","2101248","4246425600","4246425600","4248522752","2097152","2097152","2097959"
+"zip64","4198400","4198400","2101248","4242227200","4242227200","4244324352","2097152","2097152","2098103"

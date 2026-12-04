@@ -1,0 +1,17 @@
+﻿{
+    "repetitions":  1,
+    "barrier":  "writable NTFS directories and journal handle",
+    "disk":  "{ba8a37a4-1dca-49c1-b89a-817b2a9132b8}",
+    "volume":  "\\\\?\\Volume{97a6d9d7-6f95-46e3-b1bd-6e271e2effe1}\\",
+    "serial":  "20A61944",
+    "bootBaseline":  "C:\\Users\\PCD\\Downloads\\ArcSafe\\target\\ArcSafe-976eaf4a-7cec-45ca-806c-2f348b3f073c\\guest.vhdx",
+    "uniqueDisk":  "600224805D3C1ADBD483FDF01E9CBB7F",
+    "guestOS":  "10.0.26100",
+    "dataVhd":  "C:\\Users\\PCD\\Downloads\\ArcSafe\\target\\ArcSafe-976eaf4a-7cec-45ca-806c-2f348b3f073c\\data.vhdx",
+    "hostOS":  "Microsoft Windows NT 10.0.26200.0",
+    "workerSHA256":  "48F13B9DAEC3E6F3E3E5C5A0A6F72180EA4A26364252CF234CD23589143F6827",
+    "vm":  "26c5e3c2-3d71-4e8d-b05b-6911606a9731",
+    "guestCliSHA256":  "48F13B9DAEC3E6F3E3E5C5A0A6F72180EA4A26364252CF234CD23589143F6827",
+    "partition":  "{97a6d9d7-6f95-46e3-b1bd-6e271e2effe1}",
+    "workerSid":  "S-1-5-21-4200260321-2635095574-575127229-1000"
+}

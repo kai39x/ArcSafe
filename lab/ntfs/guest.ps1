@@ -18,30 +18,18 @@ if ($vol.DriveFormat -ne 'NTFS' -or $vol.VolumeLabel -cne 'ArcSafeLab') {
     throw 'R: must be the dedicated ArcSafeLab NTFS volume'
 }
 $root = "R:\ArcSafeCases\ArcSafe-$Id"
-$archive = Join-Path $root 'source.zip'
-
-if ($Action -eq 'snapshot') {
-    $files = @{}
-    $out = Join-Path $root 'out'
-    if (Test-Path -LiteralPath $out) {
-        Get-ChildItem -LiteralPath $out -Recurse -File -Force | ForEach-Object {
-            $name = $_.FullName.Substring($out.Length + 1).Replace('\','/')
-            $files[$name] = (Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant()
-        }
-    }
-    $source = if (Test-Path -LiteralPath $archive) {
-        @{ length = (Get-Item -LiteralPath $archive).Length
-           sha256 = (Get-FileHash -LiteralPath $archive).Hash.ToLowerInvariant() }
-    }
-    $journalPath = Join-Path $root 'journal'
-    $journalHash = if (Test-Path -LiteralPath $journalPath) { (Get-FileHash -LiteralPath $journalPath).Hash }
-    @{
-        files = $files; archive = $source; journalSha256 = $journalHash; token=$token
-    } | ConvertTo-Json -Compress -Depth 6
-    return
+$parts = @(Get-ChildItem -LiteralPath $root -File -Filter 'source.zip.*' |
+    Where-Object Name -Match '^source\.zip\.[0-9]{3}$' | Sort-Object Name)
+if ($parts.Count -eq 0 -and (Test-Path -LiteralPath "$root\source.z01")) {
+    $parts = @(Get-Item -LiteralPath "$root\source.z01","$root\source.z02","$root\source.zip")
 }
+$archive = if ($parts.Count -gt 0) {
+    if ($parts.Count -ne 3) { throw 'Expected all three generated ZIP parts' }
+    $parts[1].FullName
+} else { Join-Path $root 'source.zip' }
 
-if ($Action -eq 'measure') {
+if (($Action -eq 'measure' -or ($Action -eq 'snapshot' -and $parts.Count -gt 0)) -and
+    -not ('ArcSafeAllocation' -as [type])) {
     # FILE_STANDARD_INFO.AllocationSize includes cluster rounding. Query through
     # a shared handle while the core still owns and locks the archive.
     Add-Type -TypeDefinition @'
@@ -73,6 +61,52 @@ public static class ArcSafeAllocation {
 '@
 }
 
+function Measure-Storage {
+    $paths = if ($parts.Count -gt 0) { $parts.FullName } else { @($archive) }
+    $perPart = @{}
+    $allocated = 0L
+    $length = 0L
+    foreach ($path in $paths) {
+        $eof = (Get-Item -LiteralPath $path).Length
+        $bytes = [ArcSafeAllocation]::Bytes($path)
+        $allocated += $bytes
+        $length += $eof
+        $perPart[(Split-Path -Leaf $path)] = @{allocated=$bytes; length=$eof}
+    }
+    @{
+        allocated = $allocated; length = $length; parts = $perPart
+        free = [IO.DriveInfo]::new('R').TotalFreeSpace
+    }
+}
+
+if ($Action -eq 'snapshot') {
+    $files = @{}
+    $out = Join-Path $root 'out'
+    if (Test-Path -LiteralPath $out) {
+        Get-ChildItem -LiteralPath $out -Recurse -File -Force | ForEach-Object {
+            $name = $_.FullName.Substring($out.Length + 1).Replace('\','/')
+            $files[$name] = (Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant()
+        }
+    }
+    $source = if (Test-Path -LiteralPath $archive) {
+        @{ length = (Get-Item -LiteralPath $archive).Length
+           sha256 = (Get-FileHash -LiteralPath $archive).Hash.ToLowerInvariant() }
+    }
+    $journalPath = Join-Path $root 'journal'
+    $journalHash = if (Test-Path -LiteralPath $journalPath) { (Get-FileHash -LiteralPath $journalPath).Hash }
+    $partState = @{}
+    foreach ($part in $parts) {
+        $partState[$part.Name] = @{length=$part.Length; sha256=(Get-FileHash -LiteralPath $part.FullName).Hash.ToLowerInvariant()}
+    }
+    $storage = if ($parts.Count -gt 0) { Measure-Storage }
+    if (-not $journalHash) { throw 'No journal survived' }
+    @{
+        files = $files; archive = $source; parts = $partState; journalSha256 = $journalHash; token=$token; storage=$storage
+    } | ConvertTo-Json -Compress -Depth 6
+    return
+}
+
+
 $journal = "$root\journal"
 $start = [Diagnostics.ProcessStartInfo]::new()
 $start.FileName = 'C:\ArcSafeLab\arcsafe.exe'
@@ -101,12 +135,8 @@ try {
             # CLI remains blocked on its anonymous stdin pipe until VM power-off.
             while ($true) { Start-Sleep -Seconds 1 }
         }
-        if ($Action -eq 'measure' -and $number -eq 1 -and $point -in 'BeforeTruncate','BeforeAllocation','CutSynced') {
-            $samples[$point] = @{
-                allocated = [ArcSafeAllocation]::Bytes($archive)
-                free = [IO.DriveInfo]::new('R').TotalFreeSpace
-                length = (Get-Item -LiteralPath $archive).Length
-            }
+        if ($Action -eq 'measure' -and $number -eq $Cut -and $point -in 'BeforeTruncate','BeforeAllocation','PartTruncated','CutSynced') {
+            $samples[$point] = Measure-Storage
         }
         $proc.StandardInput.WriteLine('continue')
         $proc.StandardInput.Flush()
@@ -117,8 +147,9 @@ try {
 } finally { $proc.Dispose() }
 if ($Action -eq 'measure') {
     if ($samples.Count -ne 3) { throw 'Missing allocation samples' }
+    $afterEof = if ($parts.Count -gt 0) { $samples.PartTruncated } else { $samples.BeforeAllocation }
     @{
-        before=$samples.BeforeTruncate; afterEof=$samples.BeforeAllocation; after=$samples.CutSynced; token=$token
+        cut=$Cut; before=$samples.BeforeTruncate; afterEof=$afterEof; after=$samples.CutSynced; token=$token
         allocatedReleased = [long]$samples.BeforeTruncate.allocated - $samples.CutSynced.allocated
         volumeFreeDelta = [long]$samples.CutSynced.free - $samples.BeforeTruncate.free
         logicalReleased = [long]$samples.BeforeTruncate.length - $samples.CutSynced.length

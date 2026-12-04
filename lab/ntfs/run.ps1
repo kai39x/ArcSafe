@@ -5,7 +5,10 @@ param(
     [Parameter(Mandatory)][string]$BaseVhdx,
     [Parameter(Mandatory,ParameterSetName='Prepared')][pscredential]$GuestCredential,
     [Parameter(Mandatory,ParameterSetName='Evaluation')][switch]$EvaluationFirstBoot,
-    [ValidateRange(1,20)][int]$Repetitions = 1
+    [ValidateRange(1,20)][int]$Repetitions = 1,
+    [switch]$SplitZip,
+    [switch]$GuiSplit,
+    [switch]$ZipDisks
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
@@ -14,10 +17,14 @@ if ($image.Attached -or $image.VhdFormat -ne 'VHDX' -or $image.VhdType -eq 'Diff
     throw 'Supply an offline standalone Gen 2 Windows lab VHDX'
 }
 $name = 'ArcSafe-' + [guid]::NewGuid()
+if ($GuiSplit -and $ZipDisks) { throw 'Choose CLI disk ZIP tests or the numbered ZIP GUI tests' }
+if ($GuiSplit -or $ZipDisks) { $SplitZip = $true }
+$kinds = if ($ZipDisks) { @('disk-zip','disk-zip64') } elseif ($SplitZip) { @('split-zip','split-zip64') } else { @('zip','zip64') }
 $workerPassword = ConvertTo-SecureString ('As1!' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
 $run = (New-Item -ItemType Directory -Path "$repo\target\$name").FullName
 Write-Host "Host evidence and disposable disks: $run"
-$run | Set-Content -LiteralPath "$repo\target\ntfs-last-run.txt" -Encoding UTF8
+$pointer = if ($ZipDisks) { 'ntfs-zip-disks-last-run.txt' } elseif ($GuiSplit) { 'ntfs-gui-split-last-run.txt' } else { 'ntfs-last-run.txt' }
+$run | Set-Content -LiteralPath "$repo\target\$pointer" -Encoding UTF8
 
 function Save-Json($Object, $Path) {
     $Object | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Path -Encoding UTF8
@@ -37,7 +44,7 @@ function Connect-Guest([switch]$FirstBoot) {
             return $connection
         }
         catch { Start-Sleep -Seconds 2 }
-        if ($FirstBoot -and -not $opened -and (Get-Date) -gt $showConsole) {
+        if ($FirstBoot -and -not $GuiSplit -and -not $opened -and (Get-Date) -gt $showConsole) {
             Write-Host 'If Windows Setup asks for a locale or evaluation terms, complete that screen in the guest.'
             Start-Process "$env:SystemRoot\System32\vmconnect.exe" -ArgumentList 'localhost',$name
             $opened = $true
@@ -116,23 +123,50 @@ function Check-Evidence($Folder, $Point, $CutNumber, $File) {
     } -ArgumentList $case
     $observed | Add-Member -NotePropertyName state -NotePropertyValue ($state | ConvertFrom-Json)
     Save-Json $observed $File
+    if ($SplitZip) {
+        $savedJournal = "$File.journal"
+        Copy-Item -FromSession $session -LiteralPath "$guestDir\journal" -Destination $savedJournal
+        if ((Get-FileHash -LiteralPath $savedJournal).Hash -ne $observed.journalSha256) {
+            throw 'Copied journal differs from the worker snapshot'
+        }
+    }
     & python "$PSScriptRoot\oracle.py" verify $Folder --point $Point --cut $CutNumber --evidence $File
     if ($LASTEXITCODE -ne 0) { throw "Post-boot evidence failed: $File" }
     return $observed
 }
 
-$previousFlags = $env:RUSTFLAGS
-Push-Location $repo
-try {
-    $env:RUSTFLAGS = '-C target-feature=+crt-static'
-    & cargo build --locked --release --target x86_64-pc-windows-msvc --target-dir target/ntfs-candidate --features arcsafe-core/windows-ntfs -p arcsafe-cli -p arcsafe-gui
-    if ($LASTEXITCODE -ne 0) { throw 'Portable Release build failed' }
-    $worker = "$repo\target\ntfs-candidate\x86_64-pc-windows-msvc\release\arcsafe.exe"
-} finally {
-    $env:RUSTFLAGS = $previousFlags
-    Pop-Location
+if ($GuiSplit) {
+    $portable = "$repo\target\portable-split-ntfs\ArcSafe-Windows-x64.zip"
+    $packageHash = (Get-FileHash -LiteralPath $portable).Hash
+    $unpacked = Join-Path $run 'portable'
+    Expand-Archive -LiteralPath $portable -DestinationPath $unpacked
+    $worker = Join-Path $unpacked 'arcsafe.exe'
+    $guiWorker = Join-Path $unpacked 'arcsafe-gui.exe'
+    foreach ($line in Get-Content -LiteralPath "$unpacked\SHA256SUMS.txt") {
+        $digest,$file = $line -split '  ',2
+        if ($file -notin 'arcsafe.exe','arcsafe-gui.exe' -or
+            (Get-FileHash -LiteralPath (Join-Path $unpacked $file)).Hash -ne $digest) {
+            throw 'Portable executables do not match the included checksums'
+        }
+    }
+    $guiProbe = "$repo\target\gui-split-tools\gui-breakpoint.exe"
+    if (-not (Test-Path -LiteralPath $guiProbe -PathType Leaf)) { throw 'Build gui-breakpoint.c first' }
+} else {
+    $previousFlags = $env:RUSTFLAGS
+    Push-Location $repo
+    try {
+        $env:RUSTFLAGS = '-C target-feature=+crt-static'
+        $feature = if ($ZipDisks) { 'arcsafe-core/lab-ntfs-zip-disks' } elseif ($SplitZip) { 'arcsafe-core/windows-ntfs-split-zip' } else { 'arcsafe-core/windows-ntfs' }
+        $target = if ($ZipDisks) { 'target/ntfs-zip-disks-candidate' } elseif ($SplitZip) { 'target/ntfs-split-candidate' } else { 'target/ntfs-candidate' }
+        & cargo build --locked --release --target x86_64-pc-windows-msvc --target-dir $target --features $feature -p arcsafe-cli
+        if ($LASTEXITCODE -ne 0) { throw 'Release build failed' }
+        $worker = "$repo/$target/x86_64-pc-windows-msvc/release/arcsafe.exe"
+    } finally {
+        $env:RUSTFLAGS = $previousFlags
+        Pop-Location
+    }
 }
-foreach ($kind in 'zip','zip64') {
+foreach ($kind in $kinds) {
     & python "$PSScriptRoot\oracle.py" prepare "$run\$kind" --kind $kind
     if ($LASTEXITCODE -ne 0) { throw 'Fixture generation failed' }
 }
@@ -281,6 +315,28 @@ try {
     Copy-Item -ToSession $session -LiteralPath "$PSScriptRoot\standard-task.ps1" -Destination C:\ArcSafeLab\standard-task.ps1
     $guestHash = Invoke-Command -Session $session { (Get-FileHash C:\ArcSafeLab\arcsafe.exe).Hash }
     if ($guestHash -ne (Get-FileHash $worker).Hash) { throw 'Guest Release executable differs' }
+    if ($GuiSplit) {
+        Copy-Item -ToSession $session -LiteralPath $guiWorker -Destination C:\ArcSafeLab\arcsafe-gui.exe
+        Copy-Item -ToSession $session -LiteralPath $guiProbe -Destination C:\ArcSafeLab\gui-breakpoint.exe
+        foreach ($dll in 'opengl32.dll','libgallium_wgl.dll') {
+            Copy-Item -ToSession $session -LiteralPath "$repo\target\gui-hyperv\mesa\x64\$dll" -Destination "C:\ArcSafeLab\$dll"
+        }
+        $guiHash = (Get-FileHash -LiteralPath $guiWorker).Hash
+        $guestGuiHash = Invoke-Command -Session $session {
+            [Environment]::SetEnvironmentVariable('GALLIUM_DRIVER','llvmpipe','Machine')
+            [Environment]::SetEnvironmentVariable('LIBGL_ALWAYS_SOFTWARE','true','Machine')
+            $key = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+            Set-ItemProperty $key DefaultUserName ArcSafeWorker
+            Set-ItemProperty $key DefaultDomainName $env:COMPUTERNAME
+            $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($global:ArcSafeWorkerPassword)
+            try { Set-ItemProperty $key DefaultPassword ([Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)) }
+            finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
+            Set-ItemProperty $key AutoAdminLogon '1'
+            (Get-FileHash -LiteralPath C:\ArcSafeLab\arcsafe-gui.exe).Hash
+        }
+        if ($guestGuiHash -ne $guiHash) { throw 'Portable GUI transfer mismatch' }
+        Grant-VMConnectAccess -VMName $name -UserName ([Security.Principal.WindowsIdentity]::GetCurrent().Name)
+    }
     Remove-PSSession $session
     # Freeze the OS baseline before generating any jobs on the data disk.
     # Each hard power cut still hits both disks. Keep the exact data VHDX
@@ -293,15 +349,26 @@ try {
                 partition=$guestInfo.partition; serial=$guestInfo.serial; uniqueDisk=$guestInfo.uniqueDisk
                 hostOS=[Environment]::OSVersion.VersionString; dataVhd=$data.Path; bootBaseline=$osDisk
                 workerSHA256=(Get-FileHash $worker).Hash; guestCliSHA256=[string]$guestHash; workerSid=$guestInfo.workerSid
-                barrier='writable NTFS directories and journal handle'; repetitions=$Repetitions} "$run\environment.json"
+                barrier='writable NTFS directories and journal handle'; repetitions=$Repetitions
+                portableZipSHA256=$packageHash; guiSHA256=$guiHash; guestGuiSHA256=$guestGuiHash} "$run\environment.json"
+    if ($GuiSplit) {
+        . "$PSScriptRoot\gui-split-cases.ps1"
+        return
+    }
     $passed = 0
     $failures = @()
     $measurementFailed = $false
-    $cases = @('zip','zip64' | ForEach-Object { @{kind=$_;point='Measure';cut=1;repeat=0} })
-    foreach ($kind in 'zip','zip64') {
+    $cuts = @(1,2)
+    $measureCuts = if ($SplitZip) { $cuts } else { @(1) }
+    $cases = @(foreach ($kind in $kinds) {
+        foreach ($cut in $measureCuts) { @{kind=$kind;point='Measure';cut=$cut;repeat=0} }
+    })
+    $points = if ($SplitZip) { @('Published','BeforeTruncate','PartTruncated','PartSynced','CutSynced','CutRecorded') }
+        else { @('Published','BeforeTruncate','Truncated','CutSynced','CutRecorded') }
+    foreach ($kind in $kinds) {
         foreach ($repeat in 1..$Repetitions) {
-            foreach ($cut in 1,2) {
-                foreach ($point in 'Published','BeforeTruncate','Truncated','CutSynced','CutRecorded') {
+            foreach ($cut in $cuts) {
+                foreach ($point in $points) {
                     $cases += @{kind=$kind;point=$point;cut=$cut;repeat=$repeat}
                 }
             }
@@ -319,29 +386,49 @@ try {
             New-Item -ItemType Directory -Path $dir | Out-Null
             (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToString('o')
         } -ArgumentList $guestDir,$activeVolume
-        Copy-Item -ToSession $session -LiteralPath "$folder\source.zip" -Destination "$guestDir\source.zip"
-        $digest = Invoke-Command -Session $session {param($dir) (Get-FileHash "$dir\source.zip").Hash} -ArgumentList $guestDir
-        if ($digest -ne (Get-FileHash "$folder\source.zip").Hash) { throw 'Fixture transfer mismatch' }
+        $namePattern = if ($ZipDisks) { '^source\.(z0[12]|zip)$' } elseif ($SplitZip) { '^source\.zip\.[0-9]{3}$' } else { '^source\.zip$' }
+        $fixtures = @(Get-ChildItem -LiteralPath $folder -File | Where-Object Name -Match $namePattern)
+        if ($fixtures.Count -ne $(if ($SplitZip) { 3 } else { 1 })) { throw 'Unexpected generated fixture set' }
+        foreach ($fixture in $fixtures) {
+            $destination = "$guestDir\$($fixture.Name)"
+            Copy-Item -ToSession $session -LiteralPath $fixture.FullName -Destination $destination
+            $digest = Invoke-Command -Session $session {param($p) (Get-FileHash -LiteralPath $p).Hash} -ArgumentList $destination
+            if ($digest -ne (Get-FileHash -LiteralPath $fixture.FullName).Hash) { throw 'Fixture transfer mismatch' }
+        }
         if ($item.point -eq 'Measure') {
-            $raw = Invoke-Command -Session $session {param($id) & C:\ArcSafeLab\standard-task.ps1 $id measure} -ArgumentList $case
-            $raw | Set-Content -LiteralPath "$prefix-space.json" -Encoding UTF8
+            $raw = Invoke-Command -Session $session {
+                param($id,$cut)
+                & C:\ArcSafeLab\standard-task.ps1 -Id $id -Action measure -Cut $cut
+            } -ArgumentList $case,$item.cut
+            $samplePath = "$prefix-space.json"
+            $raw | Set-Content -LiteralPath $samplePath -Encoding UTF8
             $sample = $raw | ConvertFrom-Json
-            if ($sample.token.sid -ne $guestInfo.workerSid) { throw 'Unexpected measurement account' }
+            if ($sample.token.sid -ne $guestInfo.workerSid -or $sample.cut -ne $item.cut) {
+                throw 'Unexpected measurement identity or cut number'
+            }
+            $spaceCsv = if ($SplitZip) { "$run\cut-space.csv" } else { "$run\first-cut-space.csv" }
             [pscustomobject][ordered]@{
-                format=$kind; allocatedBefore=$sample.before.allocated; allocatedAfterEof=$sample.afterEof.allocated
+                format=$kind; cut=$item.cut; allocatedBefore=$sample.before.allocated; allocatedAfterEof=$sample.afterEof.allocated
                 allocatedAfter=$sample.after.allocated; freeBefore=$sample.before.free; freeAfterEof=$sample.afterEof.free
                 freeAfter=$sample.after.free
                 allocatedReleased=$sample.allocatedReleased; volumeFreeDelta=$sample.volumeFreeDelta
                 logicalReleased=$sample.logicalReleased
-            } | Export-Csv -LiteralPath "$run\first-cut-space.csv" -NoTypeInformation -Append -Encoding UTF8
-            $firstEnd = (Get-Content "$folder\manifest.json" -Raw | ConvertFrom-Json).prefixes[1].length
-            if ($sample.before.length -ne (Get-Item -LiteralPath "$folder\source.zip").Length -or
-                $sample.afterEof.length -ne $firstEnd -or $sample.after.length -ne $firstEnd -or $sample.logicalReleased -le 0) {
-                throw 'First-cut samples did not bracket the planned change in length'
-            }
-            if ($sample.allocatedReleased -le 0 -or $sample.volumeFreeDelta -le 0) {
-                $measurementFailed = $true
-                $failures += "No measured allocation or free-space gain for $kind"
+            } | Export-Csv -LiteralPath $spaceCsv -NoTypeInformation -Append -Encoding UTF8
+            if ($SplitZip) {
+                & python "$PSScriptRoot\oracle.py" verify-space $folder --cut $item.cut --evidence $samplePath
+                if ($LASTEXITCODE -ne 0) {
+                    $measurementFailed = $true
+                    $failures += "Allocation and free-space verification failed for $kind cut $($item.cut)"
+                }
+            } else {
+                $reference = Get-Content "$folder\manifest.json" -Raw | ConvertFrom-Json
+                $firstEnd = $reference.prefixes[1].length
+                if ($sample.before.length -ne $reference.prefixes[0].length -or
+                    $sample.afterEof.length -ne $firstEnd -or $sample.after.length -ne $firstEnd -or
+                    $sample.logicalReleased -le 0 -or $sample.allocatedReleased -le 0 -or $sample.volumeFreeDelta -le 0) {
+                    $measurementFailed = $true
+                    $failures += "First-cut space measurements failed for $kind"
+                }
             }
             $null = Check-Evidence $folder Finished 2 "$prefix-final.json"
             continue
@@ -349,7 +436,7 @@ try {
         if ($measurementFailed) {
             Save-Json @{failed=$failures} "$run\failures.json"
             Stop-VM -VM $vm
-            throw 'First-cut measurements did not pass for both formats'
+            throw 'Space measurements did not pass'
         }
         $job = Invoke-Command -Session $session -AsJob {
             param($id,$point,$cut)
@@ -386,12 +473,6 @@ try {
                 $cold = Get-Content -LiteralPath "$prefix-cold.json" -Raw | ConvertFrom-Json
             }
         }
-        [pscustomobject][ordered]@{
-            format=$kind; iteration=$item.repeat; cut=$item.cut; boundary=$item.point; workerSid=$armed.token.sid
-            bootUtc=$cold.boot; archiveBytes=$cold.archive.length; archiveSHA256=$cold.archive.sha256
-            aBinSHA256=$cold.files.'a.bin'; subBBinSHA256=$cold.files.'sub/b.bin'
-            journalSHA256=$cold.journalSha256; verified=($null -eq $failure); error=$failure
-        } | Export-Csv -LiteralPath "$run\boot-hashes.csv" -NoTypeInformation -Append -Encoding UTF8
         if ($null -eq $failure) {
             try {
                 Invoke-Command -Session $session {param($id) & C:\ArcSafeLab\standard-task.ps1 $id resume} -ArgumentList $case
@@ -399,6 +480,14 @@ try {
                 $passed++
             } catch { $failure = $_.Exception.Message }
         }
+        [pscustomobject][ordered]@{
+            format=$kind; iteration=$item.repeat; cut=$item.cut; boundary=$item.point; workerSid=$armed.token.sid
+            bootUtc=$cold.boot; archiveBytes=$cold.archive.length; archiveSHA256=$cold.archive.sha256
+            partSHA256=($cold.parts | ConvertTo-Json -Depth 4 -Compress)
+            observedAllocation=$cold.storage.allocated; observedFree=$cold.storage.free
+            aBinSHA256=$cold.files.'a.bin'; subBBinSHA256=$cold.files.'sub/b.bin'
+            journalSHA256=$cold.journalSha256; verified=($null -eq $failure); error=$failure
+        } | Export-Csv -LiteralPath "$run\boot-hashes.csv" -NoTypeInformation -Append -Encoding UTF8
         if ($null -ne $failure) {
             $failures += @{case=$case; format=$kind; cut=$item.cut; boundary=$item.point; error=$failure}
             Save-Json @{failed=$failures} "$run\failures.json"
@@ -406,7 +495,7 @@ try {
     }
     Stop-VM -VM $vm
     if ($failures.Count) { throw "$($failures.Count) failed cases; $passed passed. See $run\failures.json" }
-    Save-Json @{powerCutsPassed=$passed; repetitions=$Repetitions; evidence=$run} "$run\completed.json"
+    Save-Json @{powerCutsPassed=$passed; powerCutsExpected=($kinds.Count * $cuts.Count * $points.Count * $Repetitions); measuredCuts=($kinds.Count * $measureCuts.Count); repetitions=$Repetitions; evidence=$run} "$run\completed.json"
     Write-Host "Passed $passed guest power cuts. Measurements and hashes: $run"
 } catch {
     Save-Json @{error=$_.Exception.Message; location=$_.InvocationInfo.PositionMessage} "$run\run-error.json"

@@ -1,0 +1,69 @@
+﻿{
+    "files":  {
+                  "sub/b.bin":  "246615d4888978236597065e7f4de256483e84fe25e2c5df8e20682c19ecfd43"
+              },
+    "storage":  {
+                    "allocated":  4198400,
+                    "free":  4229607424,
+                    "parts":  {
+                                  "source.zip":  {
+                                                     "length":  1049422,
+                                                     "allocated":  1052672
+                                                 },
+                                  "source.z01":  {
+                                                     "length":  1572864,
+                                                     "allocated":  1572864
+                                                 },
+                                  "source.z02":  {
+                                                     "length":  1572864,
+                                                     "allocated":  1572864
+                                                 }
+                              },
+                    "length":  4195150
+                },
+    "archive":  {
+                    "sha256":  "b755b5e57d3273463f746a2754819f5886a5b593e69456e75d2c20f3a9e4d7ba",
+                    "length":  1572864
+                },
+    "journalSha256":  "D032DD11467398C22359920A62523A73663D09E6781D79828C1748DEC27E7ACE",
+    "token":  {
+                  "sid":  "S-1-5-21-3384105465-3129729142-2388827264-1000",
+                  "groups":  [
+                                 "S-1-5-21-3384105465-3129729142-2388827264-513",
+                                 "S-1-1-0",
+                                 "S-1-5-32-545",
+                                 "S-1-5-2",
+                                 "S-1-5-11",
+                                 "S-1-5-15",
+                                 "S-1-5-113",
+                                 "S-1-5-64-10"
+                             ],
+                  "user":  "WIN-SFNEUC6GLJF\\ArcSafeWorker",
+                  "privileges":  [
+                                     "SeChangeNotifyPrivilege",
+                                     "SeIncreaseWorkingSetPrivilege"
+                                 ]
+              },
+    "parts":  {
+                  "source.zip":  {
+                                     "sha256":  "08e1f90e81ea29be865c388a317409cb99e9999608ed4af1d74ae86fa3f170a8",
+                                     "length":  1049422
+                                 },
+                  "source.z01":  {
+                                     "sha256":  "ad181b8e1fe4c134a1140d64539d76d682d9ed5cfbef8f7b4210eda2def180be",
+                                     "length":  1572864
+                                 },
+                  "source.z02":  {
+                                     "sha256":  "b755b5e57d3273463f746a2754819f5886a5b593e69456e75d2c20f3a9e4d7ba",
+                                     "length":  1572864
+                                 }
+              },
+    "boot":  "2026-12-04T04:41:35.7850550Z",
+    "state":  {
+                  "completed":  0,
+                  "done":  false,
+                  "index":  0,
+                  "pending":  "Published",
+                  "recordedLength":  4195150
+              }
+}

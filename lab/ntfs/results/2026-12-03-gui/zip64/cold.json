@@ -1,0 +1,36 @@
+﻿{
+    "archive":  {
+                    "sha256":  "b45f045939949751fafd3ce4c3d945a9d01fc5b1da5a9fd53b2a903d409e55e4",
+                    "length":  1565506
+                },
+    "journalSha256":  "5AF18CB1C7AE3755CEEA153C58E954CEA45BD36905715CA3CE002169BC9DEC2D",
+    "files":  {
+                  "sub/b.bin":  "246615d4888978236597065e7f4de256483e84fe25e2c5df8e20682c19ecfd43"
+              },
+    "token":  {
+                  "sid":  "S-1-5-21-2465525057-521323347-2530597628-1000",
+                  "groups":  [
+                                 "S-1-5-21-2465525057-521323347-2530597628-513",
+                                 "S-1-1-0",
+                                 "S-1-5-32-545",
+                                 "S-1-5-2",
+                                 "S-1-5-11",
+                                 "S-1-5-15",
+                                 "S-1-5-113",
+                                 "S-1-5-64-10"
+                             ],
+                  "user":  "WIN-6S20LONPN2K\\ArcSafeWorker",
+                  "privileges":  [
+                                     "SeChangeNotifyPrivilege",
+                                     "SeIncreaseWorkingSetPrivilege"
+                                 ]
+              },
+    "boot":  "2026-12-03T12:57:37.8099180Z",
+    "state":  {
+                  "completed":  1,
+                  "done":  false,
+                  "index":  null,
+                  "pending":  null,
+                  "recordedLength":  1565506
+              }
+}

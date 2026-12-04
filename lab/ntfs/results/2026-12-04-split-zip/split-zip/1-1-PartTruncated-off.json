@@ -1,0 +1,28 @@
+﻿{
+    "offUtc":  "2026-12-03T23:55:32.7367213Z",
+    "armed":  {
+                  "token":  {
+                                "sid":  "S-1-5-21-4200260321-2635095574-575127229-1000",
+                                "groups":  [
+                                               "S-1-5-21-4200260321-2635095574-575127229-513",
+                                               "S-1-1-0",
+                                               "S-1-5-32-545",
+                                               "S-1-5-2",
+                                               "S-1-5-11",
+                                               "S-1-5-15",
+                                               "S-1-5-113",
+                                               "S-1-5-64-10"
+                                           ],
+                                "user":  "WIN-RGOAUBQCDR8\\ArcSafeWorker",
+                                "privileges":  [
+                                                   "SeChangeNotifyPrivilege",
+                                                   "SeIncreaseWorkingSetPrivilege"
+                                               ]
+                            },
+                  "boundary":  "PartTruncated",
+                  "id":  "69791da2-04b3-4c88-b364-9b3db7c34e28",
+                  "event":  "armed",
+                  "cut":  1
+              },
+    "previousBoot":  "2026-12-03T23:54:45.8230690Z"
+}

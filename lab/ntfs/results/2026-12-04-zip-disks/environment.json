@@ -1,0 +1,20 @@
+﻿{
+    "workerSid":  "S-1-5-21-3384105465-3129729142-2388827264-1000",
+    "serial":  "62985C55",
+    "portableZipSHA256":  null,
+    "bootBaseline":  "C:\\Users\\PCD\\Downloads\\ArcSafe\\target\\ArcSafe-8c5481f2-83bc-4158-adc9-f9ae9fdd3f60\\guest.vhdx",
+    "barrier":  "writable NTFS directories and journal handle",
+    "volume":  "\\\\?\\Volume{92511b63-85f5-4566-9b88-816a06d8ac2d}\\",
+    "partition":  "{92511b63-85f5-4566-9b88-816a06d8ac2d}",
+    "hostOS":  "Microsoft Windows NT 10.0.26200.0",
+    "guestOS":  "10.0.26100",
+    "uniqueDisk":  "600224800A00FE6483BC6819C590878B",
+    "repetitions":  1,
+    "guestGuiSHA256":  null,
+    "vm":  "55dd8cfb-fa4c-45ea-9139-f33645a089e3",
+    "dataVhd":  "C:\\Users\\PCD\\Downloads\\ArcSafe\\target\\ArcSafe-8c5481f2-83bc-4158-adc9-f9ae9fdd3f60\\data.vhdx",
+    "workerSHA256":  "7A7055B2A2A5D58CA89D8BB8D7D1ADE64C6AC57868CF0D4CCFD02E1C5E8F986F",
+    "guiSHA256":  null,
+    "disk":  "{5001b334-5b6a-40a7-a98a-61c601a6510b}",
+    "guestCliSHA256":  "7A7055B2A2A5D58CA89D8BB8D7D1ADE64C6AC57868CF0D4CCFD02E1C5E8F986F"
+}

@@ -1,0 +1,93 @@
+use arcsafe_core::Mode;
+use std::{ffi::OsString, path::PathBuf};
+
+#[cfg(windows)]
+mod registry;
+#[cfg(windows)]
+pub use registry::{Status, set_enabled, status};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Action {
+    Safe,
+    MaxSpace,
+    Check,
+}
+
+impl Action {
+    pub fn mode(self) -> Mode {
+        match self {
+            Self::MaxSpace => Mode::MaxSpace,
+            Self::Safe | Self::Check => Mode::Safe,
+        }
+    }
+}
+
+pub struct Launch {
+    pub action: Action,
+    pub archive: PathBuf,
+}
+
+pub const INVALID_SELECTION: &str = "Explorer must select one archive at an absolute path.";
+
+pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Launch>, &'static str> {
+    if args
+        .next()
+        .and_then(|arg| arg.into_string().ok())
+        .as_deref()
+        != Some("--explorer")
+    {
+        return Ok(None);
+    }
+    let action = match args
+        .next()
+        .and_then(|arg| arg.into_string().ok())
+        .as_deref()
+    {
+        Some("safe") => Action::Safe,
+        Some("max-space") => Action::MaxSpace,
+        Some("check") => Action::Check,
+        _ => return Err(INVALID_SELECTION),
+    };
+    let archive = args.next().map(PathBuf::from).ok_or(INVALID_SELECTION)?;
+    if !archive.is_absolute()
+        || !archive.to_str().is_some_and(|path| path.trim() == path)
+        || args.next().is_some()
+    {
+        return Err(INVALID_SELECTION);
+    }
+    Ok(Some(Launch { action, archive }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shell_launch_keeps_the_full_path_and_requires_one_archive() {
+        let archive = std::env::current_dir().unwrap().join("أرشيف & نسخة.zip");
+        for (verb, action) in [
+            ("safe", Action::Safe),
+            ("max-space", Action::MaxSpace),
+            ("check", Action::Check),
+        ] {
+            let args = [
+                "--explorer".into(),
+                verb.into(),
+                archive.clone().into_os_string(),
+            ];
+            let launch = parse(args.clone().into_iter()).unwrap().unwrap();
+            assert_eq!(launch.action, action);
+            assert_eq!(launch.archive, archive);
+            assert!(parse(args.into_iter().chain(std::iter::once("extra".into()))).is_err());
+        }
+        assert!(
+            parse(
+                ["--explorer", "max-space", "relative.zip"]
+                    .into_iter()
+                    .map(Into::into)
+            )
+            .is_err()
+        );
+        assert!(parse(std::iter::empty()).unwrap().is_none());
+    }
+}

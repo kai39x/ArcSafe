@@ -15,8 +15,8 @@ pub struct SevenCut {
     archive: Archive,
 }
 
-fn check_header(file: &mut File) -> Result<()> {
-    let len = file.metadata()?.len();
+fn check_header(file: &mut (impl Read + Seek)) -> Result<()> {
+    let len = file.seek(SeekFrom::End(0))?;
     file.rewind()?;
     let mut header = [0u8; SIGNATURE as usize];
     file.read_exact(&mut header)?;
@@ -35,6 +35,24 @@ fn check_header(file: &mut File) -> Result<()> {
 }
 
 pub fn index(file: &mut File, info: &mut Inspection) -> Result<()> {
+    if let Some(archive) = index_members(file, info)?
+        && info.max_refusal.is_none()
+        && !archive.files.is_empty()
+    {
+        match prove_cut(file, &archive, &mut info.entries) {
+            Ok(tail) => info.seven_tail = tail,
+            Err(err) => info.max_refusal = Some(format!("{err:#}")),
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn index_joined(file: &mut (impl Read + Seek), info: &mut Inspection) -> Result<()> {
+    index_members(file, info)?;
+    Ok(())
+}
+
+fn index_members(file: &mut (impl Read + Seek), info: &mut Inspection) -> Result<Option<Archive>> {
     check_header(file)?;
     let archive = match Archive::read(file, &Password::empty()) {
         Ok(archive) => archive,
@@ -43,7 +61,7 @@ pub fn index(file: &mut File, info: &mut Inspection) -> Result<()> {
             info.safe_refusal =
                 Some("Encrypted 7z directories are unsupported in this build".into());
             info.max_refusal = info.safe_refusal.clone();
-            return Ok(());
+            return Ok(None);
         }
         Err(err) => return Err(err.into()),
     };
@@ -105,13 +123,8 @@ pub fn index(file: &mut File, info: &mut Inspection) -> Result<()> {
         info.max_refusal = info.safe_refusal.clone();
     } else if info.solid == Some(true) {
         info.max_refusal = Some("Solid 7z blocks share decoder history across files".into());
-    } else if !archive.files.is_empty() {
-        match prove_cut(file, &archive, &mut info.entries) {
-            Ok(tail) => info.seven_tail = tail,
-            Err(err) => info.max_refusal = Some(format!("{err:#}")),
-        }
     }
-    Ok(())
+    Ok(Some(archive))
 }
 
 fn prove_cut(
@@ -217,7 +230,7 @@ fn prove_cut(
 }
 
 pub fn stream(
-    file: &mut File,
+    file: &mut (impl Read + Seek),
     mut visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
 ) -> Result<()> {
     file.rewind()?;

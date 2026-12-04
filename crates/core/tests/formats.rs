@@ -1,7 +1,8 @@
 use anyhow::Result;
-use arcsafe_core::{Format, Mode, Request, extract, inspect, plan};
+use arcsafe_core::{Format, Mode, Request, extract, inspect, plan, plan_selected, preview};
+use arcsafe_core::{IntegrityReport, check_integrity};
 use arcsafe_testsupport as fixture;
-use std::{fs, path::Path};
+use std::{fs, path::Path, sync::Arc};
 
 const ITEMS: &[(&str, &[u8])] = &[("hello.txt", b"hello"), ("nested/world.txt", b"world")];
 
@@ -50,6 +51,7 @@ fn safe_streams_preserve_source() -> Result<()> {
         extract(&req, false, None, |_| Ok(()))?;
         assert_eq!(fs::read(&req.archive)?, original, "{name}");
         check_output(&req)?;
+        check_selected(req, &original)?;
     }
     Ok(())
 }
@@ -58,14 +60,34 @@ fn safe_streams_preserve_source() -> Result<()> {
 fn rar_is_safe_only() -> Result<()> {
     let base = tempfile::tempdir()?;
     let req = request(base.path(), "data.bin", Mode::Safe);
-    fixture::rar(&req.archive, "hello.txt", b"hello")?;
+    let mut rar = rars::Builder::new(rars::ArchiveVersion::Rar40).store(true);
+    for &(name, bytes) in ITEMS {
+        rar.add_bytes(name.as_bytes().to_vec(), bytes.to_vec(), None, None)?;
+    }
+    rar.write_to_path(&req.archive, None)?;
     let inspection = inspect(&req.archive)?;
     assert_eq!(inspection.format, Format::Rar);
     assert!(inspection.max_refusal.unwrap().contains("RAR"));
     let original = fs::read(&req.archive)?;
     extract(&req, false, None, |_| Ok(()))?;
     assert_eq!(fs::read(req.output.join("hello.txt"))?, b"hello");
-    assert_eq!(fs::read(req.archive)?, original);
+    assert_eq!(fs::read(&req.archive)?, original);
+    check_selected(req, &original)
+}
+
+fn check_selected(mut req: Request, original: &[u8]) -> Result<()> {
+    req.output.set_extension("selected");
+    let inventory = Arc::new(preview(&req.archive)?);
+    let selected = inventory.select_paths(&["nested/".into(), "nested/world.txt".into()])?;
+    assert_eq!(selected.len(), 1);
+    assert!(inventory.select_paths(&["hello.txt/".into()]).is_err());
+    assert!(inventory.select_paths(&["missing".into()]).is_err());
+    let report = plan_selected(&req, inventory, selected)?;
+    assert_eq!(report.output_bytes, 5);
+    arcsafe_core::extract_checked(&req, &report, false, None, |_| Ok(()))?;
+    assert!(!req.output.join("hello.txt").exists());
+    assert_eq!(fs::read(req.output.join("nested/world.txt"))?, b"world");
+    assert_eq!(fs::read(&req.archive)?, original);
     Ok(())
 }
 
@@ -84,6 +106,167 @@ fn encrypted_zip_and_password_retry() -> Result<()> {
     let journal = arcsafe_core::journal_path(&req)?;
     arcsafe_core::resume(&journal, false, Some(b"test-secret"), |_| Ok(()))?;
     check_output(&req)?;
+    Ok(())
+}
+
+#[test]
+fn integrity_check_distinguishes_damage_from_unverified_and_only_reads() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let good = temp.path().join("سليم.zip");
+    let bad = temp.path().join("تالف.zip");
+    let protected = temp.path().join("encrypted.zip");
+    let tar = temp.path().join("sample.tar");
+    let gzip = temp.path().join("sample.tar.gz");
+    let rar = temp.path().join("sample.rar");
+    fixture::zip(&good, ITEMS, false, true, None)?;
+    let original = fs::read(&good)?;
+    let mut damaged = original.clone();
+    let payload = inspect(&good)?.entries[0].extent.clone().unwrap();
+    damaged[usize::try_from(payload.data)?] ^= 1;
+    fs::write(&bad, &damaged)?;
+    fixture::zip(&protected, ITEMS, false, false, Some("sample-password"))?;
+    fixture::tar(&tar, ITEMS)?;
+    fixture::gzip(&tar, &gzip)?;
+    fixture::rar(&rar, "file", b"payload")?;
+    assert_eq!(
+        check_integrity(&good, None),
+        IntegrityReport::Healthy { entries: 2 }
+    );
+    assert!(
+        matches!(check_integrity(&bad, None), IntegrityReport::Corrupt { reason } if reason.contains("hello.txt") && reason.to_lowercase().contains("checksum"))
+    );
+    assert!(matches!(
+        check_integrity(&protected, None),
+        IntegrityReport::Unverified { .. }
+    ));
+    assert!(matches!(
+        check_integrity(&protected, Some(b"wrong")),
+        IntegrityReport::Unverified { .. }
+    ));
+    assert_eq!(
+        check_integrity(&protected, Some(b"sample-password")),
+        IntegrityReport::Healthy { entries: 2 }
+    );
+    assert!(matches!(
+        check_integrity(&tar, None),
+        IntegrityReport::Unverified { .. }
+    ));
+    assert_eq!(
+        check_integrity(&gzip, None),
+        IntegrityReport::Healthy { entries: 2 }
+    );
+    assert_eq!(
+        check_integrity(&rar, None),
+        IntegrityReport::Healthy { entries: 1 }
+    );
+    assert!(matches!(
+        check_integrity(&temp.path().join("missing.zip"), None),
+        IntegrityReport::Unverified { .. }
+    ));
+    assert_eq!(fs::read(&good)?, original);
+    assert_eq!(fs::read(&bad)?, damaged);
+    assert_eq!(fs::read_dir(temp.path())?.count(), 6);
+    Ok(())
+}
+
+#[test]
+fn selective_zip_resumes_only_the_reviewed_entries() -> Result<()> {
+    let base = tempfile::tempdir()?;
+    let req = request(base.path(), "sample.zip", Mode::Safe);
+    let items: &[(&str, &[u8])] = &[
+        ("skip.txt", b"unselected"),
+        ("ملفات/", b""),
+        ("ملفات/one.txt", b"first"),
+        ("ملفات/nested/two.txt", b"second"),
+        ("standalone.txt", b"picked"),
+        ("empty/", b""),
+        ("leave-empty/", b""),
+    ];
+    fixture::zip(&req.archive, items, true, false, None)?;
+    let original = fs::read(&req.archive)?;
+    let inventory = std::sync::Arc::new(preview(&req.archive)?);
+    let selected = inventory
+        .entries()
+        .iter()
+        .filter(|e| !matches!(e.path.as_str(), "skip.txt" | "leave-empty"))
+        .map(|e| e.ordinal)
+        .collect();
+    let report = plan_selected(&req, inventory.clone(), selected)?;
+    assert!(report.refusal.is_none());
+    assert!(report.is_selective());
+    assert_eq!(report.entry_count(), 5);
+    assert_eq!(report.output_bytes, 17);
+    let max = Request {
+        mode: Mode::MaxSpace,
+        ..req.clone()
+    };
+    assert!(plan_selected(&max, inventory, [2, 3].into()).is_err());
+    let stopped = arcsafe_core::extract_checked(&req, &report, false, None, |event| {
+        if let arcsafe_core::Event::Published(name) = event
+            && name == "ملفات/one.txt"
+        {
+            anyhow::bail!("stop after one file");
+        }
+        Ok(())
+    });
+    assert!(format!("{:#}", stopped.unwrap_err()).contains("stop after one file"));
+    let journal = arcsafe_core::journal_path(&req)?;
+    let status = arcsafe_core::journal_status(&journal)?;
+    assert_eq!((status.completed, status.total, status.done), (2, 5, false));
+    assert!(fs::read(&journal)?.starts_with(b"ARCSAFE\x02\n"));
+    arcsafe_core::resume_checked(&journal, &status, false, None, |_| Ok(()))?;
+    let status = arcsafe_core::journal_status(&journal)?;
+    assert_eq!((status.completed, status.total, status.done), (5, 5, true));
+    for &(name, payload) in &items[2..5] {
+        assert_eq!(fs::read(req.output.join(name))?, payload);
+    }
+    assert!(req.output.join("empty").is_dir());
+    assert!(!req.output.join("leave-empty").exists());
+    assert!(!req.output.join("skip.txt").exists());
+    assert_eq!(fs::read(&req.archive)?, original);
+    Ok(())
+}
+
+#[test]
+fn selective_extraction_handles_stream_dependencies_and_rejects_stale_preview() -> Result<()> {
+    let base = tempfile::tempdir()?;
+    let tar = base.path().join("sample.tar");
+    fixture::tar(&tar, ITEMS)?;
+    fixture::gzip(&tar, &base.path().join("sample.tar.gz"))?;
+    fixture::seven_zip(&base.path().join("sample.7z"), ITEMS, true)?;
+    for name in ["sample.tar.gz", "sample.7z"] {
+        let req = request(base.path(), name, Mode::Safe);
+        let inventory = std::sync::Arc::new(preview(&req.archive)?);
+        let wanted = inventory
+            .entries()
+            .iter()
+            .find(|entry| entry.path == ITEMS[1].0)
+            .unwrap()
+            .ordinal;
+        let report = plan_selected(&req, inventory, [wanted].into())?;
+        arcsafe_core::extract_checked(&req, &report, false, None, |_| Ok(()))?;
+        assert_eq!(fs::read(req.output.join(ITEMS[1].0))?, ITEMS[1].1);
+        assert!(!req.output.join(ITEMS[0].0).exists());
+    }
+    let req = request(base.path(), "changed.zip", Mode::Safe);
+    fixture::zip(&req.archive, ITEMS, true, false, None)?;
+    let inventory = std::sync::Arc::new(preview(&req.archive)?);
+    assert!(plan_selected(&req, inventory.clone(), Default::default()).is_err());
+    fixture::zip(
+        &req.archive,
+        &[("different.txt", b"replacement")],
+        true,
+        false,
+        None,
+    )?;
+    assert!(
+        plan_selected(&req, inventory, [0].into())
+            .unwrap_err()
+            .to_string()
+            .contains("changed since preview")
+    );
+    assert!(!req.output.exists());
+    assert!(!arcsafe_core::journal_path(&req)?.exists());
     Ok(())
 }
 

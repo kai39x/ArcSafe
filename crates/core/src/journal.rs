@@ -10,7 +10,10 @@ use std::{
     path::Path,
 };
 
-const MAGIC: &[u8] = b"ARCSAFE\x01\n";
+const MAGIC: &[u8; 9] = b"ARCSAFE\x01\n";
+const SELECTIVE_MAGIC: &[u8; 9] = b"ARCSAFE\x02\n";
+const VOLUMES_MAGIC: &[u8; 9] = b"ARCSAFE\x03\n";
+const SPLIT_CUT_MAGIC: &[u8; 9] = b"ARCSAFE\x04\n";
 const MAX_FRAME: usize = 192 * 1024 * 1024;
 const FRAME_DIGEST: usize = 32;
 
@@ -73,7 +76,8 @@ impl State {
             Record::Staged { index, hash } => {
                 ensure!(
                     self.pending.is_none()
-                        && self.completed.get(index).is_some_and(Option::is_none),
+                        && self.completed.get(index).is_some_and(Option::is_none)
+                        && plan.includes(index),
                     "Invalid staging record"
                 );
                 ensure!(
@@ -136,7 +140,7 @@ impl State {
             }
             Record::Done => {
                 ensure!(
-                    self.pending.is_none() && self.count == plan.entries.len(),
+                    self.pending.is_none() && self.count == plan.entry_count(),
                     "Incomplete journal marked finished"
                 );
                 self.done = true;
@@ -167,8 +171,14 @@ impl Journal {
         let parent = plan.journal.parent().context("Missing journal parent")?;
         let mut temp = tempfile::NamedTempFile::new_in(parent)?;
         fs2::FileExt::try_lock_exclusive(temp.as_file())?;
-        temp.write_all(MAGIC)?;
-        let previous = write_frame(&mut temp, &[0; FRAME_DIGEST], &serde_json::to_vec(&plan)?)?;
+        let magic = journal_magic(&plan);
+        temp.write_all(magic)?;
+        let previous = write_frame(
+            &mut temp,
+            magic,
+            &[0; FRAME_DIGEST],
+            &serde_json::to_vec(&plan)?,
+        )?;
         temp.as_file().sync_all()?;
         let valid_end = temp.stream_position()?;
         let file = temp
@@ -201,12 +211,22 @@ impl Journal {
         }
         let mut magic = [0; MAGIC.len()];
         file.read_exact(&mut magic)?;
-        ensure!(magic == MAGIC, "Unknown journal format");
+        ensure!(
+            &magic == MAGIC
+                || &magic == SELECTIVE_MAGIC
+                || &magic == VOLUMES_MAGIC
+                || &magic == SPLIT_CUT_MAGIC,
+            "Unknown journal format"
+        );
         let file_len = file.metadata()?.len();
         let mut previous = [0u8; FRAME_DIGEST];
-        let bytes = read_frame(&mut file, file_len, &mut previous)?
+        let bytes = read_frame(&mut file, &magic, file_len, &mut previous)?
             .context("Journal plan is incomplete")?;
         let plan: Plan = serde_json::from_slice(&bytes)?;
+        ensure!(
+            &magic == journal_magic(&plan),
+            "Journal plan does not match its format version"
+        );
         ensure!(
             path == plan.journal,
             "Journal is at a different path than recorded"
@@ -224,7 +244,7 @@ impl Journal {
         plan.validate()?;
         let mut state = State::new(&plan);
         let mut valid_end = file.stream_position()?;
-        while let Some(bytes) = read_frame(&mut file, file_len, &mut previous)? {
+        while let Some(bytes) = read_frame(&mut file, &magic, file_len, &mut previous)? {
             state.apply(serde_json::from_slice(&bytes)?, &plan)?;
             valid_end = file.stream_position()?;
         }
@@ -250,16 +270,38 @@ impl Journal {
             self.file.sync_all()?;
         }
         self.file.seek(SeekFrom::Start(self.valid_end))?;
-        self.previous = write_frame(&mut self.file, &self.previous, &bytes)?;
+        self.previous = write_frame(
+            &mut self.file,
+            journal_magic(&self.plan),
+            &self.previous,
+            &bytes,
+        )?;
         self.sync_all()?;
         self.valid_end = self.file.stream_position()?;
         self.state.apply(record, &self.plan)
     }
 }
 
-fn frame_hash(previous: &[u8; FRAME_DIGEST], size: &[u8; 4], bytes: &[u8]) -> [u8; FRAME_DIGEST] {
+fn journal_magic(plan: &Plan) -> &'static [u8; 9] {
+    if plan.split_cut_ids.is_some() {
+        SPLIT_CUT_MAGIC
+    } else if plan.volumes.is_some() {
+        VOLUMES_MAGIC
+    } else if plan.selection.is_some() {
+        SELECTIVE_MAGIC
+    } else {
+        MAGIC
+    }
+}
+
+fn frame_hash(
+    magic: &[u8; 9],
+    previous: &[u8; FRAME_DIGEST],
+    size: &[u8; 4],
+    bytes: &[u8],
+) -> [u8; FRAME_DIGEST] {
     let mut hash = blake3::Hasher::new();
-    hash.update(MAGIC);
+    hash.update(magic);
     hash.update(previous);
     hash.update(size);
     hash.update(bytes);
@@ -268,6 +310,7 @@ fn frame_hash(previous: &[u8; FRAME_DIGEST], size: &[u8; 4], bytes: &[u8]) -> [u
 
 fn write_frame(
     file: &mut impl Write,
+    magic: &[u8; 9],
     previous: &[u8; FRAME_DIGEST],
     bytes: &[u8],
 ) -> Result<[u8; FRAME_DIGEST]> {
@@ -276,7 +319,7 @@ fn write_frame(
         "Journal record exceeds the size limit"
     );
     let size = (bytes.len() as u32).to_le_bytes();
-    let hash = frame_hash(previous, &size, bytes);
+    let hash = frame_hash(magic, previous, &size, bytes);
     file.write_all(&size)?;
     file.write_all(bytes)?;
     file.write_all(&hash)?;
@@ -285,6 +328,7 @@ fn write_frame(
 
 fn read_frame(
     file: &mut File,
+    magic: &[u8; 9],
     len: u64,
     previous: &mut [u8; FRAME_DIGEST],
 ) -> Result<Option<Vec<u8>>> {
@@ -308,7 +352,7 @@ fn read_frame(
     let mut actual = [0u8; FRAME_DIGEST];
     file.read_exact(&mut actual)?;
     ensure!(
-        actual == frame_hash(previous, &raw, &bytes),
+        actual == frame_hash(magic, previous, &raw, &bytes),
         "Journal frame checksum mismatch"
     );
     *previous = actual;

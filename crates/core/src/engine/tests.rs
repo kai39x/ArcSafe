@@ -120,6 +120,24 @@ fn safe_resume_rejects_same_size_change_to_published_file() -> Result<()> {
 }
 
 #[test]
+fn checked_resume_rejects_replacement_with_the_same_paths() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let job = crashed(root.path(), Mode::Safe, Boundary::JournalCreated)?;
+    let journal = job.journal.as_deref().unwrap();
+    let reviewed = journal_status(journal)?;
+    fs::remove_file(journal)?;
+    let report = plan::plan(&job)?;
+    let mut source = File::open(&job.archive)?;
+    drop(Journal::create(plan::prepare(&mut source, None, report)?)?);
+
+    let error = resume_checked(journal, &reviewed, false, None, |_| Ok(())).unwrap_err();
+    assert!(format!("{error:#}").contains("journal was replaced"));
+    assert!(!job.output.exists());
+    resume_checked(journal, &journal_status(journal)?, false, None, |_| Ok(()))?;
+    verify_two(&job)
+}
+
+#[test]
 fn failed_publication_preserves_existing_name_and_staged_payload() -> Result<()> {
     let root = tempfile::tempdir()?;
     let staged = root.path().join("payload.part");
@@ -158,7 +176,7 @@ fn validate_pending_zip_checkpoint_before_and_after_simulated_cut() -> Result<()
     assert!(report.inspection.max_refusal.is_none());
     report.mode = Mode::MaxSpace;
     report.inspection.entries.reverse();
-    let plan = plan::prepare(&mut File::open(&job.archive)?, report)?;
+    let plan = plan::prepare(&mut File::open(&job.archive)?, None, report)?;
     let end = plan.entries[0].extent.as_ref().unwrap().header as usize;
     let (name, bytes) = ITEMS[1];
     assert_eq!(plan.entries[0].path, name);
@@ -171,17 +189,19 @@ fn validate_pending_zip_checkpoint_before_and_after_simulated_cut() -> Result<()
         hash: blake3::hash(bytes).to_hex().to_string(),
     })?;
     journal.append(Record::Published { index: 0 })?;
-    validate_resume(&mut journal, &mut File::open(&job.archive)?)?;
+    validate_resume(&mut journal, &mut File::open(&job.archive)?, None)?;
     let mut prefix = original[..end].to_vec();
     fs::write(&job.archive, &prefix)?;
-    validate_resume(&mut journal, &mut File::open(&job.archive)?)?;
+    validate_resume(&mut journal, &mut File::open(&job.archive)?, None)?;
     fs::write(&output, b"change")?;
-    let bad_output = validate_resume(&mut journal, &mut File::open(&job.archive)?).unwrap_err();
+    let bad_output =
+        validate_resume(&mut journal, &mut File::open(&job.archive)?, None).unwrap_err();
     assert!(format!("{bad_output:#}").contains("Output checksum differs"));
     fs::write(&output, bytes)?;
     prefix[0] ^= 1;
     fs::write(&job.archive, &prefix)?;
-    let bad_source = validate_resume(&mut journal, &mut File::open(&job.archive)?).unwrap_err();
+    let bad_source =
+        validate_resume(&mut journal, &mut File::open(&job.archive)?, None).unwrap_err();
     assert!(format!("{bad_source:#}").contains("Retained archive bytes changed"));
     #[cfg(windows)]
     {
@@ -227,7 +247,23 @@ fn destructive_resume_at_each_boundary_without_data_loss() -> Result<()> {
         } else {
             assert_eq!(shortened, original);
         }
-        resume(job.journal.as_deref().unwrap(), true, None, |_| Ok(()))?;
+        let journal = job.journal.as_deref().unwrap();
+        let before_resume = journal_status(journal)?.max_space_report().unwrap();
+        let mut observed = None;
+        resume(journal, true, None, |event| {
+            if let Event::SpaceReport(report) = event {
+                observed = Some(report);
+            }
+            Ok(())
+        })?;
+        assert_eq!(observed, Some(before_resume));
+        let finished = journal_status(journal)?.max_space_report().unwrap();
+        assert_eq!(finished.estimate, before_resume.estimate);
+        assert_eq!(
+            finished.estimate.unwrap().expected_logical_release,
+            Some(original.len() as u64)
+        );
+        assert_eq!(finished.logical_released_bytes, original.len() as u64);
         verify_two(&job)?;
         assert_eq!(fs::metadata(job.archive)?.len(), 0);
     }

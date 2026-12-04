@@ -1,0 +1,16 @@
+﻿{
+    "previousBoot":  {
+                         "value":  "2026-12-03T12:53:59.6070670Z",
+                         "PSComputerName":  "ArcSafe-aa8e1b2a-9f06-4f0a-adfe-21aafaf718b2",
+                         "RunspaceId":  "d0b23856-3789-43c0-9cca-431a33228e5f",
+                         "PSShowComputerName":  true
+                     },
+    "offUtc":  "2026-12-03T12:57:35.7588478Z",
+    "armed":  {
+                  "stagingBytes":  1610612736,
+                  "length":  1565506,
+                  "PSComputerName":  "ArcSafe-aa8e1b2a-9f06-4f0a-adfe-21aafaf718b2",
+                  "RunspaceId":  "d0b23856-3789-43c0-9cca-431a33228e5f",
+                  "PSShowComputerName":  true
+              }
+}

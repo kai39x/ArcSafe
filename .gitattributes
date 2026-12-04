@@ -4,3 +4,6 @@
 *.jpg binary
 *.ico binary
 *.zip binary
+lab/signing/results/** -text
+lab/selective/results/** -text
+lab/ntfs/results/** -text

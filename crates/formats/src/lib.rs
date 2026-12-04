@@ -5,9 +5,17 @@ use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
 
+mod integrity;
 mod rar;
+mod volumes;
 mod zip_format;
+pub use integrity::{DataCheck, is_damage, verify_data, verify_volume_data};
 pub use seven::{SevenCut, SevenTail};
+pub use volumes::{
+    Joined, VolumeKind, inspect as inspect_volumes, inspect_zip_volumes_for_cut,
+    stream as stream_volumes,
+};
+pub use zip_format::stream_selected as stream_selected_zip;
 
 pub const MAX_ENTRIES: usize = 100_000;
 pub const MAX_NAME: usize = 1024;
@@ -71,24 +79,34 @@ pub struct Inspection {
     pub encrypted: Option<bool>,
     pub solid: Option<bool>,
     pub split: bool,
+    pub volume_count: Option<usize>,
     pub safe_refusal: Option<String>,
     pub max_refusal: Option<String>,
     pub entries: Vec<Entry>,
     pub seven_tail: Option<SevenTail>,
+    pub(crate) rar_missing_checksums: bool,
+}
+
+impl Inspection {
+    fn new(format: Format, split: bool) -> Self {
+        Self {
+            format,
+            split,
+            encrypted: None,
+            solid: None,
+            volume_count: None,
+            safe_refusal: None,
+            max_refusal: None,
+            entries: Vec::new(),
+            seven_tail: None,
+            rar_missing_checksums: false,
+        }
+    }
 }
 
 pub fn inspect(file: &mut File, split_hint: bool) -> Result<Inspection> {
     let (format, split) = detect(file)?;
-    let mut info = Inspection {
-        format,
-        encrypted: None,
-        solid: None,
-        split: split || split_hint,
-        safe_refusal: None,
-        max_refusal: None,
-        entries: Vec::new(),
-        seven_tail: None,
-    };
+    let mut info = Inspection::new(format, split || split_hint);
     if info.split {
         info.safe_refusal = Some("Multi-volume reading is unavailable in this build".into());
         info.max_refusal = Some("Volume boundaries and dependencies cannot be proven".into());
@@ -183,7 +201,10 @@ fn read_tar(
     erased
         .read_exact(&mut zero)
         .context("Missing second TAR end marker")?;
-    ensure!(zero.iter().all(|&b| b == 0), "Invalid TAR end marker");
+    ensure!(
+        zero.iter().all(|&b| b == 0),
+        integrity::Damage("Invalid TAR end marker")
+    );
     loop {
         let n = erased.read(&mut zero)?;
         if n == 0 {
@@ -191,7 +212,7 @@ fn read_tar(
         }
         ensure!(
             zero[..n].iter().all(|&b| b == 0),
-            "Unexpected data after TAR end marker"
+            integrity::Damage("Unexpected data after TAR end marker")
         );
     }
     Ok(())
@@ -220,7 +241,7 @@ fn index_tar(file: &mut File, info: &mut Inspection) -> Result<()> {
         contiguous &= header == next_header && header.checked_add(BLOCK) == Some(data);
         next_header = data.checked_add(padded).context("TAR offset overflow")?;
         let (hash, n) = hash_reader(item)?;
-        ensure!(n == size, "Truncated TAR payload at index {ordinal}");
+        ensure!(n == size, integrity::Damage("Truncated TAR payload"));
         info.entries.push(Entry {
             path,
             ordinal,
@@ -257,7 +278,7 @@ pub fn stream(
     mut visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
 ) -> Result<()> {
     match format {
-        Format::Zip => zip_format::stream(file, password, visit),
+        Format::Zip => zip_format::stream(file, password, None, visit),
         Format::Tar | Format::TarGzip | Format::TarXz | Format::TarZstd | Format::TarBzip2 => {
             read_tar(file, format, |ordinal, item| visit(ordinal, item))
         }
@@ -267,7 +288,7 @@ pub fn stream(
 }
 
 pub fn direct(
-    file: &mut File,
+    file: &mut (impl Read + Seek),
     extent: &Extent,
     visit: impl FnOnce(&mut dyn Read) -> Result<()>,
 ) -> Result<()> {

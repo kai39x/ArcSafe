@@ -1,0 +1,495 @@
+use anyhow::{Result, ensure};
+use arcsafe_core::{
+    Event, IntegrityReport, Mode, Request, check_integrity, extract, journal_path, plan, resume,
+    verified_checkpoint,
+};
+use arcsafe_testsupport as fixture;
+use std::{
+    fs,
+    io::{self, BufRead, BufReader, Read, Write},
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+};
+
+const VOLUME: usize = 64 * 1024;
+
+fn parts(root: &Path, profile: &str, entries: &[(&str, &[u8])]) -> Result<Vec<PathBuf>> {
+    let numbered =
+        |chunks: Vec<Vec<u8>>, name: &dyn Fn(usize, usize) -> String| -> Result<Vec<PathBuf>> {
+            let count = chunks.len();
+            ensure!(count >= 3, "Fixture must contain at least three volumes");
+            chunks
+                .into_iter()
+                .enumerate()
+                .map(|(index, data)| {
+                    let path = root.join(name(index, count));
+                    fs::write(&path, data)?;
+                    Ok(path)
+                })
+                .collect()
+        };
+    if matches!(profile, "rar5" | "rar4") {
+        let format = if profile == "rar5" {
+            rars::ArchiveVersion::Rar50
+        } else {
+            rars::ArchiveVersion::Rar40
+        };
+        let mut builder = rars::Builder::new(format)
+            .store(true)
+            .volume_size(Some(VOLUME));
+        for &(name, data) in entries {
+            builder.add_bytes(name.as_bytes().to_vec(), data.to_vec(), None, None)?;
+        }
+        let volumes = builder.build_volumes(None)?;
+        return numbered(volumes, &|index, _| {
+            if profile == "rar5" {
+                format!("sample.part{}.rar", index + 1)
+            } else if index == 0 {
+                "sample.rar".into()
+            } else {
+                format!("sample.r{:02}", index - 1)
+            }
+        });
+    }
+    let original = root.join("reference");
+    if profile == "7z" {
+        fixture::seven_zip(&original, entries, true)?;
+    } else {
+        fixture::zip(
+            &original,
+            entries,
+            false,
+            matches!(profile, "zip64" | "z64"),
+            None,
+        )?;
+    }
+    let mut bytes = fs::read(&original)?;
+    if matches!(profile, "z01" | "z64") {
+        bytes = to_pkware_disks(bytes, entries.len(), profile == "z64");
+        return numbered(
+            bytes.chunks(VOLUME).map(<[u8]>::to_vec).collect(),
+            &|index, total| {
+                if index + 1 == total {
+                    "sample.zip".into()
+                } else {
+                    format!("sample.z{:02}", index + 1)
+                }
+            },
+        );
+    }
+    let ext = if profile == "7z" { "7z" } else { "zip" };
+    numbered(
+        bytes.chunks(VOLUME).map(<[u8]>::to_vec).collect(),
+        &|index, _| format!("sample.{ext}.{:03}", index + 1),
+    )
+}
+
+fn to_pkware_disks(zip: Vec<u8>, entries: usize, wide: bool) -> Vec<u8> {
+    fn word(bytes: &[u8], at: usize) -> usize {
+        u16::from_le_bytes(bytes[at..at + 2].try_into().unwrap()).into()
+    }
+    fn dword(bytes: &[u8], at: usize) -> usize {
+        u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize
+    }
+    let mut bytes = b"PK\x07\x08".to_vec();
+    bytes.extend(zip);
+    let end = bytes.len() - 22;
+    let central = 4 + dword(&bytes, end + 16);
+    let disk = end / VOLUME;
+    assert_eq!(central / VOLUME, disk);
+    let mut at = central;
+    for _ in 0..entries {
+        assert_eq!(&bytes[at..at + 4], b"PK\x01\x02");
+        let local = dword(&bytes, at + 42) + 4;
+        bytes[at + 34..at + 36].copy_from_slice(&((local / VOLUME) as u16).to_le_bytes());
+        bytes[at + 42..at + 46].copy_from_slice(&((local % VOLUME) as u32).to_le_bytes());
+        at += 46 + word(&bytes, at + 28) + word(&bytes, at + 30) + word(&bytes, at + 32);
+    }
+    assert_eq!(at, end);
+    bytes[end + 4..end + 6].copy_from_slice(&(disk as u16).to_le_bytes());
+    bytes[end + 6..end + 8].copy_from_slice(&(disk as u16).to_le_bytes());
+    bytes[end + 16..end + 20].copy_from_slice(&((central % VOLUME) as u32).to_le_bytes());
+    if wide {
+        let footer = bytes.split_off(end);
+        bytes.extend(b"PK\x06\x06");
+        bytes.extend(44u64.to_le_bytes());
+        bytes.extend(45u16.to_le_bytes());
+        bytes.extend(45u16.to_le_bytes());
+        bytes.extend((disk as u32).to_le_bytes());
+        bytes.extend((disk as u32).to_le_bytes());
+        for field in [entries, entries, end - central, central % VOLUME] {
+            bytes.extend((field as u64).to_le_bytes());
+        }
+        bytes.extend(b"PK\x06\x07");
+        bytes.extend((disk as u32).to_le_bytes());
+        bytes.extend(((end % VOLUME) as u64).to_le_bytes());
+        bytes.extend(((disk + 1) as u32).to_le_bytes());
+        bytes.extend(footer);
+    }
+    bytes
+}
+
+#[test]
+fn split_profiles_resume_without_modifying_any_part() -> Result<()> {
+    let mut large = vec![0; 4 * VOLUME + 1234];
+    blake3::Hasher::new().finalize_xof().fill(&mut large);
+    let items: &[(&str, &[u8])] = &[
+        ("start.txt", b"first"),
+        ("nested/big.bin", &large),
+        ("end.txt", b"last"),
+    ];
+    for profile in ["zip", "zip64", "z01", "z64", "7z", "rar5", "rar4"] {
+        let dir = tempfile::tempdir()?;
+        let root = dir.path();
+        let parts = parts(root, profile, items)?;
+        let before = parts
+            .iter()
+            .map(fs::read)
+            .collect::<std::io::Result<Vec<_>>>()?;
+        let req = Request {
+            archive: parts[1].clone(),
+            output: root.join("output"),
+            journal: None,
+            mode: Mode::Safe,
+        };
+        let report = plan(&req).map_err(|e| anyhow::anyhow!("{profile}: {e:#}"))?;
+        assert_eq!(report.inspection.volume_count, Some(parts.len()));
+        assert_eq!(report.inspection.entries.len(), items.len());
+        assert_eq!(report.archive, arcsafe_core::archive_path(&parts[0])?);
+        assert!(report.refusal.is_none(), "{profile}: {:?}", report.refusal);
+        if matches!(profile, "z01" | "z64") {
+            assert_eq!(
+                arcsafe_core::inspect(parts.last().unwrap())?.volume_count,
+                Some(parts.len())
+            );
+        }
+        assert_eq!(
+            check_integrity(&req.archive, None),
+            IntegrityReport::Healthy {
+                entries: items.len()
+            },
+            "{profile}"
+        );
+        let journal = journal_path(&req)?;
+        let max = Request {
+            mode: Mode::MaxSpace,
+            ..req.clone()
+        };
+        if (cfg!(all(windows, feature = "windows-ntfs-split-zip"))
+            && matches!(profile, "zip" | "zip64"))
+            || (cfg!(all(windows, feature = "lab-ntfs-zip-disks"))
+                && matches!(profile, "z01" | "z64"))
+        {
+            assert!(
+                extract(&max, false, None, |_| panic!(
+                    "Unconfirmed Max-Space started"
+                ))
+                .is_err()
+            );
+        } else {
+            let max_plan = plan(&max)?;
+            assert_eq!(
+                max_plan.refusal_kind,
+                Some(arcsafe_core::RefusalKind::SplitArchive)
+            );
+            assert!(extract(&max, true, None, |_| panic!("Split Max-Space started")).is_err());
+        }
+        assert!(!req.output.exists() && !journal.exists());
+
+        let missing = parts[2].with_extension("missing");
+        fs::rename(&parts[2], &missing)?;
+        let error = plan(&req).unwrap_err();
+        assert!(format!("{error:#}").contains("Missing archive part 3"));
+        fs::rename(&missing, &parts[2])?;
+        let last = parts.last().unwrap();
+        fs::rename(last, &missing)?;
+        assert!(plan(&req).is_err(), "{profile} accepted missing final part");
+        fs::rename(&missing, last)?;
+
+        let selected_request = Request {
+            output: root.join("selected"),
+            ..req.clone()
+        };
+        let inventory = std::sync::Arc::new(arcsafe_core::preview(&req.archive)?);
+        let selected = inventory.select_paths(&["nested/".into()])?;
+        let selected_report = arcsafe_core::plan_selected(&selected_request, inventory, selected)?;
+        arcsafe_core::extract_checked(
+            &selected_request,
+            &selected_report,
+            false,
+            None,
+            |_| Ok(()),
+        )?;
+        assert_eq!(
+            fs::read(selected_request.output.join("nested/big.bin"))?,
+            large
+        );
+        assert!(!selected_request.output.join("start.txt").exists());
+        assert!(!selected_request.output.join("end.txt").exists());
+        for (part, original) in parts.iter().zip(&before) {
+            assert_eq!(&fs::read(part)?, original);
+        }
+
+        let mut copying_spanned = false;
+        let mut copied: u64 = 0;
+        let stopped = extract(&req, false, None, |event| {
+            match event {
+                Event::File { path, .. } => copying_spanned = path == "nested/big.bin",
+                Event::Written(n) if copying_spanned => {
+                    copied += n;
+                    if copied >= VOLUME as u64 * 2 {
+                        anyhow::bail!("Stop inside volume-spanning member");
+                    }
+                }
+                _ => {}
+            }
+            Ok(())
+        });
+        assert!(
+            format!("{:#}", stopped.unwrap_err()).contains("Stop inside volume-spanning member")
+        );
+        assert!(!req.output.join("nested/big.bin").exists());
+        assert!(fs::read(&journal)?.starts_with(b"ARCSAFE\x03\n"));
+        assert_eq!(verified_checkpoint(&journal)?["completed"], 1);
+        fs::rename(&parts[2], &missing)?;
+        assert!(resume(&journal, false, None, |_| Ok(())).is_err());
+        fs::rename(&missing, &parts[2])?;
+
+        if profile == "zip" {
+            let modified = fs::metadata(&parts[2])?.modified()?;
+            let mut corrupt = before[2].clone();
+            corrupt[0] ^= 1;
+            fs::write(&parts[2], &corrupt)?;
+            fs::OpenOptions::new()
+                .write(true)
+                .open(&parts[2])?
+                .set_times(fs::FileTimes::new().set_modified(modified))?;
+            assert!(
+                format!(
+                    "{:#}",
+                    resume(&journal, false, None, |_| Ok(())).unwrap_err()
+                )
+                .contains("part fingerprint differs")
+            );
+            fs::write(&parts[2], &before[2])?;
+            fs::OpenOptions::new()
+                .write(true)
+                .open(&parts[2])?
+                .set_times(fs::FileTimes::new().set_modified(modified))?;
+        }
+        resume(&journal, false, None, |_| Ok(()))?;
+        for &(name, expected) in items {
+            assert_eq!(fs::read(req.output.join(name))?, expected);
+        }
+        let status = verified_checkpoint(&journal)?;
+        assert_eq!(status["completed"], items.len());
+        assert_eq!(status["done"], true);
+        for (path, expected) in parts.iter().zip(before) {
+            assert_eq!(fs::read(path)?, expected);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn split_worker() -> Result<()> {
+    let Some(root) = std::env::var_os("ARCSAFE_SPLIT_TEST_ROOT") else {
+        return Ok(());
+    };
+    let root = Path::new(&root);
+    let req = Request {
+        archive: root.join("sample.zip.002"),
+        output: root.join("output"),
+        journal: None,
+        mode: Mode::Safe,
+    };
+    let mut active = false;
+    let mut copied = 0u64;
+    extract(&req, false, None, |event| {
+        match event {
+            Event::File { path, .. } => active = path == "large.bin",
+            Event::Written(n) if active => {
+                copied += n;
+                if copied >= (2 * VOLUME) as u64 {
+                    println!("ARCSAFE_SPANNED_PAYLOAD");
+                    io::stdout().flush()?;
+                    io::stdin().read_exact(&mut [0])?;
+                    anyhow::bail!("Expected the worker to be killed");
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    })?;
+    anyhow::bail!("Expected an interruption inside the spanned file")
+}
+
+#[test]
+fn split_zip_resumes_after_killing_the_worker_mid_member() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let large = vec![23; 4 * VOLUME + 1234];
+    let parts = parts(
+        dir.path(),
+        "zip",
+        &[("first.txt", b"first"), ("large.bin", &large)],
+    )?;
+    let original = parts
+        .iter()
+        .map(fs::read)
+        .collect::<std::io::Result<Vec<_>>>()?;
+    let mut child = Command::new(std::env::current_exe()?)
+        .args(["--exact", "split_worker", "--nocapture"])
+        .env("ARCSAFE_SPLIT_TEST_ROOT", dir.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let started = BufReader::new(child.stdout.take().unwrap())
+        .lines()
+        .any(|line| line.is_ok_and(|line| line == "ARCSAFE_SPANNED_PAYLOAD"));
+    if started {
+        child.kill()?;
+    }
+    assert!(
+        !child.wait()?.success() && started,
+        "Worker did not reach the expected checkpoint"
+    );
+    let journal = dir.path().join("output.arcsafe-journal");
+    assert_eq!(verified_checkpoint(&journal)?["completed"], 1);
+    assert!(!dir.path().join("output/large.bin").exists());
+    resume(&journal, false, None, |_| Ok(()))?;
+    assert_eq!(fs::read(dir.path().join("output/large.bin"))?, large);
+    for (path, expected) in parts.iter().zip(original) {
+        assert_eq!(fs::read(path)?, expected);
+    }
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs-split-zip"))]
+#[test]
+fn ntfs_zip_resumes_from_an_intermediate_part_boundary() -> Result<()> {
+    check_ntfs_split_recovery("zip")
+}
+
+#[cfg(all(windows, feature = "lab-ntfs-zip-disks"))]
+#[test]
+fn ntfs_disk_zip_resumes_from_an_intermediate_part_boundary() -> Result<()> {
+    for profile in ["z01", "z64"] {
+        check_ntfs_split_recovery(profile)?;
+    }
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "lab-ntfs-zip-disks"))]
+#[test]
+fn ntfs_disk_zip_refuses_inconsistent_physical_footers_before_release() -> Result<()> {
+    for profile in ["z01", "z64"] {
+        let dir = tempfile::tempdir()?;
+        let payload = vec![42; 3 * VOLUME + 128];
+        let volumes = parts(dir.path(), profile, &[("payload.bin", &payload)])?;
+        let last = volumes.last().unwrap();
+        let mut footer = fs::read(last)?;
+        let end = footer.len() - 22;
+        if profile == "z01" {
+            footer[end + 8..end + 10].fill(0); // Wrong number of entries on the final disk.
+        } else {
+            footer[end + 4..end + 6].fill(0); // Classic disk number contradicts ZIP64.
+        }
+        fs::write(last, footer)?;
+        let before = volumes
+            .iter()
+            .map(fs::read)
+            .collect::<std::io::Result<Vec<_>>>()?;
+        let mut request = Request {
+            archive: last.clone(),
+            output: dir.path().join("output"),
+            journal: None,
+            mode: Mode::Safe,
+        };
+        assert!(plan(&request)?.refusal.is_none());
+        request.mode = Mode::MaxSpace;
+        let report = plan(&request)?;
+        assert_eq!(
+            report.refusal_kind,
+            Some(arcsafe_core::RefusalKind::UnsupportedLayout)
+        );
+        assert!(
+            extract(&request, true, None, |_| panic!(
+                "Malformed set started extraction"
+            ))
+            .is_err()
+        );
+        assert!(!request.output.exists() && !journal_path(&request)?.exists());
+        for (path, original) in volumes.iter().zip(before) {
+            assert_eq!(fs::read(path)?, original);
+        }
+    }
+    Ok(())
+}
+
+#[cfg(all(
+    windows,
+    any(feature = "windows-ntfs-split-zip", feature = "lab-ntfs-zip-disks")
+))]
+fn check_ntfs_split_recovery(profile: &str) -> Result<()> {
+    use arcsafe_core::{Boundary, extract_with_checkpoints};
+    use std::io::{Seek, SeekFrom};
+
+    let dir = tempfile::tempdir()?;
+    let root = dir.path().join("case");
+    fs::create_dir(&root)?;
+    let head = vec![31; VOLUME + 19];
+    let tail = vec![83; VOLUME * 3 + 29];
+    let parts = parts(&root, profile, &[("head.bin", &head), ("tail.bin", &tail)])?;
+    let archive = Request {
+        archive: parts[1].clone(),
+        output: root.join("output"),
+        journal: None,
+        mode: Mode::MaxSpace,
+    };
+    let journal = journal_path(&archive)?;
+    let before = parts
+        .iter()
+        .map(fs::read)
+        .collect::<std::io::Result<Vec<_>>>()?;
+    let failed = extract_with_checkpoints(
+        &archive,
+        true,
+        None,
+        |_| Ok(()),
+        |point| {
+            ensure!(
+                point != Boundary::PartSynced,
+                "Stop between volume releases"
+            );
+            Ok(())
+        },
+    )
+    .unwrap_err();
+    assert!(format!("{failed:#}").contains("Stop between volume releases"));
+    assert_eq!(fs::read(parts.last().unwrap())?, b"");
+    assert_eq!(fs::read(&parts[1])?, before[1]);
+    assert_eq!(fs::read(archive.output.join("tail.bin"))?, tail);
+    assert!(fs::read(&journal)?.starts_with(b"ARCSAFE\x04\n"));
+    let state = verified_checkpoint(&journal)?;
+    assert_eq!(state["pending"], "Published");
+    assert_eq!(state["completed"], 0);
+
+    let mut part = fs::OpenOptions::new().write(true).open(&parts[0])?;
+    part.seek(SeekFrom::Start(0))?;
+    part.write_all(&[0])?;
+    part.sync_all()?;
+    drop(part);
+    assert!(resume(&journal, true, None, |_| Ok(())).is_err());
+    assert_eq!(fs::read(&parts[1])?, before[1]);
+    fs::write(&parts[0], &before[0])?;
+
+    assert!(resume(&journal, false, None, |_| Ok(())).is_err());
+    resume(&journal, true, None, |_| Ok(()))?;
+    assert_eq!(fs::read(archive.output.join("head.bin"))?, head);
+    assert_eq!(fs::read(archive.output.join("tail.bin"))?, tail);
+    assert!(verified_checkpoint(&journal)?["done"].as_bool().unwrap());
+    for part in parts {
+        assert_eq!(part.metadata()?.len(), 0);
+    }
+    Ok(())
+}

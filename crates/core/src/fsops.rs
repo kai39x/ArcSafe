@@ -1,3 +1,4 @@
+use crate::{Refusal, RefusalKind};
 #[cfg(not(windows))]
 use anyhow::bail;
 use anyhow::{Context, Result, ensure};
@@ -57,10 +58,18 @@ pub fn metadata(path: &Path) -> Result<Option<Metadata>> {
 const WINDOWS_MAX_REFUSAL: &str = "Windows NTFS Max-Space is disabled in this build. Choose Safe.";
 
 pub fn archive(path: &Path, write: bool) -> Result<File> {
+    open_archive(path, write, false)
+}
+
+pub fn volume(path: &Path) -> Result<File> {
+    open_archive(path, false, true)
+}
+
+fn open_archive(path: &Path, write: bool, stable_read: bool) -> Result<File> {
     #[cfg(windows)]
     ensure!(
         !write || cfg!(feature = "windows-ntfs"),
-        WINDOWS_MAX_REFUSAL
+        Refusal::new(RefusalKind::UnsupportedPlatform, WINDOWS_MAX_REFUSAL)
     );
     ensure!(
         metadata(path)?.context("Archive is missing")?.is_file(),
@@ -69,10 +78,12 @@ pub fn archive(path: &Path, write: bool) -> Result<File> {
     let mut options = OpenOptions::new();
     options.read(true).write(write);
     #[cfg(windows)]
-    if write {
+    if write || stable_read {
         use std::os::windows::fs::OpenOptionsExt;
         options.share_mode(1).custom_flags(0x0020_0000); // FILE_SHARE_READ, OPEN_REPARSE_POINT
     }
+    #[cfg(not(windows))]
+    let _ = stable_read;
     let file = options
         .open(path)
         .with_context(|| format!("Cannot open {}", path.display()))?;
@@ -170,13 +181,19 @@ pub fn max_reason(
                 .metadata()?
                 .dev()
                 == dev,
-        "Archive, output and journal must be on the same filesystem"
+        Refusal::new(
+            RefusalKind::SameVolume,
+            "Archive, output and journal must be on the same filesystem"
+        )
     );
     let kind = rustix::fs::fstatfs(file)?.f_type as u64;
     // Native local filesystems with directory fsync and exclusive rename.
     ensure!(
         matches!(kind, 0xef53 | 0x5846_5342 | 0x9123_683e),
-        "Max-Space requires a supported local Linux filesystem (ext family, XFS or Btrfs)"
+        Refusal::new(
+            RefusalKind::Filesystem,
+            "Max-Space requires a supported local Linux filesystem (ext family, XFS or Btrfs)"
+        )
     );
     Ok(())
 }
@@ -184,29 +201,44 @@ pub fn max_reason(
 #[cfg(windows)]
 pub fn max_reason(file: &File, archive: &Path, out: &Path, journal: &Path) -> Result<()> {
     use std::os::windows::fs::MetadataExt;
-    ensure!(cfg!(feature = "windows-ntfs"), WINDOWS_MAX_REFUSAL);
+    ensure!(
+        cfg!(feature = "windows-ntfs"),
+        Refusal::new(RefusalKind::UnsupportedPlatform, WINDOWS_MAX_REFUSAL)
+    );
     let attrs = file.metadata()?.file_attributes();
-    ensure!(attrs & 1 == 0, "Max-Space requires a writable archive");
+    ensure!(
+        attrs & 1 == 0,
+        Refusal::new(
+            RefusalKind::ReadOnlySource,
+            "Max-Space requires a writable archive"
+        )
+    );
     ensure!(
         attrs & (0x200 | 0x400 | 0x800 | 0x4000) == 0,
-        "Max-Space requires a regular, uncompressed, non-sparse, non-EFS archive"
+        Refusal::new(
+            RefusalKind::SourceAttributes,
+            "Max-Space requires a regular, uncompressed, non-sparse, non-EFS archive"
+        )
     );
     ensure!(
         arcsafe_ntfs::is_ntfs(file)?,
-        "Max-Space requires local NTFS"
+        Refusal::new(RefusalKind::Filesystem, "Max-Space requires local NTFS")
     );
     single_link(file)?;
     for path in [archive, out, journal] {
         ensure!(
             path.components()
                 .all(|c| !matches!(c, Component::Normal(s) if s.to_string_lossy().contains(':'))),
-            "Alternate data streams are unsupported"
+            Refusal::new(
+                RefusalKind::SourcePath,
+                "Alternate data streams are unsupported"
+            )
         );
         same_device(file, path)?;
     }
     ensure!(
         ntfs_id(file)? == ntfs_id(&open_named(archive, false)?)?,
-        "Archive path identity changed"
+        Refusal::new(RefusalKind::SourcePath, "Archive path identity changed")
     );
     Ok(())
 }
@@ -258,9 +290,10 @@ pub fn max_reason(
     _output_parent: &Path,
     _journal_parent: &Path,
 ) -> Result<()> {
-    bail!(
+    bail!(Refusal::new(
+        RefusalKind::UnsupportedPlatform,
         "Max-Space is disabled on this platform until its power-loss durability protocol is validated"
-    );
+    ));
 }
 
 pub fn single_link(file: &File) -> Result<()> {
@@ -269,13 +302,13 @@ pub fn single_link(file: &File) -> Result<()> {
         use std::os::unix::fs::MetadataExt;
         ensure!(
             file.metadata()?.nlink() == 1,
-            "Archive has multiple hard links"
+            Refusal::new(RefusalKind::HardLinks, "Archive has multiple hard links")
         );
     }
     #[cfg(windows)]
     ensure!(
         arcsafe_ntfs::file_info(file)?.nNumberOfLinks == 1,
-        "Archive has multiple hard links"
+        Refusal::new(RefusalKind::HardLinks, "Archive has multiple hard links")
     );
     #[cfg(not(any(unix, windows)))]
     let _ = file;
@@ -314,8 +347,13 @@ pub fn same_device(file: &File, path: &Path) -> Result<()> {
         ensure!(
             arcsafe_ntfs::file_info(&named)?.dwFileAttributes & 0x400 == 0
                 && arcsafe_ntfs::local_volume(file)? == arcsafe_ntfs::local_volume(&named)?,
-            "Max-Space requires one local fixed NTFS volume at {}",
-            path.display()
+            Refusal::new(
+                RefusalKind::SameVolume,
+                format!(
+                    "Max-Space requires one local fixed NTFS volume at {}",
+                    path.display()
+                )
+            )
         );
     }
     #[cfg(not(any(unix, windows)))]

@@ -1,9 +1,9 @@
 #![forbid(unsafe_code)]
 
 use anyhow::{Context, Result, bail, ensure};
-use arcsafe_core::{Event, Mode, Preflight, Request};
+use arcsafe_core::{Event, IntegrityReport, Mode, Preflight, Request, SpaceEstimate};
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
-use std::{io, path::PathBuf, process::ExitCode};
+use std::{io, path::PathBuf, process::ExitCode, sync::Arc};
 
 #[derive(Parser)]
 #[command(
@@ -40,6 +40,9 @@ struct Selection {
     mode: Choice,
     #[arg(long)]
     journal: Option<PathBuf>,
+    /// Select an exact archive path or a folder and its descendants. Repeat to select more.
+    #[arg(long, value_name = "MEMBER")]
+    select: Vec<String>,
 }
 impl From<Selection> for Request {
     fn from(s: Selection) -> Self {
@@ -56,6 +59,19 @@ impl From<Selection> for Request {
 enum Command {
     /// Detect and inspect archive headers.
     Inspect { archive: PathBuf },
+    /// List archive member paths and uncompressed sizes.
+    List {
+        archive: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Verify archive data without creating outputs or a journal.
+    Verify {
+        archive: PathBuf,
+        /// Read the ZIP password from the named file (trailing bytes are significant).
+        #[arg(long)]
+        password_file: Option<PathBuf>,
+    },
     /// Calculate the extraction plan without writing anything.
     Plan {
         #[command(flatten)]
@@ -71,7 +87,7 @@ enum Command {
         #[arg(long)]
         yes: bool,
         /// Resume via the explicit journal or the output-derived default.
-        #[arg(long)]
+        #[arg(long, conflicts_with = "select")]
         resume: bool,
         /// Print the preflight report only.
         #[arg(long, conflicts_with = "resume")]
@@ -80,7 +96,7 @@ enum Command {
         #[arg(long)]
         password_file: Option<PathBuf>,
         /// Report cut checkpoints on stdout and wait for "continue" on stdin.
-        #[arg(long, conflicts_with_all = ["resume","dry_run"])]
+        #[arg(long, conflicts_with_all = ["resume", "dry_run", "select"])]
         checkpoint_stdio: bool,
     },
     /// Check the journal and carry on from its last durable checkpoint.
@@ -133,6 +149,9 @@ fn run(command: Command) -> Result<()> {
                 if i.split { "yes" } else { "no or undetected" }
             );
             println!("Entries indexed: {}", i.entries.len());
+            if let Some(count) = i.volume_count {
+                println!("Archive volumes: {count}");
+            }
             println!("Safe: {}", i.safe_refusal.as_deref().unwrap_or("supported"));
             println!(
                 "Max-Space format eligibility: {}",
@@ -141,21 +160,72 @@ fn run(command: Command) -> Result<()> {
                     .unwrap_or("eligible, subject to volume and path checks")
             );
         }
-        Command::Plan { selection, details } => {
-            let report = arcsafe_core::plan(&selection.into())?;
+        Command::List { archive, json } => {
+            let preview = arcsafe_core::preview(&archive)?;
+            let entries = preview
+                .entries()
+                .iter()
+                .filter(|entry| !entry.path.is_empty());
+            if json {
+                let entries: Vec<_> = entries
+                    .map(|entry| {
+                        serde_json::json!({
+                            "path": entry.path,
+                            "bytes": entry.size,
+                            "directory": entry.directory,
+                        })
+                    })
+                    .collect();
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "format": preview.format().to_string(),
+                        "encrypted": preview.encrypted(),
+                        "entries": entries,
+                    })
+                );
+            } else {
+                for entry in entries {
+                    let suffix = if entry.directory { "/" } else { "" };
+                    println!("{}\t{}{suffix}", entry.size, entry.path);
+                }
+            }
+        }
+        Command::Verify {
+            archive,
+            password_file,
+        } => {
+            let password = read_password(password_file).context("Could not verify the archive")?;
+            match arcsafe_core::check_integrity(&archive, password.as_deref()) {
+                IntegrityReport::Healthy { entries } => {
+                    println!("Healthy ({entries} entries checked)")
+                }
+                IntegrityReport::Corrupt { reason } => bail!("Corrupt archive: {reason}"),
+                IntegrityReport::Unverified { reason } => {
+                    bail!("Could not verify the archive: {reason}")
+                }
+            }
+        }
+        Command::Plan {
+            mut selection,
+            details,
+        } => {
+            let members = std::mem::take(&mut selection.select);
+            let report = plan_members(&selection.into(), &members)?;
             print_preflight(&report);
             if details && report.refusal.is_none() {
                 print_steps(&report);
             }
         }
         Command::Extract {
-            selection,
+            mut selection,
             yes,
             resume,
             dry_run,
             password_file,
             checkpoint_stdio,
         } => {
+            let members = std::mem::take(&mut selection.select);
             let request: Request = selection.into();
             if resume {
                 let journal = arcsafe_core::journal_path(&request)?;
@@ -167,7 +237,19 @@ fn run(command: Command) -> Result<()> {
                 return resume_job(journal, yes, password_file);
             }
             if dry_run {
-                print_preflight(&arcsafe_core::plan(&request)?);
+                print_preflight(&plan_members(&request, &members)?);
+                return Ok(());
+            }
+            if !members.is_empty() {
+                let report = plan_members(&request, &members)?;
+                let password = read_password(password_file)?;
+                arcsafe_core::extract_checked(
+                    &request,
+                    &report,
+                    false,
+                    password.as_deref(),
+                    progress,
+                )?;
                 return Ok(());
             }
             warn(request.mode, yes)?;
@@ -192,6 +274,8 @@ fn run(command: Command) -> Result<()> {
                                 | BeforeTruncate
                                 | Truncated
                                 | BeforeAllocation
+                                | PartTruncated
+                                | PartSynced
                                 | CutSynced
                                 | CutRecorded
                         ) {
@@ -241,6 +325,9 @@ fn run(command: Command) -> Result<()> {
             if let Some(n) = state.recorded_allocated_release {
                 println!("Recorded archive allocation released: {n} bytes");
             }
+            if state.mode == Mode::MaxSpace {
+                println!("{}", max_space_estimate(state.space_estimate));
+            }
             if !state.done {
                 println!(
                     "Continue with resume, discard staged data with clean, or leave these files in place and select a different output. A shortened archive needs this journal."
@@ -260,6 +347,16 @@ fn run(command: Command) -> Result<()> {
     Ok(())
 }
 
+fn plan_members(request: &Request, members: &[String]) -> Result<Preflight> {
+    if members.is_empty() {
+        return arcsafe_core::plan(request);
+    }
+    ensure!(request.mode == Mode::Safe, "--select requires Safe mode");
+    let preview = Arc::new(arcsafe_core::preview(&request.archive)?);
+    let ordinals = preview.select_paths(members)?;
+    arcsafe_core::plan_selected(request, preview, ordinals)
+}
+
 fn yes_no(value: Option<bool>) -> &'static str {
     match value {
         Some(true) => "yes",
@@ -273,10 +370,22 @@ fn print_preflight(p: &Preflight) {
         "Format: {}\nMode: {}\nArchive bytes: {}\nOutput bytes: {}\nFree bytes: {}",
         p.inspection.format, p.mode, p.original_bytes, p.output_bytes, p.free_bytes
     );
+    if let Some(count) = p.inspection.volume_count {
+        println!(
+            "Archive volumes: {count}\nFirst volume: {}",
+            p.archive.display()
+        );
+    }
     if let Some(peak) = p.peak_extra_bytes {
         println!(
             "Estimated peak additional bytes: {peak}\nLogical source bytes eligible for release: {}",
             p.estimated_reclaimed_bytes
+        );
+    }
+    if p.mode == Mode::MaxSpace {
+        println!(
+            "Expected source allocation release: {}",
+            describe_bytes(p.estimated_allocated_release)
         );
     }
     println!(
@@ -289,7 +398,16 @@ fn print_preflight(p: &Preflight) {
     }
     if let Some(reason) = &p.refusal {
         println!("Refused: {reason}");
-        if p.mode == Mode::MaxSpace && p.inspection.safe_refusal.is_none() {
+        if p.mode == Mode::MaxSpace
+            && p.inspection.safe_refusal.is_none()
+            && !matches!(
+                p.refusal_kind,
+                Some(
+                    arcsafe_core::RefusalKind::OutputSpace { .. }
+                        | arcsafe_core::RefusalKind::JournalSpace { .. }
+                )
+            )
+        {
             println!("Try --mode safe with enough free space.");
         }
     } else if p.mode == Mode::MaxSpace {
@@ -343,6 +461,17 @@ fn progress(event: Event) -> Result<()> {
             total,
             bytes,
         } => eprintln!("[{index}/{total}] {path:?} ({bytes} bytes)"),
+        Event::SpaceReport(report) => {
+            eprintln!("{}", max_space_estimate(report.estimate));
+            eprintln!(
+                "Recorded logical bytes released: {}",
+                report.logical_released_bytes
+            );
+            eprintln!(
+                "Recorded archive allocation released: {}",
+                describe_bytes(report.allocated_released_bytes)
+            );
+        }
         Event::Released {
             total, allocated, ..
         } => {
@@ -355,6 +484,20 @@ fn progress(event: Event) -> Result<()> {
         Event::Written(_) | Event::Published(_) => {}
     }
     Ok(())
+}
+
+fn describe_bytes(value: Option<u64>) -> String {
+    value.map_or_else(|| "unavailable".into(), |n| format!("{n} bytes"))
+}
+
+fn max_space_estimate(estimate: Option<SpaceEstimate>) -> String {
+    format!(
+        "Available at preflight: {}\nEstimated peak additional space: {}\nExpected source allocation release: {}\nExpected logical shortening: {}",
+        describe_bytes(estimate.map(|estimate| estimate.available_bytes)),
+        describe_bytes(estimate.and_then(|estimate| estimate.peak_required_bytes)),
+        describe_bytes(estimate.and_then(|estimate| estimate.expected_allocated_release)),
+        describe_bytes(estimate.and_then(|estimate| estimate.expected_logical_release))
+    )
 }
 
 fn print_steps(p: &Preflight) {

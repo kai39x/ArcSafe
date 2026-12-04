@@ -1,0 +1,211 @@
+...+..+++++++++++++++++++++++++++++++++++++++*...+...............+...+.....+.+........+......+......+++++++++++++++++++++++++++++++++++++++*........+...+......+...+.+.....................+...+.....+...+...+.+......+.........+.....+....+.........+..+..........+.....+....+.........+..+......+.......+......+..+....+...........+....+...+............+......+.....+.......+..+.+........+.....................+...+.......+.........+.....+....+.....+...+...+.........+.+.....+.........+...+.......+...........+.+.....+.+...............+...+...........+...+...+...+....+...+...+.........+..+.+..+.+.....+......+...............+...............++++++
+......+...+..+.........+....+..+.+.....+.........+....+......+..............+.........+............+....+..+..................+...............+....+..+.+..+.......+++++++++++++++++++++++++++++++++++++++*...+...+..+...+...+....+......+.........+...+.....+....+...+..+.........+.+........+...+...+......+....+.....+......+...+.......+++++++++++++++++++++++++++++++++++++++*.....................+...+...+....+.........+.....+......+...+..............................+...+........................+.+..+...+.........+......+....+.....+......+...+............+....+...+.....+.+..+....++++++
+-----
+.+.......+..+......+.+...............+...+...+.....+++++++++++++++++++++++++++++++++++++++*...+++++++++++++++++++++++++++++++++++++++*..+........+...+...+....+......+..+.......+...+.........+...+........+..........+..+.+.....+................+.........+.....+....++++++
+......+............+...+..+.+......+.....+....+++++++++++++++++++++++++++++++++++++++*...+...+......+...............+..+.........+...+.+.....+.........+.+.........+..+.+.....+....+.....+.+...+.........+..+...+...+++++++++++++++++++++++++++++++++++++++*.......+....+...+...+..+.+......+......+..............+....+.........+.....+...+..........+...+.....+....+...+..+.+..+.............+......+...+............+...+..+..........+.....+.+..+.+......+......+..+...+..................+....+...+....................+...+.........+.+.....+....+..+.+........+.+.....+..........+.....+..........+.....+.+.................+.+..+.........+...+.++++++
+-----
+Certificate request self-signature ok
+subject=CN=ArcSafe Lab TSA
+Root "Trusted Root Certification Authorities"
+Signature matches Public Key
+Certificate "ArcSafe Offline Test Root" added to store.
+CertUtil: -addstore command completed successfully.
+20FF29607A89EDA176E4446B1A8C21327323C2D6
+Root "Trusted Root Certification Authorities"
+Signature matches Public Key
+Certificate "ArcSafe Lab Signer" added to store.
+CertUtil: -addstore command completed successfully.
+
+The following certificates were considered:
+    Issued to: ArcSafe Lab Signer
+
+    Issued by: ArcSafe Lab Signer
+
+    Expires:   Mon Dec 07 02:23:17 2026
+
+    SHA1 hash: 20FF29607A89EDA176E4446B1A8C21327323C2D6
+
+
+After EKU filter, 1 certs were left.
+After expiry filter, 1 certs were left.
+After Hash filter, 1 certs were left.
+After Private Key filter, 1 certs were left.
+The following certificate was selected:
+    Issued to: ArcSafe Lab Signer
+
+    Issued by: ArcSafe Lab Signer
+
+    Expires:   Mon Dec 07 02:23:17 2026
+
+    SHA1 hash: 20FF29607A89EDA176E4446B1A8C21327323C2D6
+
+
+Done Adding Additional Store
+Successfully signed: C:\ArcSafeSigning\signature-probe.exe
+
+
+Number of files successfully Signed: 1
+
+Number of warnings: 0
+
+Number of errors: 0
+File: C:\ArcSafeSigning\signature-probe.exe
+Index  Algorithm  Timestamp    
+========================================
+0      sha256     None         
+
+Successfully verified: C:\ArcSafeSigning\signature-probe.exe
+WinHTTP reached the private timestamp listener.
+Version: 1
+Hash Algorithm: sha256
+Message data:
+    0000 - 32 4c 61 03 65 b6 97 fa-f7 a4 2c 7f 1f 25 58 d1   2La.e.....,..%X.
+    0010 - f1 ae b8 8f 27 06 73 09-3d 63 5f b9 9d 3d c2 fe   ....'.s.=c_..=..
+Policy OID: unspecified
+Nonce: unspecified
+Certificate required: yes
+Extensions:
+Using configuration from C:\ArcSafeSigning\pki.conf
+Using configuration from tsa.conf
+Response has been generated.
+B40F0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=crypto_device
+B40F0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=other_policies
+B40F0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=ess_cert_id_chain
+Verification: OK
+Using configuration from C:\ArcSafeSigning\pki.conf
+Warning: certificate from 'TSA.pem' with subject '/CN=ArcSafe Lab TSA' is not a CA cert
+Version: 1
+Hash Algorithm: sha256
+Message data:
+    0000 - 43 dc ec 75 51 cd 29 d8-c2 d9 36 9c aa 33 24 3e   C..uQ.)...6..3$>
+    0010 - 1c e2 e1 b1 d0 3b 3d c1-40 4f 5d 20 0d 7b ad ae   .....;=.@O] .{..
+Policy OID: unspecified
+Nonce: unspecified
+Certificate required: yes
+Extensions:
+Using configuration from C:\ArcSafeSigning\pki.conf
+Using configuration from tsa.conf
+Response has been generated.
+980D0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=crypto_device
+980D0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=other_policies
+980D0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=ess_cert_id_chain
+Verification: OK
+Using configuration from C:\ArcSafeSigning\pki.conf
+Warning: certificate from 'TSA.pem' with subject '/CN=ArcSafe Lab TSA' is not a CA cert
+Done Adding Additional Store
+Successfully signed: C:\Users\ADMINI~1\AppData\Local\Temp\arcsafe-sign-_4005d6k\arcsafe.exe
+
+File: C:\Users\ADMINI~1\AppData\Local\Temp\arcsafe-sign-_4005d6k\arcsafe.exe
+Index  Algorithm  Timestamp    
+========================================
+0      sha256     RFC3161      
+
+Successfully verified: C:\Users\ADMINI~1\AppData\Local\Temp\arcsafe-sign-_4005d6k\arcsafe.exe
+
+Done Adding Additional Store
+Successfully signed: C:\Users\ADMINI~1\AppData\Local\Temp\arcsafe-sign-_4005d6k\arcsafe-gui.exe
+
+File: C:\Users\ADMINI~1\AppData\Local\Temp\arcsafe-sign-_4005d6k\arcsafe-gui.exe
+Index  Algorithm  Timestamp    
+========================================
+0      sha256     RFC3161      
+
+Successfully verified: C:\Users\ADMINI~1\AppData\Local\Temp\arcsafe-sign-_4005d6k\arcsafe-gui.exe
+
+C:\ArcSafeSigning\test-package\ArcSafe-Windows-x64.zip
+
+
+Verifying: C:\ArcSafeSigning\test-package\ArcSafe-Windows-x64\arcsafe.exe
+
+
+Signature Index: 0 (Primary Signature)
+Hash of file (sha256): EAF6D4C19DE2B9CE373935B05320B84B5F7603F12E0293D1AAEFBB8EBD5AA0E6
+
+Signing Certificate Chain:
+    Issued to: ArcSafe Lab Signer
+
+    Issued by: ArcSafe Lab Signer
+
+    Expires:   Mon Dec 07 02:23:17 2026
+
+    SHA1 hash: 20FF29607A89EDA176E4446B1A8C21327323C2D6
+
+
+The signature is timestamped: Fri Dec 04 02:23:20 2026
+
+Timestamp Verified by:
+    Issued to: ArcSafe Offline Test Root
+
+    Issued by: ArcSafe Offline Test Root
+
+    Expires:   Mon Dec 07 02:23:14 2026
+
+    SHA1 hash: 82ACA543FA8712927629020AFA3433C412AAB4AD
+
+
+        Issued to: ArcSafe Lab TSA
+
+        Issued by: ArcSafe Offline Test Root
+
+        Expires:   Mon Dec 07 02:23:14 2026
+
+        SHA1 hash: 55D04FB91CEEF0A990843F02F9062C6A73E8B3C5
+
+
+
+Successfully verified: C:\ArcSafeSigning\test-package\ArcSafe-Windows-x64\arcsafe.exe
+
+
+Number of files successfully Verified: 1
+
+Number of warnings: 0
+
+Number of errors: 0
+
+
+Verifying: C:\ArcSafeSigning\test-package\ArcSafe-Windows-x64\arcsafe-gui.exe
+
+
+Signature Index: 0 (Primary Signature)
+Hash of file (sha256): BB1EB21928C52BC0E06E81975ECD246F0448D4B9631FE66D4DF6212E3A577491
+
+Signing Certificate Chain:
+    Issued to: ArcSafe Lab Signer
+
+    Issued by: ArcSafe Lab Signer
+
+    Expires:   Mon Dec 07 02:23:17 2026
+
+    SHA1 hash: 20FF29607A89EDA176E4446B1A8C21327323C2D6
+
+
+The signature is timestamped: Fri Dec 04 02:23:21 2026
+
+Timestamp Verified by:
+    Issued to: ArcSafe Offline Test Root
+
+    Issued by: ArcSafe Offline Test Root
+
+    Expires:   Mon Dec 07 02:23:14 2026
+
+    SHA1 hash: 82ACA543FA8712927629020AFA3433C412AAB4AD
+
+
+        Issued to: ArcSafe Lab TSA
+
+        Issued by: ArcSafe Offline Test Root
+
+        Expires:   Mon Dec 07 02:23:14 2026
+
+        SHA1 hash: 55D04FB91CEEF0A990843F02F9062C6A73E8B3C5
+
+
+
+Successfully verified: C:\ArcSafeSigning\test-package\ArcSafe-Windows-x64\arcsafe-gui.exe
+
+
+Number of files successfully Verified: 1
+
+Number of warnings: 0
+
+Number of errors: 0

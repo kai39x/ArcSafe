@@ -1,7 +1,8 @@
 use crate::{
-    SOLE_COPY_WARNING, fsops,
+    MaxSpaceReport, Refusal, RefusalKind, SOLE_COPY_WARNING, SpaceEstimate, fsops,
     journal::{Journal, Phase, Record},
     plan::{self, Mode, Plan, Preflight, Request},
+    split::{Volumes, cut_disabled},
 };
 use anyhow::{Context, Result, bail, ensure};
 use arcsafe_formats::{Check, Entry};
@@ -23,6 +24,7 @@ pub enum Event {
     },
     Written(u64),
     Published(String),
+    SpaceReport(MaxSpaceReport),
     Released {
         step: u64,
         total: u64,
@@ -33,6 +35,8 @@ pub enum Event {
 
 #[derive(Clone, Debug)]
 pub struct JournalStatus {
+    id: uuid::Uuid,
+    pub journal: PathBuf,
     pub archive: PathBuf,
     pub output: PathBuf,
     pub mode: Mode,
@@ -41,6 +45,17 @@ pub struct JournalStatus {
     pub done: bool,
     pub recorded_released_bytes: u64,
     pub recorded_allocated_release: Option<u64>,
+    pub space_estimate: Option<SpaceEstimate>,
+}
+
+impl JournalStatus {
+    pub fn max_space_report(&self) -> Option<MaxSpaceReport> {
+        (self.mode == Mode::MaxSpace).then_some(MaxSpaceReport {
+            estimate: self.space_estimate,
+            logical_released_bytes: self.recorded_released_bytes,
+            allocated_released_bytes: self.recorded_allocated_release,
+        })
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,6 +69,8 @@ pub enum Boundary {
     BeforeTruncate,
     Truncated,
     BeforeAllocation,
+    PartTruncated,
+    PartSynced,
     CutSynced,
     CutRecorded,
     Done,
@@ -116,14 +133,25 @@ fn extract_inner(
     confirm(request.mode, confirmed)?;
     let paths = plan::paths(request)?;
     let destructive = request.mode == Mode::MaxSpace;
-    let mut source = fsops::archive(&paths.0, destructive)?;
+    let mut volumes = Volumes::for_extract(&paths.0, destructive)?;
+    let mut source = plan::open_source(&paths.0, destructive, volumes.as_ref())?;
     let initial = stamp(&source)?;
-    let report = plan::preflight(&mut source, paths, request.mode)?;
+    let selection = reviewed.and_then(|reviewed| reviewed.selection.clone());
+    let report = plan::preflight(
+        &mut source,
+        volumes.as_mut(),
+        paths,
+        request.mode,
+        selection,
+    )?;
     ensure!(
         stamp(&source)? == initial,
         "Archive changed during inspection"
     );
     if let Some(reason) = &report.refusal {
+        if let Some(kind) = report.refusal_kind {
+            bail!(Refusal::new(kind, reason.clone()));
+        }
         bail!("{reason}");
     }
     if let Some(reviewed) = reviewed {
@@ -135,11 +163,16 @@ fn extract_inner(
                 && report.journal == reviewed.journal
                 && report.mtime == reviewed.mtime
                 && report.original_bytes == reviewed.original_bytes
+                && report.volume_stamps == reviewed.volume_stamps
                 && report.inspection.format == reviewed.inspection.format
                 && report.inspection.entries == reviewed.inspection.entries,
             "The source or extraction plan changed. Run preflight again before confirming"
         );
     }
+    ensure!(
+        !destructive || volumes.as_ref().is_none_or(Volumes::cut_candidate),
+        cut_disabled()
+    );
     if report.inspection.encrypted == Some(true) {
         ensure!(
             password.is_some() || report.inspection.format != arcsafe_formats::Format::Zip,
@@ -151,9 +184,16 @@ fn extract_inner(
         .transpose()?;
     if destructive {
         source.sync_all()?;
+        if let Some(parts) = &volumes {
+            parts.check_cut_paths(
+                report.output.parent().context("Missing output parent")?,
+                report.journal.parent().context("Missing journal parent")?,
+                true,
+            )?;
+        }
         check_durable_parents(&source, &report.archive, &report.output, &report.journal)?;
     }
-    let plan = plan::prepare(&mut source, report)?;
+    let plan = plan::prepare(&mut source, volumes.as_mut(), report)?;
     fsops::identity_matches(&source, &plan.archive)?;
     ensure!(
         stamp(&source)? == initial,
@@ -174,7 +214,15 @@ fn extract_inner(
     }
     hook(Boundary::JournalCreated)?;
     observer(Event::Journal(journal.plan.journal.clone()))?;
-    run(&mut source, &mut journal, password, observer, hook)
+    report_max_space(&journal, observer)?;
+    run(
+        &mut source,
+        volumes.as_mut(),
+        &mut journal,
+        password,
+        observer,
+        hook,
+    )
 }
 
 pub fn resume(
@@ -183,18 +231,38 @@ pub fn resume(
     password: Option<&[u8]>,
     mut observer: impl FnMut(Event) -> Result<()>,
 ) -> Result<()> {
-    resume_inner(path, confirmed, password, &mut observer, &mut |_| Ok(()))
+    resume_inner(path, None, confirmed, password, &mut observer)
+}
+
+pub fn resume_checked(
+    path: &Path,
+    reviewed: &JournalStatus,
+    confirmed: bool,
+    password: Option<&[u8]>,
+    mut observer: impl FnMut(Event) -> Result<()>,
+) -> Result<()> {
+    resume_inner(path, Some(reviewed), confirmed, password, &mut observer)
 }
 
 fn resume_inner(
     path: &Path,
+    reviewed: Option<&JournalStatus>,
     confirmed: bool,
     password: Option<&[u8]>,
     observer: Observer<'_>,
-    hook: Hook<'_>,
 ) -> Result<()> {
     let path = fsops::target(path)?;
     let mut journal = Journal::open(&path, true).context("Cannot open journal for resume")?;
+    if let Some(reviewed) = reviewed {
+        ensure!(
+            journal.plan.id == reviewed.id
+                && path == reviewed.journal
+                && journal.plan.mode == reviewed.mode
+                && journal.plan.archive == reviewed.archive
+                && journal.plan.output == reviewed.output,
+            "The journal was replaced. Open it again before resuming"
+        );
+    }
     confirm(journal.plan.mode, confirmed)?;
     let write = journal.plan.mode == Mode::MaxSpace;
     #[cfg(windows)]
@@ -213,7 +281,7 @@ fn resume_inner(
             "Unsupported NTFS ZIP verification method"
         );
     }
-    let mut source = fsops::archive(&journal.plan.archive, write)?;
+    let (mut source, mut volumes) = open_recorded_source(&journal.plan, write)?;
     let _lock = write
         .then(|| lock_archive(&journal.plan.archive))
         .transpose()?;
@@ -224,44 +292,84 @@ fn resume_inner(
             "NTFS source identity changed"
         );
         check_durable_parents(&source, &journal.plan.archive, &journal.plan.output, &path)?;
+        if let Some(parts) = &volumes {
+            parts.check_cut_paths(
+                journal
+                    .plan
+                    .output
+                    .parent()
+                    .context("Missing output parent")?,
+                path.parent().context("Missing journal parent")?,
+                false,
+            )?;
+        }
         // A killed writer can leave a complete Published frame in the OS cache
         // before its sync_all returns. Make that authorization durable on resume.
         journal.sync_all()?;
     }
-    validate_resume(&mut journal, &mut source)?;
+    validate_resume(&mut journal, &mut source, volumes.as_mut())?;
     if journal.state.done {
         remove_stage_dir(&journal.plan)?;
+        report_max_space(&journal, observer)?;
         observer(Event::Finished)?;
         return Ok(());
     }
     observer(Event::Journal(path))?;
-    run(&mut source, &mut journal, password, observer, hook)
+    report_max_space(&journal, observer)?;
+    run(
+        &mut source,
+        volumes.as_mut(),
+        &mut journal,
+        password,
+        observer,
+        &mut |_| Ok(()),
+    )
 }
 
 pub fn journal_status(path: &Path) -> Result<JournalStatus> {
     let path = fsops::target(path)?;
     let journal = Journal::open(&path, false)?;
+    let total = journal.plan.entry_count();
+    let recorded_allocated_release = released_allocation(&journal);
     Ok(JournalStatus {
+        id: journal.plan.id,
+        journal: path,
         archive: journal.plan.archive,
         output: journal.plan.output,
         mode: journal.plan.mode,
         completed: journal.state.count,
-        total: journal.plan.entries.len(),
+        total,
         done: journal.state.done,
         recorded_released_bytes: journal.plan.original - journal.state.length,
-        recorded_allocated_release: journal
-            .plan
-            .original_allocated
-            .zip(journal.state.allocated)
-            .map(|(before, after)| before.saturating_sub(after)),
+        recorded_allocated_release,
+        space_estimate: journal.plan.space_estimate,
     })
+}
+
+fn released_allocation(journal: &Journal) -> Option<u64> {
+    journal
+        .plan
+        .original_allocated
+        .zip(journal.state.allocated)
+        .map(|(before, after)| before.saturating_sub(after))
+}
+
+fn report_max_space(journal: &Journal, observer: Observer<'_>) -> Result<()> {
+    if journal.plan.mode == Mode::MaxSpace {
+        observer(Event::SpaceReport(MaxSpaceReport {
+            estimate: journal.plan.space_estimate,
+            logical_released_bytes: journal.plan.original - journal.state.length,
+            allocated_released_bytes: released_allocation(journal),
+        }))?;
+    }
+    Ok(())
 }
 
 pub fn clean(path: &Path) -> Result<()> {
     let path = fsops::target(path)?;
     let mut journal = Journal::open(&path, true)?;
-    let mut source = fsops::archive(&journal.plan.archive, false)?;
-    validate_resume(&mut journal, &mut source)?;
+    let (mut source, mut volumes) = open_recorded_source(&journal.plan, false)?;
+    validate_resume(&mut journal, &mut source, volumes.as_mut())?;
     if let Some(p) = &journal.state.pending {
         ensure!(
             p.phase == Phase::Staged,
@@ -323,29 +431,70 @@ fn stamp(source: &File) -> Result<(u64, SystemTime)> {
 
 pub fn verified_checkpoint(path: &Path) -> Result<serde_json::Value> {
     let mut journal = Journal::open(&fsops::target(path)?, false)?;
-    let mut source = fsops::archive(&journal.plan.archive, false)?;
-    validate_resume(&mut journal, &mut source)?;
+    let (mut source, mut volumes) = open_recorded_source(&journal.plan, false)?;
+    validate_resume(&mut journal, &mut source, volumes.as_mut())?;
     Ok(
         serde_json::json!({"completed":journal.state.count, "pending":journal.state.pending.as_ref().map(|p| format!("{:?}", p.phase)),
         "index":journal.state.pending.as_ref().map(|p| p.index), "recordedLength":journal.state.length, "done":journal.state.done}),
     )
 }
 
-fn validate_resume(journal: &mut Journal, source: &mut File) -> Result<()> {
-    let len = source.metadata()?.len();
-    let possible_cut = journal
-        .state
-        .pending
-        .as_ref()
-        .filter(|p| p.phase == Phase::Published)
-        .and_then(|p| journal.plan.entries[p.index].extent.as_ref())
-        .map(|x| x.header);
-    ensure!(
-        len == journal.state.length || Some(len) == possible_cut,
-        "Archive does not end at a journal checkpoint"
-    );
-    journal.plan.verify(source, len)?;
-    fsops::identity_matches(source, &journal.plan.archive)?;
+fn open_recorded_source(plan: &Plan, write: bool) -> Result<(File, Option<Volumes>)> {
+    let volumes = if plan.volumes.is_some() {
+        let manifest = plan.volumes.as_ref().context("Missing volume manifest")?;
+        if plan.split_cut_ids.is_some() {
+            Some(Volumes::reopen_cut(manifest, &plan.archive, write)?)
+        } else {
+            ensure!(!write, cut_disabled());
+            Some(
+                Volumes::open(&plan.archive)?
+                    .context("The original archive volume set is missing")?,
+            )
+        }
+    } else {
+        None
+    };
+    Ok((
+        plan::open_source(&plan.archive, write, volumes.as_ref())?,
+        volumes,
+    ))
+}
+
+fn validate_resume(
+    journal: &mut Journal,
+    source: &mut File,
+    volumes: Option<&mut Volumes>,
+) -> Result<()> {
+    let output = &journal.plan.output;
+    ensure!(fsops::target(output)? == *output, "Output parent changed");
+    if let Some(metadata) = fsops::metadata(output)? {
+        ensure!(metadata.is_dir(), "Output root is not a directory");
+    }
+    if let Some(recorded) = &journal.plan.volumes {
+        let volumes = volumes.context("The original archive volume set is missing")?;
+        if let Some(ids) = &journal.plan.split_cut_ids {
+            ensure!(&volumes.ids()? == ids, "NTFS ZIP part identity changed");
+            let len = retained_cut_length(journal, volumes)?;
+            journal.plan.verify_prefix(&mut volumes.reader()?, len)?;
+        } else {
+            volumes.verify(recorded)?;
+        }
+    } else {
+        let len = source.metadata()?.len();
+        let possible_cut = journal
+            .state
+            .pending
+            .as_ref()
+            .filter(|p| p.phase == Phase::Published)
+            .and_then(|p| journal.plan.entries[p.index].extent.as_ref())
+            .map(|x| x.header);
+        ensure!(
+            len == journal.state.length || Some(len) == possible_cut,
+            "Archive does not end at a journal checkpoint"
+        );
+        journal.plan.verify(source, len)?;
+        fsops::identity_matches(source, &journal.plan.archive)?;
+    }
     for (entry, hash) in journal.plan.entries.iter().zip(&journal.state.completed) {
         if let Some(hash) = hash {
             verify_final(&journal.plan, entry, hash).with_context(|| {
@@ -363,6 +512,7 @@ fn validate_resume(journal: &mut Journal, source: &mut File) -> Result<()> {
 
 fn run(
     source: &mut File,
+    mut volumes: Option<&mut Volumes>,
     journal: &mut Journal,
     password: Option<&[u8]>,
     observer: Observer<'_>,
@@ -382,7 +532,7 @@ fn run(
         fsops::same_device(source, &stage_dir(&journal.plan))?;
     }
     if journal.state.pending.is_some() {
-        recover_pending(source, journal, observer, hook)?;
+        recover_pending(source, volumes.as_deref_mut(), journal, observer, hook)?;
     }
     remove_stage_file(&journal.plan)?;
     let mut expected = stamp(source)?;
@@ -391,7 +541,8 @@ fn run(
             let format = journal.plan.format;
             let entries = journal.plan.entries.len();
             let mut seen = vec![false; entries];
-            arcsafe_formats::stream(source, format, password, |index, input| {
+            let selection = journal.plan.selection.clone();
+            let visit = |index: usize, input: &mut dyn Read| {
                 let entry = journal
                     .plan
                     .entries
@@ -402,7 +553,7 @@ fn run(
                     "Unexpected stream order or duplicate archive entry"
                 );
                 seen[index] = true;
-                if journal.state.completed[index].is_none() {
+                if journal.plan.includes(index) && journal.state.completed[index].is_none() {
                     let entry = entry.clone();
                     check_space(&journal.plan, &entry)?;
                     observe_file(journal, &entry, observer)?;
@@ -417,13 +568,25 @@ fn run(
                     )?;
                     ensure!(
                         n == entry.size,
-                        "Completed archive entry has a different length"
+                        "Skipped archive entry has a different length"
                     );
                 }
                 Ok(())
-            })?;
+            };
+            if let Some(volumes) = volumes {
+                volumes.stream(password, selection.as_ref(), visit)?;
+                volumes.unchanged()?;
+            } else if let Some(selection) = &selection
+                && format == arcsafe_formats::Format::Zip
+            {
+                arcsafe_formats::stream_selected_zip(source, password, selection, visit)?;
+            } else {
+                arcsafe_formats::stream(source, format, password, visit)?;
+            }
             ensure!(
-                seen.into_iter().all(|seen| seen),
+                seen.into_iter()
+                    .enumerate()
+                    .all(|(index, seen)| seen || !journal.plan.includes(index)),
                 "Archive stream omitted planned entries"
             );
             ensure!(
@@ -458,6 +621,8 @@ fn run(
                             .as_ref()
                             .context("Missing saved 7z directory")?
                             .decode(source, &entry, consume)?;
+                    } else if let Some(parts) = volumes.as_deref_mut() {
+                        arcsafe_formats::direct(&mut parts.reader()?, extent, consume)?;
                     } else {
                         arcsafe_formats::direct(source, extent, consume)?;
                     }
@@ -472,7 +637,14 @@ fn run(
                 record_staged(journal, index, hash.context("File was not staged")?, hook)?;
                 publish_staged(journal, Some(source), observer, hook)?;
                 if entry.extent.is_some() {
-                    cut(source, journal, expected, observer, hook)?;
+                    cut(
+                        source,
+                        volumes.as_deref_mut(),
+                        journal,
+                        expected,
+                        observer,
+                        hook,
+                    )?;
                     expected = stamp(source)?;
                 }
             }
@@ -489,7 +661,7 @@ fn observe_file(journal: &Journal, entry: &Entry, observer: Observer<'_>) -> Res
         path: entry.path.clone(),
         bytes: entry.size,
         index: journal.state.count + 1,
-        total: journal.plan.entries.len(),
+        total: journal.plan.entry_count(),
     })
 }
 
@@ -498,15 +670,30 @@ fn check_space(plan: &Plan, entry: &Entry) -> Result<()> {
     let needed = plan::allocation(entry, stats.allocation_granularity().max(512))?
         .checked_add(plan::MARGIN)
         .context("Free space requirement overflow")?;
+    let available = stats.available_space();
     ensure!(
-        stats.available_space() >= needed,
-        "Insufficient free space for the next file: {} available, {needed} needed",
-        stats.available_space()
+        available >= needed,
+        Refusal::new(
+            RefusalKind::OutputSpace {
+                available,
+                required: needed
+            },
+            format!(
+                "Insufficient free space for the next file: {available} available, {needed} needed"
+            )
+        )
     );
     let parent = plan.journal.parent().context("Missing journal parent")?;
+    let available = fs2::available_space(parent)?;
     ensure!(
-        fs2::available_space(parent)? >= 4096,
-        "Insufficient free space for the next journal records"
+        available >= 4096,
+        Refusal::new(
+            RefusalKind::JournalSpace {
+                available,
+                required: 4096
+            },
+            "Insufficient free space for the next journal records"
+        )
     );
     Ok(())
 }
@@ -771,6 +958,7 @@ fn publish_staged(
 
 fn recover_pending(
     source: &mut File,
+    volumes: Option<&mut Volumes>,
     journal: &mut Journal,
     observer: Observer<'_>,
     hook: Hook<'_>,
@@ -800,13 +988,14 @@ fn recover_pending(
     }
     if journal.state.pending.is_some() {
         let expected = stamp(source)?;
-        cut(source, journal, expected, observer, hook)?;
+        cut(source, volumes, journal, expected, observer, hook)?;
     }
     Ok(())
 }
 
 fn cut(
     source: &mut File,
+    volumes: Option<&mut Volumes>,
     journal: &mut Journal,
     expected: (u64, SystemTime),
     observer: Observer<'_>,
@@ -841,40 +1030,34 @@ fn cut(
         sync_publication(source, plan, &path, entry.directory)?;
     }
     ensure!(stamp(source)? == expected, "Archive changed before cut");
-    if expected.0 == prev {
-        plan.verify_tail(source, prev, end)?;
-        ensure!(
-            stamp(source)? == expected,
-            "Archive changed while validating the release range"
-        );
-        hook(Boundary::BeforeTruncate)?;
-        source.set_len(end)?;
-        hook(Boundary::Truncated)?;
+    let remaining = if let Some(parts) = volumes {
+        Some(cut_split(journal, parts, end, hook)?)
     } else {
-        ensure!(
-            expected.0 == end,
-            "Archive ends outside the pending cut checkpoint"
-        );
-    }
-    #[cfg(windows)]
-    {
-        hook(Boundary::BeforeAllocation)?;
-        arcsafe_ntfs::trim_to_eof(source, end)?;
-        let cluster = fs2::allocation_granularity(&plan.archive)?;
-        ensure!(
-            cluster > 0
-                && source.metadata()?.len() == end
-                && fs2::FileExt::allocated_size(source)?
-                    <= end
-                        .checked_next_multiple_of(cluster)
-                        .context("Allocation overflow")?,
-            "NTFS allocation or EOF differs after trim"
-        );
-    }
-    source.sync_all()?;
+        if expected.0 == prev {
+            plan.verify_tail(source, prev, end)?;
+            ensure!(
+                stamp(source)? == expected,
+                "Archive changed while validating the release range"
+            );
+            hook(Boundary::BeforeTruncate)?;
+            source.set_len(end)?;
+            hook(Boundary::Truncated)?;
+        } else {
+            ensure!(
+                expected.0 == end,
+                "Archive ends outside the pending cut checkpoint"
+            );
+        }
+        #[cfg(windows)]
+        {
+            hook(Boundary::BeforeAllocation)?;
+            trim_ntfs(source, &plan.archive, end)?;
+        }
+        source.sync_all()?;
+        fsops::allocated_bytes(source)?
+    };
     hook(Boundary::CutSynced)?;
     let total = plan.original - end;
-    let remaining = fsops::allocated_bytes(source)?;
     let allocated = plan
         .original_allocated
         .zip(remaining)
@@ -890,6 +1073,93 @@ fn cut(
         total,
         allocated,
     })
+}
+
+fn retained_cut_length(journal: &Journal, parts: &Volumes) -> Result<u64> {
+    let manifest = journal
+        .plan
+        .volumes
+        .as_ref()
+        .context("Missing split manifest")?;
+    let len = parts.retained_length(manifest)?;
+    let prev = journal.state.length;
+    if len == prev {
+        return Ok(len);
+    }
+    let end = journal
+        .state
+        .pending
+        .as_ref()
+        .filter(|pending| pending.phase == Phase::Published)
+        .and_then(|pending| journal.plan.entries[pending.index].extent.as_ref())
+        .context("Split ZIP length changed without durable publication")?
+        .header;
+    ensure!(
+        len == end || (end < len && len < prev && manifest.part_ends().any(|offset| offset == len)),
+        "Split ZIP does not end at an authorized release checkpoint"
+    );
+    Ok(len)
+}
+
+#[cfg(not(windows))]
+fn cut_split(_: &Journal, _: &mut Volumes, _: u64, _: Hook<'_>) -> Result<u64> {
+    bail!(cut_disabled());
+}
+
+#[cfg(windows)]
+fn cut_split(journal: &Journal, parts: &mut Volumes, end: u64, hook: Hook<'_>) -> Result<u64> {
+    let plan = &journal.plan;
+    let manifest = plan.volumes.as_ref().context("Missing split manifest")?;
+    ensure!(
+        plan.split_cut_ids.as_ref() == Some(&parts.ids()?),
+        "NTFS ZIP part identity changed"
+    );
+    let len = retained_cut_length(journal, parts)?;
+    if len > end {
+        plan.verify_tail(&mut parts.reader()?, len, end)?;
+    }
+    hook(Boundary::BeforeTruncate)?;
+    parts.cut_parts(
+        manifest,
+        journal.state.length,
+        end,
+        |file, path, keep, first| {
+            fsops::single_link(file)?;
+            if file.metadata()?.len() != keep {
+                file.set_len(keep)?;
+            }
+            if first {
+                hook(Boundary::PartTruncated)?;
+            }
+            trim_ntfs(file, path, keep)?;
+            file.sync_all()?;
+            if first {
+                hook(Boundary::PartSynced)?;
+            }
+            Ok(())
+        },
+    )?;
+    ensure!(
+        parts.retained_length(manifest)? == end,
+        "Unexpected length after split ZIP release"
+    );
+    parts.allocation()
+}
+
+#[cfg(windows)]
+fn trim_ntfs(source: &File, path: &Path, end: u64) -> Result<()> {
+    arcsafe_ntfs::trim_to_eof(source, end)?;
+    let cluster = fs2::allocation_granularity(path)?;
+    ensure!(
+        cluster > 0
+            && source.metadata()?.len() == end
+            && fs2::FileExt::allocated_size(source)?
+                <= end
+                    .checked_next_multiple_of(cluster)
+                    .context("Allocation overflow")?,
+        "NTFS allocation or EOF differs after trim"
+    );
+    Ok(())
 }
 
 #[cfg(test)]

@@ -1,13 +1,17 @@
-use crate::fsops;
+use crate::{
+    Refusal, RefusalKind, SpaceEstimate, fsops,
+    split::{Manifest, NtfsPartId, PartStamp, Volumes, cut_disabled},
+};
 use anyhow::{Context, Result, bail, ensure};
 use arcsafe_formats::{Check, Entry, Extent, Inspection};
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fmt,
     fs::File,
     io::{Read, Seek, SeekFrom},
     path::{Path, PathBuf},
+    sync::Arc,
     time::SystemTime,
 };
 use unicode_normalization::UnicodeNormalization;
@@ -51,9 +55,100 @@ pub struct Preflight {
     pub peak_extra_bytes: Option<u64>,
     pub free_bytes: u64,
     pub estimated_reclaimed_bytes: u64,
+    pub estimated_allocated_release: Option<u64>,
     pub refusal: Option<String>,
+    pub refusal_kind: Option<RefusalKind>,
     pub warnings: Vec<String>,
     pub(crate) mtime: SystemTime,
+    pub(crate) selection: Option<Selection>,
+    pub(crate) volume_stamps: Vec<PartStamp>,
+}
+
+impl Preflight {
+    pub fn space_estimate(&self) -> SpaceEstimate {
+        SpaceEstimate {
+            available_bytes: self.free_bytes,
+            peak_required_bytes: self.peak_extra_bytes,
+            expected_logical_release: (self.mode == Mode::MaxSpace
+                && self.peak_extra_bytes.is_some())
+            .then_some(self.estimated_reclaimed_bytes),
+            expected_allocated_release: self.estimated_allocated_release,
+        }
+    }
+
+    pub fn entry_count(&self) -> usize {
+        self.selection
+            .as_ref()
+            .map_or(self.inspection.entries.len(), |selection| {
+                selection.ordinals.len()
+            })
+    }
+
+    pub fn is_selective(&self) -> bool {
+        self.entry_count() != self.inspection.entries.len()
+    }
+}
+
+#[derive(Debug)]
+pub struct ArchivePreview {
+    archive: PathBuf,
+    length: u64,
+    mtime: SystemTime,
+    inspection: Inspection,
+    volume_stamps: Vec<PartStamp>,
+}
+
+impl ArchivePreview {
+    pub fn entries(&self) -> &[Entry] {
+        &self.inspection.entries
+    }
+
+    pub fn format(&self) -> arcsafe_formats::Format {
+        self.inspection.format
+    }
+
+    pub fn encrypted(&self) -> bool {
+        self.inspection.encrypted == Some(true)
+    }
+
+    /// Resolve exact archive paths and recursively select named folders.
+    pub fn select_paths(&self, paths: &[String]) -> Result<BTreeSet<usize>> {
+        let entries: BTreeMap<_, _> = self
+            .entries()
+            .iter()
+            .filter(|entry| !entry.path.is_empty())
+            .map(|entry| (entry.path.as_str(), entry))
+            .collect();
+        let mut selection = BTreeSet::new();
+        for path in paths {
+            let directory = path.ends_with('/');
+            let name = normalized_name(path, directory)?;
+            ensure!(!name.is_empty(), "Select an archive member or named folder");
+            let mut matched = false;
+            if let Some(entry) = entries.get(name.as_str())
+                && (!directory || entry.directory)
+            {
+                selection.insert(entry.ordinal);
+                matched = true;
+            }
+            let prefix = format!("{name}/");
+            for (_, entry) in entries
+                .range(prefix.as_str()..)
+                .take_while(|(name, _)| name.starts_with(&prefix))
+            {
+                selection.insert(entry.ordinal);
+                matched = true;
+            }
+            ensure!(matched, "Archive member or folder not found: {path:?}");
+        }
+        Ok(selection)
+    }
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Selection {
+    preview: Arc<ArchivePreview>,
+    ordinals: BTreeSet<usize>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -65,8 +160,16 @@ pub(crate) struct Plan {
     pub mode: Mode,
     pub format: arcsafe_formats::Format,
     pub entries: Vec<Entry>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection: Option<BTreeSet<usize>>,
     pub original: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volumes: Option<Manifest>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub split_cut_ids: Option<Vec<NtfsPartId>>,
     pub original_allocated: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub space_estimate: Option<SpaceEstimate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ntfs_source: Option<(String, u64)>,
     pub mtime: SystemTime,
@@ -116,11 +219,49 @@ pub(crate) fn paths(req: &Request) -> Result<(PathBuf, PathBuf, PathBuf)> {
 
 pub fn inspect(path: &Path) -> Result<Inspection> {
     let path = input_path(path)?;
+    if let Some(mut volumes) = Volumes::open(&path)? {
+        if volumes.cut_candidate() {
+            return volumes.inspect_cut();
+        }
+        return volumes.inspect();
+    }
     let mut file = fsops::archive(&path, false)?;
     inspect_open(&path, &mut file)
 }
 
-fn inspect_open(path: &Path, file: &mut File) -> Result<Inspection> {
+pub fn preview(path: &Path) -> Result<ArchivePreview> {
+    let archive = input_path(path)?;
+    let mut volumes = Volumes::open(&archive)?;
+    let mut source = open_source(&archive, false, volumes.as_ref())?;
+    let archive = volumes
+        .as_ref()
+        .map_or(archive.clone(), |volumes| volumes.first().to_owned());
+    let before = source.metadata()?;
+    let mtime = before.modified()?;
+    let mut inspection = match &mut volumes {
+        Some(volumes) => volumes.inspect()?,
+        None => inspect_open(&archive, &mut source)?,
+    };
+    let after = source.metadata()?;
+    ensure!(
+        after.len() == before.len() && after.modified()? == mtime,
+        "Archive changed while loading contents"
+    );
+    fsops::identity_matches(&source, &archive)?;
+    if let Some(reason) = &inspection.safe_refusal {
+        bail!("{reason}");
+    }
+    normalize_entries(&mut inspection.entries)?;
+    Ok(ArchivePreview {
+        archive,
+        length: volumes.as_ref().map_or(before.len(), Volumes::bytes),
+        mtime,
+        inspection,
+        volume_stamps: volumes.map_or_else(Vec::new, |volumes| volumes.stamps().to_vec()),
+    })
+}
+
+pub(crate) fn inspect_open(path: &Path, file: &mut File) -> Result<Inspection> {
     let name = path
         .file_name()
         .unwrap_or_default()
@@ -135,63 +276,163 @@ fn inspect_open(path: &Path, file: &mut File) -> Result<Inspection> {
 }
 
 pub fn plan(req: &Request) -> Result<Preflight> {
+    plan_with_selection(req, None)
+}
+
+pub fn plan_selected(
+    req: &Request,
+    preview: Arc<ArchivePreview>,
+    ordinals: BTreeSet<usize>,
+) -> Result<Preflight> {
+    ensure!(!ordinals.is_empty(), "Select at least one file or folder");
+    ensure!(
+        ordinals
+            .last()
+            .is_some_and(|&index| index < preview.entries().len()),
+        "Selection contains an unknown archive entry"
+    );
+    plan_with_selection(req, Some(Selection { preview, ordinals }))
+}
+
+fn plan_with_selection(req: &Request, selection: Option<Selection>) -> Result<Preflight> {
     let paths = paths(req)?;
-    let mut source = fsops::archive(&paths.0, false)?;
-    preflight(&mut source, paths, req.mode)
+    let mut volumes = Volumes::open(&paths.0)?;
+    let mut source = open_source(&paths.0, false, volumes.as_ref())?;
+    preflight(&mut source, volumes.as_mut(), paths, req.mode, selection)
+}
+
+pub(crate) fn open_source(path: &Path, write: bool, volumes: Option<&Volumes>) -> Result<File> {
+    match volumes {
+        Some(volumes) => volumes.first_file(),
+        None => fsops::archive(path, write),
+    }
 }
 
 pub(crate) fn preflight(
     source: &mut File,
+    mut volumes: Option<&mut Volumes>,
     paths: (PathBuf, PathBuf, PathBuf),
     mode: Mode,
+    selection: Option<Selection>,
 ) -> Result<Preflight> {
-    let (archive, output, journal) = paths;
+    ensure!(
+        selection.is_none() || mode == Mode::Safe,
+        "Selective extraction requires Safe mode"
+    );
+    let (mut archive, output, journal) = paths;
     let initial = source.metadata()?;
     let mtime = initial.modified()?;
-    let original_bytes = initial.len();
-    let mut inspection = inspect_open(&archive, source)?;
+    let split_candidate =
+        mode == Mode::MaxSpace && volumes.as_ref().is_some_and(|v| v.cut_candidate());
+    let (mut inspection, original_bytes, volume_stamps) = if let Some(volumes) = volumes.as_mut() {
+        volumes.validate_paths(&output, &journal)?;
+        archive = volumes.first().to_owned();
+        (
+            if split_candidate {
+                volumes.inspect_cut()?
+            } else {
+                volumes.inspect()?
+            },
+            volumes.bytes(),
+            volumes.stamps().to_vec(),
+        )
+    } else {
+        (inspect_open(&archive, source)?, initial.len(), Vec::new())
+    };
     let after = source.metadata()?;
     ensure!(
-        after.modified()? == mtime && after.len() == original_bytes,
+        after.modified()? == mtime && after.len() == initial.len(),
         "Archive changed during preflight"
     );
     let output_parent = output.parent().context("Missing output parent")?;
     let journal_parent = journal.parent().context("Missing journal parent")?;
     let fs = fs2::statvfs(output_parent)?;
+    let free_bytes = fs.available_space();
     let mut refusal = if mode == Mode::MaxSpace {
         inspection
             .max_refusal
-            .clone()
-            .or_else(|| inspection.safe_refusal.clone())
+            .as_ref()
+            .or(inspection.safe_refusal.as_ref())
+            .map(|reason| {
+                let kind = if inspection.split && !split_candidate {
+                    RefusalKind::SplitArchive
+                } else if inspection.encrypted == Some(true) {
+                    RefusalKind::EncryptedArchive
+                } else if cfg!(windows) && inspection.format != arcsafe_formats::Format::Zip {
+                    RefusalKind::UnsupportedFormat
+                } else if inspection.format == arcsafe_formats::Format::Zip
+                    && inspection.entries.iter().any(|entry| {
+                        entry
+                            .extent
+                            .as_ref()
+                            .is_some_and(|extent| !matches!(extent.method, 0 | 8))
+                    })
+                {
+                    RefusalKind::UnsupportedCompression
+                } else {
+                    RefusalKind::UnsupportedLayout
+                };
+                Refusal::new(kind, reason.clone())
+            })
             .or_else(|| {
                 #[cfg(windows)]
                 if inspection.format != arcsafe_formats::Format::Zip
                     || inspection.encrypted != Some(false)
-                    || inspection.split
+                    || (inspection.split && !split_candidate)
                 {
-                    return Some(
-                        "Windows Max-Space requires a single, unencrypted ZIP or ZIP64 archive"
-                            .into(),
-                    );
+                    return Some(Refusal::new(
+                        RefusalKind::UnsupportedFormat,
+                        "Windows Max-Space requires a supported unencrypted ZIP or ZIP64 layout",
+                    ));
                 }
-                fsops::max_reason(source, &archive, output_parent, journal_parent)
-                    .err()
-                    .map(|e| format!("{e:#}"))
+                let probe = if let Some(volumes) = &volumes {
+                    volumes.check_cut_paths(output_parent, journal_parent, false)
+                } else {
+                    fsops::max_reason(source, &archive, output_parent, journal_parent)
+                };
+                probe.err().map(|e| {
+                    Refusal::new(
+                        e.downcast_ref::<Refusal>()
+                            .map_or(RefusalKind::Filesystem, |refusal| refusal.kind),
+                        format!("{e:#}"),
+                    )
+                })
             })
     } else {
-        inspection.safe_refusal.clone()
+        inspection
+            .safe_refusal
+            .as_ref()
+            .map(|reason| Refusal::new(RefusalKind::UnsupportedFormat, reason.clone()))
     };
+    if refusal.is_none()
+        && let Err(err) = normalize_entries(&mut inspection.entries)
+    {
+        refusal = Some(Refusal::new(RefusalKind::UnsafeEntries, format!("{err:#}")));
+    }
+    if let Some(selection) = &selection {
+        let preview = &selection.preview;
+        ensure!(
+            archive == preview.archive
+                && original_bytes == preview.length
+                && mtime == preview.mtime
+                && volume_stamps == preview.volume_stamps
+                && inspection.format == preview.inspection.format
+                && inspection.encrypted == preview.inspection.encrypted
+                && inspection.entries == preview.inspection.entries,
+            "The archive changed since preview. Preview its contents again"
+        );
+    }
     if refusal.is_none() {
-        if let Err(err) = normalize_entries(&mut inspection.entries) {
-            refusal = Some(format!("{err:#}"));
-        } else if fsops::metadata(&output)?.is_some() {
-            refusal = Some(
-                "Output directory already exists. Choose a new output or resume its journal".into(),
-            );
+        if fsops::metadata(&output)?.is_some() {
+            refusal = Some(Refusal::new(
+                RefusalKind::OutputExists,
+                "Output directory already exists. Choose a new output or resume its journal",
+            ));
         } else if fsops::metadata(&journal)?.is_some() {
-            refusal = Some(
-                "Journal already exists. Resume it or choose another journal and output".into(),
-            );
+            refusal = Some(Refusal::new(
+                RefusalKind::JournalExists,
+                "Journal already exists. Resume it or choose another journal and output",
+            ));
         }
     }
     let mut warnings = Vec::new();
@@ -201,13 +442,20 @@ pub(crate) fn preflight(
     if inspection.format == arcsafe_formats::Format::Tar {
         warnings.push("TAR contains no payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight cannot be detected.".into());
     }
+    let included = |entry: &&Entry| {
+        selection
+            .as_ref()
+            .is_none_or(|selection| selection.ordinals.contains(&entry.ordinal))
+    };
     let output_bytes = inspection
         .entries
         .iter()
+        .filter(included)
         .try_fold(0u64, |sum, entry| sum.checked_add(entry.size))
         .context("Total output size overflow")?;
     let mut peak_extra_bytes = None;
     let mut estimated_reclaimed_bytes = 0;
+    let mut estimated_allocated_release = None;
     if refusal.is_none() {
         order(&mut inspection.entries, mode)?;
         let unit = fs.allocation_granularity().max(512);
@@ -219,30 +467,44 @@ pub(crate) fn preflight(
         } else {
             0
         };
+        let volume_budget = volume_stamps
+            .iter()
+            .map(PartStamp::journal_bytes)
+            .sum::<u64>();
         let journal_bytes = journal_budget(&inspection.entries, unit)?
             .checked_add(index_bytes)
+            .and_then(|bytes| bytes.checked_add(volume_budget))
             .context("Journal estimate overflow")?;
+        let original_allocated = if mode == Mode::MaxSpace {
+            if let Some(volumes) = &volumes {
+                Some(volumes.allocation()?)
+            } else {
+                fsops::allocated_bytes(source)?
+            }
+        } else {
+            None
+        };
         let credit = {
             #[cfg(target_os = "linux")]
             if mode == Mode::MaxSpace {
-                use std::os::unix::fs::MetadataExt;
                 let fs_type = rustix::fs::fstatfs(&*source)?.f_type as u64;
-                let meta = source.metadata()?;
                 // Other allowed filesystems can share or compress extents. Give
                 // credit only for allocated bytes on the ext family.
-                fs_type == 0xef53 && meta.blocks().saturating_mul(512) >= original_bytes
+                fs_type == 0xef53 && original_allocated.is_some_and(|bytes| bytes >= original_bytes)
             } else {
                 false
             }
             #[cfg(windows)]
             {
-                mode == Mode::MaxSpace && fs2::FileExt::allocated_size(source)? >= original_bytes
+                mode == Mode::MaxSpace
+                    && volumes.is_none()
+                    && original_allocated.is_some_and(|bytes| bytes >= original_bytes)
             }
             #[cfg(not(any(target_os = "linux", windows)))]
             false
         };
         let measurement = estimate(
-            &inspection.entries,
+            inspection.entries.iter().filter(included),
             mode,
             original_bytes,
             unit,
@@ -251,19 +513,40 @@ pub(crate) fn preflight(
         )?;
         peak_extra_bytes = Some(measurement.0);
         estimated_reclaimed_bytes = measurement.1;
+        if mode == Mode::MaxSpace {
+            if measurement.1 == 0 || original_allocated == Some(0) {
+                estimated_allocated_release = Some(0);
+            } else if credit {
+                let remaining = round_up(original_bytes - measurement.1, unit)?;
+                estimated_allocated_release =
+                    original_allocated.map(|allocated| allocated.saturating_sub(remaining));
+            }
+        }
         if mode == Mode::MaxSpace && !credit {
             warnings.push("The estimate gives no credit for released blocks on this filesystem or allocation layout.".into());
         }
-        if fs.available_space() < measurement.0 {
-            refusal = Some(format!(
-                "Insufficient free space: {} bytes available, {} estimated required",
-                fs.available_space(),
-                measurement.0
+        if free_bytes < measurement.0 {
+            refusal = Some(Refusal::new(
+                RefusalKind::OutputSpace {
+                    available: free_bytes,
+                    required: measurement.0,
+                },
+                format!(
+                    "Insufficient free space: {} bytes available, {} estimated required",
+                    free_bytes, measurement.0
+                ),
             ));
-        } else if mode == Mode::Safe && fs2::available_space(journal_parent)? < journal_bytes {
-            refusal = Some(format!(
-                "Journal volume requires {journal_bytes} bytes of free space"
-            ));
+        } else if mode == Mode::Safe {
+            let available = fs2::available_space(journal_parent)?;
+            if available < journal_bytes {
+                refusal = Some(Refusal::new(
+                    RefusalKind::JournalSpace {
+                        available,
+                        required: journal_bytes,
+                    },
+                    format!("Journal volume requires {journal_bytes} bytes of free space"),
+                ));
+            }
         }
     }
     Ok(Preflight {
@@ -275,11 +558,15 @@ pub(crate) fn preflight(
         original_bytes,
         output_bytes,
         peak_extra_bytes,
-        free_bytes: fs.available_space(),
+        free_bytes,
         estimated_reclaimed_bytes,
-        refusal,
+        estimated_allocated_release,
+        refusal_kind: refusal.as_ref().map(|refusal| refusal.kind),
+        refusal: refusal.map(|refusal| refusal.to_string()),
         warnings,
         mtime,
+        selection,
+        volume_stamps,
     })
 }
 
@@ -311,8 +598,8 @@ pub(crate) fn allocation(entry: &Entry, unit: u64) -> Result<u64> {
         .context("Allocation overflow")
 }
 
-fn estimate(
-    entries: &[Entry],
+fn estimate<'a>(
+    entries: impl IntoIterator<Item = &'a Entry>,
     mode: Mode,
     original: u64,
     unit: u64,
@@ -448,10 +735,17 @@ fn normalize_entries(entries: &mut [Entry]) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn prepare(source: &mut File, report: Preflight) -> Result<Plan> {
+pub(crate) fn prepare(
+    source: &mut File,
+    volumes: Option<&mut Volumes>,
+    report: Preflight,
+) -> Result<Plan> {
     let meta = source.metadata()?;
     ensure!(
-        meta.len() == report.original_bytes,
+        volumes
+            .as_ref()
+            .map_or(meta.len(), |volumes| volumes.bytes())
+            == report.original_bytes,
         "Archive length changed during planning"
     );
     let mtime = meta.modified()?;
@@ -459,24 +753,47 @@ pub(crate) fn prepare(source: &mut File, report: Preflight) -> Result<Plan> {
         mtime == report.mtime,
         "Archive was modified after preflight"
     );
-    let mut ends = Vec::new();
-    if report.mode == Mode::MaxSpace {
-        ends.extend(
-            report
-                .inspection
-                .entries
-                .iter()
-                .rev()
-                .filter_map(|e| e.extent.as_ref().map(|x| x.header))
-                .filter(|&offset| offset != 0),
-        );
-    }
-    ends.push(meta.len());
-    let (fingerprint, extents) = fingerprint(source, ends)?;
+    let mut ends = cut_ends(
+        &report.inspection.entries,
+        report.mode,
+        report.original_bytes,
+    )
+    .collect::<Vec<_>>();
+    let mut split_cut_ids = None;
+    let mut split_allocation = None;
+    let (fingerprint, extents, manifest) = match volumes {
+        Some(volumes) => {
+            ensure!(
+                volumes.stamps() == report.volume_stamps,
+                "Invalid split archive extraction plan"
+            );
+            let manifest = volumes.fingerprint()?;
+            if report.mode == Mode::MaxSpace {
+                ensure!(volumes.cut_candidate(), cut_disabled());
+                split_cut_ids = Some(volumes.ids()?);
+                split_allocation = Some(volumes.allocation()?);
+                ends.extend(manifest.part_ends());
+                ends.sort_unstable();
+                ends.dedup();
+                let (hash, extents) = fingerprint(&mut volumes.reader()?, ends)?;
+                (hash, extents, Some(manifest))
+            } else {
+                (String::new(), Vec::new(), Some(manifest))
+            }
+        }
+        None => {
+            let (digest, extents) = fingerprint(source, ends)?;
+            (digest, extents, None)
+        }
+    };
     ensure!(
         mtime == source.metadata()?.modified()? && meta.len() == source.metadata()?.len(),
         "Archive changed during preflight fingerprinting"
     );
+    let space_estimate = (report.mode == Mode::MaxSpace).then(|| report.space_estimate());
+    let selection = report
+        .selection
+        .filter(|selection| selection.ordinals.len() != report.inspection.entries.len());
     Ok(Plan {
         id: uuid::Uuid::new_v4(),
         archive: report.archive,
@@ -485,12 +802,18 @@ pub(crate) fn prepare(source: &mut File, report: Preflight) -> Result<Plan> {
         mode: report.mode,
         format: report.inspection.format,
         entries: report.inspection.entries,
-        original: meta.len(),
-        original_allocated: if cfg!(windows) && report.mode == Mode::Safe {
+        selection: selection.map(|selection| selection.ordinals),
+        original: report.original_bytes,
+        volumes: manifest,
+        split_cut_ids,
+        original_allocated: if split_allocation.is_some() {
+            split_allocation
+        } else if !report.volume_stamps.is_empty() || (cfg!(windows) && report.mode == Mode::Safe) {
             None
         } else {
             fsops::allocated_bytes(source)?
         },
+        space_estimate,
         ntfs_source: {
             #[cfg(windows)]
             {
@@ -518,7 +841,7 @@ pub(crate) fn prepare(source: &mut File, report: Preflight) -> Result<Plan> {
 }
 
 fn fingerprint(
-    file: &mut File,
+    file: &mut (impl Read + Seek),
     ends: impl IntoIterator<Item = u64>,
 ) -> Result<(String, Vec<Fingerprint>)> {
     file.rewind()?;
@@ -545,7 +868,28 @@ fn fingerprint(
     Ok((overall.finalize().to_hex().to_string(), result))
 }
 
+fn cut_ends(entries: &[Entry], mode: Mode, original: u64) -> impl Iterator<Item = u64> + '_ {
+    entries
+        .iter()
+        .rev()
+        .filter_map(|e| e.extent.as_ref().map(|x| x.header))
+        .filter(move |&end| mode == Mode::MaxSpace && end != 0)
+        .chain(std::iter::once(original))
+}
+
 impl Plan {
+    pub fn includes(&self, index: usize) -> bool {
+        self.selection
+            .as_ref()
+            .is_none_or(|selection| selection.contains(&index))
+    }
+
+    pub fn entry_count(&self) -> usize {
+        self.selection
+            .as_ref()
+            .map_or(self.entries.len(), BTreeSet::len)
+    }
+
     pub fn validate(&self) -> Result<()> {
         let mut entries = self.entries.clone();
         for entry in &mut entries {
@@ -561,6 +905,49 @@ impl Plan {
             ordinals.into_iter().eq(0..entries.len()),
             "Invalid entry ordering in journal plan"
         );
+        if let Some(selection) = &self.selection {
+            ensure!(
+                self.mode == Mode::Safe
+                    && self
+                        .entries
+                        .iter()
+                        .enumerate()
+                        .all(|(index, entry)| index == entry.ordinal)
+                    && selection
+                        .last()
+                        .is_some_and(|&index| index < self.entries.len()),
+                "Invalid selection in journal plan"
+            );
+        }
+        if let Some(volumes) = &self.volumes {
+            volumes.validate(
+                &self.archive,
+                &self.output,
+                &self.journal,
+                self.original,
+                self.format,
+            )?;
+            if let Some(ids) = &self.split_cut_ids {
+                ensure!(
+                    self.mode == Mode::MaxSpace && self.seven_tail.is_none(),
+                    "Invalid NTFS split ZIP plan"
+                );
+                volumes.validate_cut_ids(ids)?;
+            } else {
+                ensure!(
+                    self.mode == Mode::Safe
+                        && self.extents.is_empty()
+                        && self.fingerprint.is_empty(),
+                    "Invalid split archive mode or fingerprint layout"
+                );
+                return Ok(());
+            }
+        } else {
+            ensure!(
+                self.split_cut_ids.is_none(),
+                "NTFS part identities require a split manifest"
+            );
+        }
         let mut remaining = self.original;
         if self.mode == Mode::MaxSpace {
             for entry in &self.entries {
@@ -596,13 +983,13 @@ impl Plan {
                 remaining = header;
             }
         }
-        let expected_ends = self
-            .entries
-            .iter()
-            .rev()
-            .filter_map(|e| e.extent.as_ref().map(|x| x.header))
-            .filter(|&end| self.mode == Mode::MaxSpace && end != 0)
-            .chain(std::iter::once(self.original));
+        let mut expected_ends =
+            cut_ends(&self.entries, self.mode, self.original).collect::<Vec<_>>();
+        if let Some(volumes) = &self.volumes {
+            expected_ends.extend(volumes.part_ends());
+            expected_ends.sort_unstable();
+            expected_ends.dedup();
+        }
         ensure!(
             self.extents.iter().map(|x| x.end).eq(expected_ends),
             "Invalid fingerprint boundaries"
@@ -619,33 +1006,7 @@ impl Plan {
                 "Original archive modification time changed"
             );
         }
-        let (_, ranges) = {
-            let ends: Vec<_> = self
-                .extents
-                .iter()
-                .take_while(|x| x.end <= len)
-                .map(|x| x.end)
-                .collect();
-            ensure!(
-                ends.last().copied().unwrap_or(0) == len,
-                "Archive ends outside a verified cut boundary"
-            );
-            let (all, ranges) = fingerprint(source, ends)?;
-            if len == self.original {
-                ensure!(
-                    all == self.fingerprint,
-                    "Original archive fingerprint differs"
-                );
-            }
-            (all, ranges)
-        };
-        ensure!(
-            ranges
-                .iter()
-                .zip(&self.extents)
-                .all(|(got, expected)| got.hash == expected.hash),
-            "Retained archive bytes changed"
-        );
+        self.verify_prefix(source, len)?;
         let after = source.metadata()?;
         ensure!(
             after.len() == len && after.modified()? == meta.modified()?,
@@ -654,22 +1015,65 @@ impl Plan {
         Ok(())
     }
 
-    pub fn verify_tail(&self, source: &mut File, len: u64, target: u64) -> Result<()> {
-        let at = self
+    pub fn verify_prefix(&self, source: &mut (impl Read + Seek), len: u64) -> Result<()> {
+        let ends: Vec<_> = self
             .extents
-            .binary_search_by_key(&len, |x| x.end)
-            .ok()
-            .context("Missing release fingerprint")?;
-        let expected_start = at.checked_sub(1).map_or(0, |i| self.extents[i].end);
-        if expected_start != target {
-            bail!("Cut is not a verified release range");
-        }
-        source.seek(SeekFrom::Start(target))?;
-        let (hash, size) = arcsafe_formats::hash_reader(&mut source.take(len - target))?;
+            .iter()
+            .take_while(|x| x.end <= len)
+            .map(|x| x.end)
+            .collect();
         ensure!(
-            size == len - target && hash == self.extents[at].hash,
-            "Archive bytes scheduled for release changed"
+            ends.last().copied().unwrap_or(0) == len,
+            "Archive ends outside a verified cut boundary"
         );
+        let (all, ranges) = fingerprint(source, ends)?;
+        if len == self.original {
+            ensure!(
+                all == self.fingerprint,
+                "Original archive fingerprint differs"
+            );
+        }
+        ensure!(
+            ranges
+                .iter()
+                .zip(&self.extents)
+                .all(|(got, expected)| got.hash == expected.hash),
+            "Retained archive bytes changed"
+        );
+        Ok(())
+    }
+
+    pub fn verify_tail(
+        &self,
+        source: &mut (impl Read + Seek),
+        len: u64,
+        target: u64,
+    ) -> Result<()> {
+        let boundary = |offset| -> Result<usize> {
+            if offset == 0 {
+                return Ok(0);
+            }
+            self.extents
+                .binary_search_by_key(&offset, |range| range.end)
+                .map(|index| index + 1)
+                .map_err(|_| anyhow::anyhow!("Cut is not a verified release range"))
+        };
+        let start = boundary(target)?;
+        let stop = boundary(len)?;
+        ensure!(
+            start < stop && (self.volumes.is_some() || stop - start == 1),
+            "Cut is not a verified release range"
+        );
+        let mut at = target;
+        source.seek(SeekFrom::Start(target))?;
+        for range in &self.extents[start..stop] {
+            let (hash, size) = arcsafe_formats::hash_reader(&mut source.take(range.end - at))?;
+            ensure!(
+                size == range.end - at && hash == range.hash,
+                "Archive bytes scheduled for release changed"
+            );
+            at = range.end;
+        }
         Ok(())
     }
 }

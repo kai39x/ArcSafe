@@ -63,7 +63,12 @@ fn install_font(ctx: &egui::Context) {
             .families
             .entry(egui::FontFamily::Proportional)
             .or_default()
-            .insert(0, family);
+            .insert(0, family.clone());
+        fonts
+            .families
+            .entry(egui::FontFamily::Monospace)
+            .or_default()
+            .push(family);
         ctx.set_fonts(fonts);
     }
 }

@@ -1,0 +1,22 @@
+{
+  "before": {
+    "allocated": 4198400,
+    "length": 4195310,
+    "free": 195037032448
+  },
+  "afterEof": {
+    "allocated": 4198400,
+    "length": 2097207,
+    "free": 195039129600
+  },
+  "afterTrim": {
+    "allocated": 2101248,
+    "length": 2097207,
+    "free": 195039129600
+  },
+  "afterStop": {
+    "allocated": 2101248,
+    "length": 2097207,
+    "free": 195035525120
+  }
+}

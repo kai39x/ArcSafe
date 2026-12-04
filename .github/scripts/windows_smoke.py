@@ -12,6 +12,9 @@ import tarfile
 import tempfile
 import zipfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lab" / "ntfs"))
+from oracle import prepare
+
 
 def run(cli, *args, success=True):
     result = subprocess.run([cli, *args], capture_output=True, text=True)
@@ -39,6 +42,21 @@ def check_zip(cli, root, zip64):
     original = archive.read_bytes()
     assert (b"PK\x06\x06" in original) == zip64
     digest = hashlib.sha256(original).digest()
+    listing = json.loads(run(cli, "list", archive, "--json"))
+    assert {entry["path"]: entry["bytes"] for entry in listing["entries"]} == {
+        name: len(payload) for name, payload in files.items()
+    }
+    selected = archive.with_suffix(".selected")
+    flags = ("-o", selected, "--select", "nested/")
+    assert "Output bytes: 600" in run(cli, "plan", archive, *flags)
+    assert "--select requires Safe mode" in run(
+        cli, "extract", archive, *flags, "--mode", "max-space", "--yes", success=False
+    )
+    assert not selected.exists()
+    run(cli, "extract", archive, *flags)
+    assert (selected / "nested/second.txt").read_bytes() == files["nested/second.txt"]
+    assert not (selected / "first.txt").exists()
+    assert hashlib.sha256(archive.read_bytes()).digest() == digest
     archive.chmod(stat.S_IREAD)
     try:
         assert "Format: ZIP" in run(cli, "inspect", archive)
@@ -64,12 +82,17 @@ def check_zip(cli, root, zip64):
         assert archive.read_bytes() == original
     finally:
         link.unlink()
-    assert "Accepted:" in run(cli, "plan", *flags)
+    plan = run(cli, "plan", *flags)
+    assert "Accepted:" in plan and "Expected source allocation release:" in plan
     run(cli, "extract", *flags, success=False)
     assert archive.read_bytes() == original
-    run(cli, "extract", *flags, "--yes")
+    progress = run(cli, "extract", *flags, "--yes")
+    assert "Available at preflight:" in progress and "Archive allocation released:" in progress
     checkpoint = cut_output.with_name(cut_output.name + ".arcsafe-journal")
     assert json.loads(run(cli, "status", checkpoint, "--verify-json"))["done"]
+    published_space = run(cli, "status", checkpoint)
+    assert f"Recorded logical bytes released: {len(original)}" in published_space
+    assert "Recorded archive allocation released:" in published_space
     run(cli, "resume", checkpoint, "--yes")
     assert archive.stat().st_size == 0
     assert all((cut_output / name).read_bytes() == data for name, data in files.items())
@@ -110,6 +133,33 @@ def check_refusal(cli, root, name, data):
     assert not dest.with_suffix(".refused.arcsafe-journal").exists()
 
 
+def check_split_zip(cli, root, kind):
+    folder = root / kind
+    prepare(folder, kind)
+    parts = sorted(folder.glob("source.zip.*"))
+    original = [path.read_bytes() for path in parts]
+    expected = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))["members"]
+    selected = parts[1]
+    safe = folder / "safe"
+    assert "Archive volumes: 3" in run(cli, "inspect", selected)
+    run(cli, "extract", selected, "-o", safe)
+    cut = folder / "cut"
+    journal = folder / "cut.arcsafe-journal"
+    args = (selected, "-o", cut, "--mode", "max-space")
+    assert "Accepted:" in run(cli, "plan", *args)
+    run(cli, "extract", *args, success=False)
+    assert [path.read_bytes() for path in parts] == original
+    assert not cut.exists() and not journal.exists()
+    assert "Archive allocation released:" in run(cli, "extract", *args, "--yes")
+    assert json.loads(run(cli, "status", journal, "--verify-json"))["done"]
+    run(cli, "resume", journal, "--yes")
+    assert all(path.stat().st_size == 0 for path in parts)
+    for out in (safe, cut):
+        for member in expected:
+            assert hashlib.sha256((out / member["path"]).read_bytes()).hexdigest() == member["sha256"]
+    print(f"{kind}: Safe, confirmation, NTFS release and verified journal passed")
+
+
 def check_tar_refusal(cli, root):
     data = io.BytesIO()
     with tarfile.open(fileobj=data, mode="w") as tar:
@@ -119,9 +169,43 @@ def check_tar_refusal(cli, root):
     check_refusal(cli, root, "ordinary.tar", data.getvalue())
 
 
+def check_max_space_shortfall(cli, root):
+    archive = root / "space-shortfall.zip"
+    output = root / "space-shortfall.out"
+    limit = zipfile.ZIP64_LIMIT
+    try:
+        zipfile.ZIP64_LIMIT = 16
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as writer:
+            writer.writestr("large.bin", b"0" * 4096)
+    finally:
+        zipfile.ZIP64_LIMIT = limit
+    data = bytearray(archive.read_bytes())
+    local_extra = 30 + int.from_bytes(data[26:28], "little")
+    central = data.rindex(b"PK\x01\x02")
+    central_extra = central + 46 + int.from_bytes(data[central + 28:central + 30], "little")
+    # Change just the declared ZIP64 uncompressed length. Preflight must reject before decoding.
+    for header in (local_extra, central_extra):
+        assert data[header:header + 2] == b"\x01\x00"
+        data[header + 4:header + 12] = (1 << 50).to_bytes(8, "little")
+    archive.write_bytes(data)
+
+    flags = (archive, "-o", output, "--mode", "max-space")
+    report = run(cli, "plan", *flags)
+    assert "Estimated peak additional bytes:" in report
+    assert "Refused: Insufficient free space:" in report, report
+    refused = run(cli, "extract", *flags, "--yes", success=False)
+    assert "Insufficient free space:" in refused, refused
+    assert archive.read_bytes() == data
+    assert not output.exists() and not output.with_suffix(".out.arcsafe-journal").exists()
+    print("ZIP64 Max-Space shortfall rejected before creating output or journal")
+
+
 if __name__ == "__main__":
     cli = Path(sys.argv[1]).resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix="arcsafe-cli-") as tmp:
         for zip64 in (False, True):
             check_zip(cli, Path(tmp), zip64)
+        for kind in ("split-zip", "split-zip64"):
+            check_split_zip(cli, Path(tmp), kind)
         check_tar_refusal(cli, Path(tmp))
+        check_max_space_shortfall(cli, Path(tmp))

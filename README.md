@@ -17,15 +17,46 @@ The Obsidian desktop app has English and Arabic controls. The desktop and CLI us
 
 ## Download and run
 
-Download **ArcSafe-Windows-x64.zip** from the [latest release](https://github.com/kai39x/ArcSafe/releases/latest). Unzip it and open **arcsafe-gui.exe**, or use **arcsafe.exe** from PowerShell. Both executables are also available individually. No installer is needed. The GUI needs an OpenGL-capable display driver. The binaries are unsigned.
+Download **ArcSafe-Windows-x64.zip** from the [latest release](https://github.com/kai39x/ArcSafe/releases/latest). Unzip it and open **arcsafe-gui.exe**, or use **arcsafe.exe** from PowerShell. Both executables are also available individually. No installer is needed. The GUI needs an OpenGL-capable display driver.
 
 In the GUI, drop an archive onto the window or enter its path, choose a new output folder and run **Check archive and disk space**. If the check passes, select **Extract**. To continue a stopped job, open the **Resume** tab and select its journal. The language button is at the top of the window. [Windows guide in Arabic](docs/WINDOWS-ar.md)
+
+### New in v0.2.0
+
+- Browse for the archive, output folder and journal from the app. Open the output folder after extraction, or resume a stopped job from the local recent list.
+- Check archive integrity without extracting. Preview and select members, list them from the CLI, or copy the selection into Explorer by dragging.
+- Review Max-Space requirements and measured space recovered. Safe can read supported split ZIP, ZIP64, 7z and RAR sets. Max-Space can reclaim numbered ZIP and ZIP64 sets on local NTFS after confirmation.
+- Enable Explorer commands from Settings and optionally sign Windows release builds with SignTool. The release downloads include the portable ZIP, both executables and a SHA-256 manifest.
+
+### Windows Explorer context menu
+
+In ArcSafe, open **Settings** and select **Enable Explorer commands**. The commands are registered for your Windows account and require no administrator permissions. Right-click an archive in Explorer. On Windows 11, open **Show more options** to see the commands.
+
+- **Extract with ArcSafe (Safe)** checks the archive and starts eligible unencrypted jobs in a new sibling folder named `<archive-name>.extracted`.
+- **Extract with ArcSafe (Max-Space)** opens the space report in Max-Space mode. Starting extraction requires explicit confirmation before the archive can be cut.
+- **Check archive and disk space** opens the preflight report in Safe mode.
+
+Use **Remove Explorer commands** in Settings to remove the entries. If you move the portable executable, select **Enable Explorer commands** again from its new location.
+
+### Selective extraction
+
+Preview and select members in Safe mode for any archive supported by Safe, including supported split sets. On Windows, choose **Prepare selection to drag** and drag **Drag to Explorer** into the target folder. The staged copy keeps the selected files' archive-relative paths.
+
+```powershell
+.\arcsafe.exe list .\sample.zip --json
+.\arcsafe.exe plan .\sample.zip -o .\out --select 'docs/' --select 'readme.txt'
+.\arcsafe.exe extract .\sample.zip -o .\out --select 'docs/' --select 'readme.txt'
+```
+
+`--select` accepts exact archive paths and includes all descendants of each selected folder. Use `/` between components. ArcSafe records the selection in the journal for resume.
+
+The Windows 11 Explorer drag-out test matched the CLI output and preserved the source ZIP. [Test report and SHA-256 digests](lab/selective/results/2026-12-04/README.md)
 
 ## Safe and Max-Space
 
 - **Safe** is the default in both interfaces. ArcSafe opens the original read-only and checks files before publishing them without replacing existing files.
 - **Max-Space** extracts, verifies and publishes one entry at a time, then permanently truncates the part of the original it no longer needs. It requires explicit confirmation. Keep a backup if you need the complete original, and keep the source path, output and journal together for recovery.
-- On Windows, Max-Space supports single-volume, unencrypted ZIP and ZIP64 with verified Stored or Deflate ranges. The archive, output and journal must share a fixed local NTFS volume. The account must be able to write and synchronize the required directories.
+- On Windows, Max-Space supports unencrypted ZIP and ZIP64 with verified Stored or Deflate ranges, including raw numbered `.zip.001` sets. All parts, the output and the journal must share a fixed local NTFS volume. The account must be able to write and synchronize the required directories.
 - Linux Max-Space supports selected local filesystems. macOS provides Safe. [Full limitations](LIMITATIONS.md)
 
 ## CLI quick start
@@ -50,7 +81,10 @@ For Max-Space, add `--mode max-space` to preflight and extraction. Add `--yes` t
 | Non-solid, unencrypted 7z | Yes | Linux only, independently decodable and checksummed streams |
 | Solid, unencrypted 7z | Yes | — |
 | Unencrypted RAR | Supported single-volume members | — |
-| Split archives | Common forms detected, extraction unavailable | — |
+| Numbered ZIP / ZIP64 (`.zip.001`) | Supported. Select any part in the same folder. | Windows only, fixed local NTFS, unencrypted Stored or Deflate with a verified layout |
+| PKWARE ZIP / ZIP64 (`.z01` + `.zip`) | Supported. Select any part in the same folder. | Disabled |
+| Split 7z (`.7z.001`) | Supported for unencrypted archives. | Disabled |
+| RAR volumes (`.part1.rar`, `.rar` + `.r00`) | Supported for complete, unencrypted RAR4/RAR5 sets with volume end records. | Disabled |
 
 ## Build and verification
 
@@ -62,8 +96,8 @@ $env:RUSTFLAGS = '-C target-feature=+crt-static'
 cargo build --locked --release --workspace --target x86_64-pc-windows-msvc
 ```
 
-The binaries are in `target\x86_64-pc-windows-msvc\release`. The Linux desktop uses X11 or Wayland and OpenGL.
+The binaries are in `target\x86_64-pc-windows-msvc\release`. The Linux desktop uses X11 or Wayland and OpenGL. [Windows packaging and optional signing](docs/WINDOWS-RELEASE.md)
 
-Windows validation covered the default Safe workflow and Max-Space on generated ZIP and ZIP64. The NTFS lab recorded 20 Release CLI guest power-off and resume cases, plus a first-cut power-off and GUI resume for each format. The Obsidian GUI also passed first-cut space and resume checks on local NTFS. [Lab results](lab/ntfs/README.md) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md)
+Windows validation covered Safe and Max-Space on generated ZIP and ZIP64. The NTFS lab recorded 20 single-volume Release CLI guest power-off and resume cases and a first-cut GUI case per format. For numbered ZIP and ZIP64 sets it recorded 24 Release CLI power-off and resume cases across both cuts and measured the space each cut returned to NTFS. [Lab results](lab/ntfs/README.md) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md)
 
 Licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

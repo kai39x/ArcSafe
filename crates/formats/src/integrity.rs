@@ -1,0 +1,181 @@
+use crate::{Check, Format, Inspection, VolumeKind, stream, stream_volumes};
+use anyhow::{Context, Result, bail, ensure};
+use std::{
+    error::Error,
+    fmt,
+    fs::File,
+    io::{self, Read},
+};
+
+#[derive(Debug)]
+pub(crate) struct Damage(pub &'static str);
+
+impl fmt::Display for Damage {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.0)
+    }
+}
+
+impl Error for Damage {}
+
+pub enum DataCheck {
+    Verified(usize),
+    MissingChecksums,
+}
+
+pub fn verify_data(
+    file: &mut File,
+    info: &Inspection,
+    password: Option<&[u8]>,
+) -> Result<DataCheck> {
+    verify_with(info, password, |visit| {
+        stream(file, info.format, password, visit)
+    })
+}
+
+pub fn verify_volume_data(
+    kind: VolumeKind,
+    files: &mut [File],
+    info: &Inspection,
+    password: Option<&[u8]>,
+) -> Result<DataCheck> {
+    verify_with(info, password, |visit| {
+        stream_volumes(kind, files, password, None, visit)
+    })
+}
+
+type Visitor<'a> = dyn FnMut(usize, &mut dyn Read) -> Result<()> + 'a;
+
+fn verify_with(
+    info: &Inspection,
+    password: Option<&[u8]>,
+    decode: impl FnOnce(&mut Visitor<'_>) -> Result<()>,
+) -> Result<DataCheck> {
+    if let Some(reason) = &info.safe_refusal {
+        bail!("{reason}");
+    }
+    if info.format == Format::Zip && info.encrypted == Some(true) {
+        ensure!(password.is_some(), "The ZIP requires a password");
+    }
+    let count = info.entries.len();
+    match info.format {
+        // Indexing TAR already consumes the entire decoded stream and checks framing.
+        Format::TarGzip | Format::TarBzip2 => return Ok(DataCheck::Verified(count)),
+        Format::Tar | Format::TarXz | Format::TarZstd => {
+            return Ok(if info.entries.iter().any(|entry| entry.size > 0) {
+                DataCheck::MissingChecksums
+            } else {
+                DataCheck::Verified(count)
+            });
+        }
+        _ => {}
+    }
+
+    let mut seen = vec![false; count];
+    let mut buffer = vec![0; 128 * 1024];
+    let result = decode(&mut |index, reader| {
+        let entry = info
+            .entries
+            .get(index)
+            .context(Damage("Unexpected decoded entry"))?;
+        ensure!(
+            !seen[index],
+            Damage("Archive decoder returned a duplicate entry")
+        );
+        seen[index] = true;
+        let mut remaining = entry.size;
+        let mut crc = crc32fast::Hasher::new();
+        loop {
+            let n = reader
+                .read(&mut buffer)
+                .with_context(|| format!("Cannot verify payload for {:?}", entry.path))?;
+            if n == 0 {
+                break;
+            }
+            remaining = remaining
+                .checked_sub(n as u64)
+                .with_context(|| format!("Decoded size does not match {:?}", entry.path))
+                .context(Damage("Decoded size exceeds the archived size"))?;
+            if matches!(entry.check, Check::Crc32(_)) {
+                crc.update(&buffer[..n]);
+            }
+        }
+        if remaining != 0
+            || matches!(entry.check, Check::Crc32(expected) if crc.finalize() != expected)
+        {
+            return Err(Damage("Payload size or CRC mismatch"))
+                .with_context(|| format!("Integrity check failed for {:?}", entry.path));
+        }
+        Ok(())
+    });
+    if let Err(error) = result {
+        if info.format == Format::Zip && info.encrypted == Some(true) && is_damage(&error) {
+            // An incorrect password can also cause a decode failure in a legacy encrypted ZIP.
+            bail!("Could not verify the encrypted ZIP. Check the password. {error:#}");
+        }
+        return Err(error);
+    }
+    ensure!(
+        seen.into_iter().all(|checked| checked),
+        Damage("Archive decoder omitted entries")
+    );
+    Ok(
+        if info.rar_missing_checksums
+            || (info.format == Format::SevenZip
+                && info
+                    .entries
+                    .iter()
+                    .any(|entry| matches!(entry.check, Check::Decoder)))
+        {
+            DataCheck::MissingChecksums
+        } else {
+            DataCheck::Verified(count)
+        },
+    )
+}
+
+pub fn is_damage(error: &anyhow::Error) -> bool {
+    error.chain().any(is_damage_cause)
+}
+
+fn is_damage_cause(error: &(dyn Error + 'static)) -> bool {
+    use sevenz_rust2::Error as SevenError;
+    if error.is::<Damage>()
+        || matches!(
+            error.downcast_ref::<zip::result::ZipError>(),
+            Some(zip::result::ZipError::InvalidArchive(_))
+        )
+        || matches!(
+            error.downcast_ref::<sevenz_rust2::Error>(),
+            Some(
+                SevenError::ChecksumVerificationFailed
+                    | SevenError::NextHeaderCrcMismatch
+                    | SevenError::BadTerminatedHeader(_)
+            )
+        )
+    {
+        return true;
+    }
+    if let Some(error) = error.downcast_ref::<rars::Error>() {
+        return matches!(
+            error.kind(),
+            rars::ErrorKind::ChecksumMismatch | rars::ErrorKind::InvalidArchive
+        );
+    }
+    if let Some(error) = error.downcast_ref::<io::Error>() {
+        return error.get_ref().is_some_and(|inner| is_damage_cause(inner))
+            || (error.raw_os_error().is_none()
+                && matches!(
+                    error.kind(),
+                    io::ErrorKind::InvalidData | io::ErrorKind::UnexpectedEof
+                ))
+            || (error.raw_os_error().is_none()
+                && matches!(
+                    error.to_string().as_str(),
+                    "archive header checksum mismatch"
+                        | "corrupt gzip stream does not have a matching checksum"
+                        | "corrupt deflate stream"
+                ));
+    }
+    false
+}
