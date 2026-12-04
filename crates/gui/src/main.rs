@@ -221,6 +221,7 @@ impl App {
                 ui.image((logo.id(), egui::vec2(34.0, 34.0)));
             }
             ui.heading(egui::RichText::new("ArcSafe").strong().size(23.0));
+            ui.weak(concat!("v", env!("CARGO_PKG_VERSION")));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
                     .button(if lang.arabic() {

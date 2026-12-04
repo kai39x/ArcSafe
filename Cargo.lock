@@ -170,7 +170,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "arcsafe-core",
@@ -181,7 +181,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "arcsafe-formats",
@@ -202,7 +202,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-formats"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "blake3",
@@ -220,7 +220,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-gui"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "arcsafe-core",
@@ -236,14 +236,14 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-ntfs"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "arcsafe-testsupport"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "bzip2",
