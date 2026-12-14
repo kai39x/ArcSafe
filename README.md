@@ -23,11 +23,11 @@ Choose a Windows x64 download from the [latest release](https://github.com/kai39
 - **ArcSafe-Windows-x64.zip** is the portable bundle. Unzip it and open **arcsafe-gui.exe**, or run **arcsafe.exe** from PowerShell.
 - Both executables are also available separately. Verify the four downloads with **SHA256SUMS.txt**. The GUI needs an OpenGL-capable display driver. [Windows release process](docs/WINDOWS-RELEASE.md)
 
-From a checkout of this repository, use one of these commands. The PowerShell installer checks the SHA-256 published by GitHub before installing for your account. WinGet uses the MSI and requires local manifests to be enabled. Scoop uses the portable ZIP. The WinGet and Scoop manifests currently reference the published `v0.2.3` release. The format table below describes the current source tree. [Windows package maintenance and provenance](docs/WINDOWS-RELEASE.md)
+From a checkout of this repository, use one of these commands. The PowerShell installer checks the SHA-256 published by GitHub before installing for your account. WinGet uses the MSI and requires local manifests to be enabled. Scoop uses the portable ZIP. The WinGet and Scoop manifests currently reference the published `v0.2.4` release. The format table below describes the current source tree. [Windows package maintenance and provenance](docs/WINDOWS-RELEASE.md)
 
 ```powershell
 .\install.ps1
-winget install --manifest .\packaging\winget\k\Kai39x\ArcSafe\0.2.3 --scope user
+winget install --manifest .\packaging\winget\k\Kai39x\ArcSafe\0.2.4 --scope user
 scoop install .\bucket\arcsafe.json
 ```
 

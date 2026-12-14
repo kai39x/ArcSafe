@@ -25,13 +25,13 @@
 - **ArcSafe-Windows-x64.zip** هي الحزمة المحمولة. فك الضغط وافتح **arcsafe-gui.exe** للواجهة أو شغّل **arcsafe.exe** من PowerShell.
 - تقدر تحمّل الملفين التنفيذيين كلًّا على حدة. تحقّق من الملفات الأربعة باستخدام **SHA256SUMS.txt**. الواجهة تحتاج برنامج تشغيل يدعم OpenGL. [دليل تجهيز إصدار ويندوز](docs/WINDOWS-RELEASE.md)
 
-من مجلد المشروع استخدم أحد الأوامر التالية. يتحقق مثبّت PowerShell من بصمة SHA-256 المنشورة في GitHub قبل التثبيت لحسابك. يستخدم WinGet ملف MSI ويتطلب السماح بالملفات التعريفية المحلية. يستخدم Scoop الحزمة المحمولة. يشير ملفا WinGet وScoop حاليًا إلى الإصدار المنشور `v0.2.3`، ويصف جدول الصيغ أدناه الكود الحالي. [صيانة الحزم والتحقق من مصدر البناء](docs/WINDOWS-RELEASE.md)
+من مجلد المشروع استخدم أحد الأوامر التالية. يتحقق مثبّت PowerShell من بصمة SHA-256 المنشورة في GitHub قبل التثبيت لحسابك. يستخدم WinGet ملف MSI ويتطلب السماح بالملفات التعريفية المحلية. يستخدم Scoop الحزمة المحمولة. يشير ملفا WinGet وScoop حاليًا إلى الإصدار المنشور `v0.2.4`، ويصف جدول الصيغ أدناه الكود الحالي. [صيانة الحزم والتحقق من مصدر البناء](docs/WINDOWS-RELEASE.md)
 
 </div>
 
 ```powershell
 .\install.ps1
-winget install --manifest .\packaging\winget\k\Kai39x\ArcSafe\0.2.3 --scope user
+winget install --manifest .\packaging\winget\k\Kai39x\ArcSafe\0.2.4 --scope user
 scoop install .\bucket\arcsafe.json
 ```
 

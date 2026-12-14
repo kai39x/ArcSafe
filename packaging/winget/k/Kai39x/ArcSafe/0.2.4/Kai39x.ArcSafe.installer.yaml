@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.7.0.schema.json
+PackageIdentifier: Kai39x.ArcSafe
+PackageVersion: 0.2.4
+InstallerType: wix
+Scope: user
+UpgradeBehavior: install
+AppsAndFeaturesEntries:
+  - DisplayName: ArcSafe
+    Publisher: ArcSafe
+    UpgradeCode: '{B8D9F7A0-65BA-4CF0-9157-31C4ED3F29AB}'
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/kai39x/ArcSafe/releases/download/v0.2.4/ArcSafe-Windows-x64.msi
+    InstallerSha256: D499408D41F30BC3772F2497DA8ADCF5A481CD0562B32F4F9BA2248683A00C4E
+ManifestType: installer
+ManifestVersion: 1.7.0
