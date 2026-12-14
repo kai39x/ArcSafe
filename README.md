@@ -17,9 +17,25 @@ The Obsidian desktop app has English and Arabic controls. The desktop and CLI us
 
 ## Download and run
 
-Download **ArcSafe-Windows-x64.zip** from the [latest release](https://github.com/kai39x/ArcSafe/releases/latest). Unzip it and open **arcsafe-gui.exe**, or use **arcsafe.exe** from PowerShell. Both executables are also available individually. No installer is needed. The GUI needs an OpenGL-capable display driver.
+Choose a Windows x64 download from the [latest release](https://github.com/kai39x/ArcSafe/releases/latest).
+
+- **ArcSafe-Windows-x64.msi** installs for your account and adds ArcSafe to Start.
+- **ArcSafe-Windows-x64.zip** is the portable bundle. Unzip it and open **arcsafe-gui.exe**, or run **arcsafe.exe** from PowerShell.
+- Both executables are also available separately. Verify the four downloads with **SHA256SUMS.txt**. The GUI needs an OpenGL-capable display driver. [Windows release process](docs/WINDOWS-RELEASE.md)
 
 In the GUI, drop an archive onto the window or enter its path, choose a new output folder and run **Check archive and disk space**. If the check passes, select **Extract**. To continue a stopped job, open the **Resume** tab and select its journal. The language button is at the top of the window. [Windows guide in Arabic](docs/WINDOWS-ar.md)
+
+### New in v0.2.2
+
+- Persistent desktop preferences for disk reserve, conflicts, progress, language, appearance and Safe 7z decoding.
+- **Extract here (keep archive)** in the app and an **ArcSafe** submenu in Windows Explorer.
+- A per-user Windows installer, a portable ZIP, standalone executables and SHA-256 checksums.
+
+### Desktop preferences
+
+Open **Settings** and select **Save settings** to keep the additional free-space reserve, collision handling, progress details, language, appearance and 7z decoder threads between sessions. On Windows, preferences are stored in `%LOCALAPPDATA%\ArcSafe\settings.json`. The reserve is added to the 8 MiB margin on the output drive. Decoder threads apply to Safe extraction of 7z, including supported split 7z sets. Safe is selected at startup.
+
+Select **Extract here (keep archive)** to extract beside the source in Safe mode. Existing directories can be reused and existing files are preserved. A conflict stops extraction by default. With **Use a new folder**, ArcSafe can use a fresh sibling folder. Incomplete journals can be opened in **Resume**.
 
 ### New in v0.2.0
 
@@ -30,13 +46,13 @@ In the GUI, drop an archive onto the window or enter its path, choose a new outp
 
 ### Windows Explorer context menu
 
-In ArcSafe, open **Settings** and select **Enable Explorer commands**. The commands are registered for your Windows account and require no administrator permissions. Right-click an archive in Explorer. On Windows 11, open **Show more options** to see the commands.
+In ArcSafe, open **Settings** and select **Enable Explorer commands**. The commands are registered for your Windows account and require no administrator permissions. In Windows 11, right-click an archive and select **Show more options**, then open the **ArcSafe** submenu.
 
-- **Extract with ArcSafe (Safe)** checks the archive and starts eligible unencrypted jobs in a new sibling folder named `<archive-name>.extracted`.
-- **Extract with ArcSafe (Max-Space)** opens the space report in Max-Space mode. Starting extraction requires explicit confirmation before the archive can be cut.
-- **Check archive and disk space** opens the preflight report in Safe mode.
+1. **Check archive and disk space** opens the preflight report in Safe mode.
+2. **Extract (Max-Space)** opens the space report in Max-Space mode. Starting extraction requires explicit confirmation before the archive can be cut.
+3. **Extract (Safe)** checks the archive and starts eligible unencrypted jobs in a new sibling folder named `<archive-name>.extracted`.
 
-Use **Remove Explorer commands** in Settings to remove the entries. If you move the portable executable, select **Enable Explorer commands** again from its new location.
+Select **Enable Explorer commands** again after upgrading from the standalone menu entries or moving the portable executable. Use **Remove Explorer commands** in Settings to remove the submenu.
 
 ### Selective extraction
 

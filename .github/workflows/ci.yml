@@ -42,15 +42,30 @@ jobs:
       - name: Exercise the Windows release CLI on generated ZIP and ZIP64 files
         if: runner.os == 'Windows'
         run: python .github/scripts/windows_smoke.py target/x86_64-pc-windows-msvc/release/arcsafe.exe
+      - uses: actions/setup-dotnet@v4
+        if: runner.os == 'Windows'
+        with:
+          dotnet-version: '6.0.x'
+      - name: Install the pinned WiX build tool
+        if: runner.os == 'Windows'
+        run: dotnet tool install wix --version 5.0.2 --tool-path target/wix
       - name: Package Windows release
         if: runner.os == 'Windows'
-        run: python .github/scripts/package_windows.py target/x86_64-pc-windows-msvc/release target/portable
+        run: python .github/scripts/package_windows.py target/x86_64-pc-windows-msvc/release target/windows-release --installer --wix target/wix/wix.exe
       - name: Test optional signing and package verification
         if: runner.os == 'Windows'
         run: python .github/scripts/test_package_windows.py
+      - name: Verify checksums and exercise portable and installed binaries
+        if: runner.os == 'Windows'
+        run: python .github/scripts/windows_distribution_smoke.py target/windows-release
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:
           name: ArcSafe-Windows-x64
-          path: target/portable/ArcSafe-Windows-x64.zip
+          path: |
+            target/windows-release/ArcSafe-Windows-x64.msi
+            target/windows-release/ArcSafe-Windows-x64.zip
+            target/windows-release/arcsafe.exe
+            target/windows-release/arcsafe-gui.exe
+            target/windows-release/SHA256SUMS.txt
           if-no-files-found: error

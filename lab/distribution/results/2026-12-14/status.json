@@ -1,0 +1,10 @@
+﻿{
+    "before":  "70E27BC3C73F837D68A9A7D34269F2140254F6416BCC5F25CD17754396C64D58",
+    "vm":  "ArcSafe-ReleaseSigning-83103d06",
+    "phase":  "passed",
+    "guestRemoved":  true,
+    "privateSwitchRemoved":  true,
+    "guestDiskRemoved":  true,
+    "after":  "70E27BC3C73F837D68A9A7D34269F2140254F6416BCC5F25CD17754396C64D58",
+    "unsignedPreserved":  true
+}

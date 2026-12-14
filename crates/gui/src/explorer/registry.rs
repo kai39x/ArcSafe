@@ -3,8 +3,8 @@
 use anyhow::{Context, Result, ensure};
 use std::{
     ffi::{OsStr, OsString},
-    fs::{self, OpenOptions},
-    io,
+    fs::{self, File, OpenOptions},
+    io::{self, Write},
     os::windows::ffi::{OsStrExt, OsStringExt},
     path::Path,
     ptr::{null, null_mut},
@@ -22,15 +22,20 @@ use windows_sys::Win32::{
 const PREFIX: &str = r"Software\Classes\SystemFileAssociations";
 const OWNER_VALUE: &str = "ArcSafe.ContextMenuOwner";
 const OWNER: &str = "ArcSafe.Explorer.v1";
+const MENU: &str = "ArcSafe";
+const ICON: &[u8] = include_bytes!("../../assets/arc-obsidian.ico");
+const MENU_KEY: &str = "ArcSafe.Archive";
+const CHILDREN: &str = "shell";
 const EXTENSIONS: &[&str] = &[
     ".zip", ".zip64", ".z01", ".001", ".7z", ".rar", ".r00", ".tar", ".tgz", ".gz", ".txz", ".xz",
     ".tzst", ".zst", ".tbz2", ".bz2",
 ];
 const VERBS: &[(&str, &str, &str)] = &[
-    ("Safe", "Extract with ArcSafe (Safe)", "safe"),
-    ("MaxSpace", "Extract with ArcSafe (Max-Space)", "max-space"),
-    ("Check", "Check archive and disk space", "check"),
+    ("01.Check", "Check archive and disk space", "check"),
+    ("02.MaxSpace", "Extract (Max-Space)", "max-space"),
+    ("03.Safe", "Extract (Safe)", "safe"),
 ];
+const LEGACY_VERBS: &[&str] = &["Safe", "Here", "MaxSpace", "Check"];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Status {
@@ -45,47 +50,146 @@ struct Verb {
     command: String,
 }
 
-fn verbs(exe: &Path) -> Result<impl Iterator<Item = Verb> + '_> {
+fn menu_keys() -> impl Iterator<Item = String> {
+    EXTENSIONS
+        .iter()
+        .map(|ext| format!(r"{PREFIX}\{ext}\shell\{MENU_KEY}"))
+}
+
+fn legacy_keys() -> impl Iterator<Item = String> {
+    menu_keys().flat_map(|menu| {
+        LEGACY_VERBS
+            .iter()
+            .map(move |name| format!("{menu}.{name}"))
+    })
+}
+
+fn verbs<'a>(menu: &'a str, exe: &'a str) -> impl Iterator<Item = Verb> + 'a {
+    VERBS.iter().map(move |&(name, label, action)| Verb {
+        key: format!(r"{menu}\{CHILDREN}\{name}"),
+        label,
+        command: format!(r#""{exe}" --explorer {action} "%1""#),
+    })
+}
+
+fn icon_path(state_dir: &Path) -> std::path::PathBuf {
+    state_dir.join("explorer-menu.ico")
+}
+
+fn icon_value(path: &Path) -> Result<String> {
+    let path = path
+        .to_str()
+        .context("Explorer requires a Unicode icon path")?;
+    Ok(format!(r#""{path}",0"#))
+}
+
+pub fn status(state_dir: &Path) -> Result<Status> {
+    let exe = std::env::current_exe()?;
     let exe = exe
         .to_str()
         .context("Explorer requires a Unicode application path")?;
-    Ok(EXTENSIONS.iter().flat_map(move |ext| {
-        VERBS.iter().map(move |&(name, label, action)| Verb {
-            key: format!(r"{PREFIX}\{ext}\shell\ArcSafe.Archive.{name}"),
-            label,
-            command: format!(r#""{exe}" --explorer {action} "%1""#),
-        })
-    }))
-}
-
-pub fn status() -> Result<Status> {
-    let exe = std::env::current_exe()?;
+    let icon = icon_path(state_dir);
+    let icon_value = icon_value(&icon)?;
     let mut present = 0;
     let mut complete = 0;
-    for verb in verbs(&exe)? {
-        if let Some(key) = Key::open(&verb.key)? {
-            present += 1;
-            let command = Key::open(&format!(r"{}\command", verb.key))?;
-            if key.owns_verb()?
-                && key.value("MUIVerb")?.as_deref() == Some(OsStr::new(verb.label))
-                && key.value("MultiSelectModel")?.as_deref() == Some(OsStr::new("Single"))
-                && let Some(command) = command
-                && command.value("")?.as_deref() == Some(OsStr::new(&verb.command))
-            {
-                complete += 1;
-            }
+    for menu in menu_keys() {
+        let Some(key) = Key::open(&menu)? else {
+            continue;
+        };
+        present += 1;
+        if key.owns_verb()?
+            && key.matches("MUIVerb", MENU)?
+            && key.matches("Icon", &icon_value)?
+            && key.matches("SubCommands", "")?
+            && key.matches("MultiSelectModel", "Single")?
+            && verbs_complete(verbs(&menu, exe))?
+        {
+            complete += 1;
+        }
+    }
+    for path in legacy_keys() {
+        if key_is_owned(&path)? {
+            return Ok(Status::NeedsRepair);
         }
     }
     Ok(if present == 0 {
         Status::Disabled
-    } else if complete == EXTENSIONS.len() * VERBS.len() {
+    } else if complete == EXTENSIONS.len() && fs::read(icon).is_ok_and(|bytes| bytes == ICON) {
         Status::Enabled
     } else {
         Status::NeedsRepair
     })
 }
 
+fn verbs_complete(verbs: impl Iterator<Item = Verb>) -> Result<bool> {
+    for verb in verbs {
+        let Some(item) = Key::open(&verb.key)? else {
+            return Ok(false);
+        };
+        let Some(command) = Key::open(&format!(r"{}\command", verb.key))? else {
+            return Ok(false);
+        };
+        if !item.matches("MUIVerb", verb.label)?
+            || !item.matches("MultiSelectModel", "Single")?
+            || !command.matches("", &verb.command)?
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+fn key_is_owned(path: &str) -> io::Result<bool> {
+    Key::open(path)?.map_or(Ok(false), |key| key.owns_verb())
+}
+
 pub fn set_enabled(enabled: bool, state_dir: &Path) -> Result<()> {
+    let _lock = lock_registration(state_dir)?;
+    let result = change(enabled, state_dir);
+    notify_explorer();
+    result
+}
+
+pub fn unregister_installed(state_dir: &Path) -> Result<()> {
+    let _lock = lock_registration(state_dir)?;
+    let exe = std::env::current_exe()?.canonicalize()?;
+    let exe = dunce::simplified(&exe)
+        .to_str()
+        .context("Explorer requires a Unicode application path")?;
+    for menu in menu_keys() {
+        if key_is_owned(&menu)? && commands_target_executable(&menu, exe)? {
+            Key::remove(&menu)?;
+        }
+    }
+    notify_explorer();
+    Ok(())
+}
+
+fn commands_target_executable(menu: &str, exe: &str) -> Result<bool> {
+    for verb in verbs(menu, exe) {
+        let Some(command) = Key::open(&format!(r"{}\command", verb.key))? else {
+            return Ok(false);
+        };
+        let Some(value) = command.value("")? else {
+            return Ok(false);
+        };
+        // The registered paths may differ in case. Compare their resolved files.
+        let value = value.to_string_lossy();
+        let Some((target, args)) = value.strip_prefix('"').and_then(|s| s.split_once('"')) else {
+            return Ok(false);
+        };
+        let expected_args = &verb.command[exe.len() + 2..];
+        let same_path = Path::new(target)
+            .canonicalize()
+            .is_ok_and(|target| dunce::simplified(&target) == Path::new(exe));
+        if !same_path || args != expected_args {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+fn lock_registration(state_dir: &Path) -> Result<File> {
     fs::create_dir_all(state_dir)?;
     let lock = OpenOptions::new()
         .read(true)
@@ -95,19 +199,10 @@ pub fn set_enabled(enabled: bool, state_dir: &Path) -> Result<()> {
         .open(state_dir.join("explorer.lock"))?;
     lock.try_lock()
         .context("Explorer integration is being changed by another ArcSafe window")?;
-    let exe = std::env::current_exe()?;
-    if enabled {
-        for verb in verbs(&exe)? {
-            if let Some(key) = Key::open(&verb.key)? {
-                ensure!(
-                    key.owns_verb()?,
-                    "Explorer already has an unrelated registration at {}",
-                    verb.key
-                );
-            }
-        }
-    }
-    let result = change(enabled, &exe);
+    Ok(lock)
+}
+
+fn notify_explorer() {
     // SAFETY: SHCNE_ASSOCCHANGED with SHCNF_IDLIST requires both pointers to be NULL.
     unsafe {
         SHChangeNotify(
@@ -117,24 +212,65 @@ pub fn set_enabled(enabled: bool, state_dir: &Path) -> Result<()> {
             null(),
         );
     }
-    result
 }
 
-fn change(enabled: bool, exe: &Path) -> Result<()> {
-    for verb in verbs(exe)? {
-        if enabled {
-            let key = Key::create(&verb.key)?;
-            key.set(OWNER_VALUE, OsStr::new(OWNER))?;
+fn change(enabled: bool, state_dir: &Path) -> Result<()> {
+    if enabled {
+        install(state_dir)?;
+    } else {
+        for menu in menu_keys() {
+            remove_owned(&menu)?;
+        }
+    }
+    for legacy in legacy_keys() {
+        remove_owned(&legacy)?;
+    }
+    Ok(())
+}
+
+fn remove_owned(path: &str) -> io::Result<()> {
+    if key_is_owned(path)? {
+        Key::remove(path)?;
+    }
+    Ok(())
+}
+
+fn install(state_dir: &Path) -> Result<()> {
+    for menu in menu_keys() {
+        if let Some(key) = Key::open(&menu)? {
+            ensure!(
+                key.owns_verb()?,
+                "Explorer already has an unrelated registration at {menu}"
+            );
+        }
+    }
+    let exe = std::env::current_exe()?;
+    let exe = exe
+        .to_str()
+        .context("Explorer requires a Unicode application path")?;
+    let icon = icon_path(state_dir);
+    let icon_value = icon_value(&icon)?;
+    if !fs::read(&icon).is_ok_and(|bytes| bytes == ICON) {
+        let mut temporary = tempfile::NamedTempFile::new_in(state_dir)?;
+        temporary.write_all(ICON)?;
+        temporary.as_file().sync_all()?;
+        temporary.persist(icon)?;
+    }
+    for menu in menu_keys() {
+        let key = Key::create(&menu)?;
+        key.set(OWNER_VALUE, OsStr::new(OWNER))?;
+        key.set("Icon", OsStr::new(&icon_value))?;
+        key.set("MultiSelectModel", OsStr::new("Single"))?;
+        for verb in verbs(&menu, exe) {
+            let child = Key::create(&verb.key)?;
+            child.set("MUIVerb", OsStr::new(verb.label))?;
+            child.set("MultiSelectModel", OsStr::new("Single"))?;
             let command = Key::create(&format!(r"{}\command", verb.key))?;
             command.set("", OsStr::new(&verb.command))?;
-            key.set("MultiSelectModel", OsStr::new("Single"))?;
-            key.set("MUIVerb", OsStr::new(verb.label))?;
-        } else if let Some(key) = Key::open(&verb.key)?
-            && key.owns_verb()?
-        {
-            drop(key);
-            Key::remove(&verb.key)?;
         }
+        // An empty list tells Explorer to read the commands from the local shell subkey.
+        key.set("SubCommands", OsStr::new(""))?;
+        key.set("MUIVerb", OsStr::new(MENU))?;
     }
     Ok(())
 }
@@ -175,7 +311,11 @@ impl Key {
     }
 
     fn owns_verb(&self) -> io::Result<bool> {
-        Ok(self.value(OWNER_VALUE)?.as_deref() == Some(OsStr::new(OWNER)))
+        self.matches(OWNER_VALUE, OWNER)
+    }
+
+    fn matches(&self, name: &str, value: &str) -> io::Result<bool> {
+        Ok(self.value(name)?.as_deref() == Some(OsStr::new(value)))
     }
 
     fn value(&self, name: &str) -> io::Result<Option<OsString>> {

@@ -13,9 +13,13 @@
 
 Both interfaces call the same extraction and recovery functions. UI callbacks can request a cooperative stop at file boundaries and between writes.
 
+The desktop keeps preferences in a per-user file, separate from recent operations. The GUI supplies the additional reserve and Safe 7z decoder thread count when the core creates the preflight. The core checks the reserve in both the estimate and the runtime space check. Jobs with nondefault extraction options use journal version 5 and retain those options on resume. Default plans retain their existing journal versions and this version can still resume older journals.
+
 ## Plan and admission
 
 Source, output and journal paths are normalized under existing parents. The engine checks signatures, rejects conflicting destination paths and indexes the format before creating the journal. Max-Space additionally checks device identity, a native filesystem allowlist, hard-link count and directory sync. A locked file handle and a persistent sidecar lock protect cooperating destructive jobs. The sidecar remains on disk so a second process cannot create a new inode and acquire a different lock.
+
+**Extract here** permits only Safe extraction into the source's canonical parent with an automatically named reserved journal in that directory. For split archives, the first part determines the journal name. Preflight checks normalized output paths, reuses only real directories and refuses any existing file. The regular staged, no-replace publication and verified resume path also applies to these jobs. With the new-folder preference, the GUI can rerun preflight against an unused sibling destination when a conflict is detected.
 
 The journal's initial frame includes the operation ID, paths, source size and mtime, full BLAKE3 digest, per-cut range digests, verification information, indexed extents and warnings. ZIP uses the relevant central-directory data in normalized form. TAR has no embedded payload checksums, so the index stores BLAKE3 of each payload. For independent 7z, the initial frame also stores the bounded metadata tail. A virtual reader can reconstruct the metadata using the surviving prefix and that tail. Reads of released packed ranges fail.
 

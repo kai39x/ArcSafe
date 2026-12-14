@@ -20,6 +20,7 @@ unicode-bidi = "0.3.18"
 open = { version = "5.4.5", features = ["shellexecute-on-windows"] }
 
 [target.'cfg(windows)'.dependencies]
+dunce = "1.0.5"
 rfd = { version = "0.17.2", default-features = false }
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Ole", "Win32_System_Registry", "Win32_UI_Shell_Common"] }
 

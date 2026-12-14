@@ -130,6 +130,39 @@ fn to_pkware_disks(zip: Vec<u8>, entries: usize, wide: bool) -> Vec<u8> {
 }
 
 #[test]
+fn extract_here_from_a_middle_zip64_part_keeps_the_entire_set() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path();
+    let filler = vec![41; 3 * VOLUME + 19];
+    let path = "مجلد/بيانات.bin";
+    let parts = parts(root, "zip64", &[(path, &filler)])?;
+    let before = parts
+        .iter()
+        .map(fs::read)
+        .collect::<std::io::Result<Vec<_>>>()?;
+    let req = Request {
+        archive: parts[1].clone(),
+        output: root.join("unused"),
+        journal: None,
+        mode: Mode::Safe,
+    };
+    let options = arcsafe_core::ExtractionOptions {
+        archive_parent: true,
+        ..Default::default()
+    };
+    let report = arcsafe_core::plan_with_options(&req, options)?;
+    assert_eq!(report.inspection.volume_count, Some(parts.len()));
+    assert_eq!(report.archive, arcsafe_core::archive_path(&parts[0])?);
+    arcsafe_core::extract_checked(&req, &report, false, None, |_| Ok(()))?;
+    assert!(arcsafe_core::journal_status(&report.journal)?.done);
+    assert_eq!(fs::read(root.join(path))?, filler);
+    for (part, original) in parts.iter().zip(before) {
+        assert_eq!(fs::read(part)?, original);
+    }
+    Ok(())
+}
+
+#[test]
 fn split_profiles_resume_without_modifying_any_part() -> Result<()> {
     let mut large = vec![0; 4 * VOLUME + 1234];
     blake3::Hasher::new().finalize_xof().fill(&mut large);

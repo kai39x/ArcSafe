@@ -1,7 +1,8 @@
+use crate::settings::Theme;
 use eframe::egui::{self, Color32};
 use std::path::PathBuf;
 
-pub const ACCENT: Color32 = Color32::from_rgb(160, 247, 190);
+const ACCENT: Color32 = Color32::from_rgb(160, 247, 190);
 const BORDER: Color32 = Color32::from_rgb(42, 60, 49);
 
 pub fn icon() -> egui::IconData {
@@ -9,7 +10,16 @@ pub fn icon() -> egui::IconData {
         .expect("embedded ArcSafe icon is a valid PNG")
 }
 
-pub fn setup(ctx: &egui::Context) -> egui::TextureHandle {
+pub fn apply_theme(ctx: &egui::Context, theme: Theme) {
+    if theme == Theme::Light {
+        let mut visuals = egui::Visuals::light();
+        visuals.panel_fill = Color32::from_rgb(239, 245, 241);
+        visuals.window_fill = Color32::from_rgb(252, 254, 253);
+        visuals.extreme_bg_color = Color32::from_rgb(231, 240, 235);
+        visuals.hyperlink_color = Color32::from_rgb(20, 102, 60);
+        ctx.set_visuals(visuals);
+        return;
+    }
     let mut visuals = egui::Visuals::dark();
     visuals.panel_fill = Color32::BLACK;
     visuals.window_fill = Color32::from_rgb(15, 20, 17);
@@ -20,6 +30,10 @@ pub fn setup(ctx: &egui::Context) -> egui::TextureHandle {
     visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(30, 51, 38);
     visuals.widgets.active.weak_bg_fill = Color32::from_rgb(36, 66, 48);
     ctx.set_visuals(visuals);
+}
+
+pub fn setup(ctx: &egui::Context, theme: Theme) -> egui::TextureHandle {
+    apply_theme(ctx, theme);
     ctx.style_mut(|style| {
         style.spacing.item_spacing = egui::vec2(9.0, 9.0);
         style.spacing.button_padding = egui::vec2(12.0, 6.0);
@@ -73,16 +87,26 @@ fn install_font(ctx: &egui::Context) {
     }
 }
 
-pub fn panel() -> egui::Frame {
+pub fn panel(ui: &egui::Ui) -> egui::Frame {
+    let (fill, border) = if ui.visuals().dark_mode {
+        (Color32::from_rgb(15, 21, 17), BORDER)
+    } else {
+        (ui.visuals().window_fill, Color32::from_rgb(192, 211, 199))
+    };
     egui::Frame::new()
-        .fill(Color32::from_rgb(15, 21, 17))
-        .stroke(egui::Stroke::new(1.0_f32, BORDER))
+        .fill(fill)
+        .stroke(egui::Stroke::new(1.0_f32, border))
         .inner_margin(17)
         .corner_radius(12)
 }
 
-pub fn banner() -> egui::Frame {
-    panel().fill(Color32::from_rgb(16, 37, 26))
+pub fn banner(ui: &egui::Ui) -> egui::Frame {
+    let fill = if ui.visuals().dark_mode {
+        Color32::from_rgb(16, 37, 26)
+    } else {
+        Color32::from_rgb(218, 239, 225)
+    };
+    panel(ui).fill(fill)
 }
 
 pub fn primary(label: impl Into<egui::WidgetText>) -> egui::Button<'static> {

@@ -78,6 +78,39 @@ class SigningTests(unittest.TestCase):
         for name in release.BINARY_NAMES:
             self.assertEqual((self.output / self.archive.stem / name).read_bytes(), name.encode("ascii"))
 
+    def test_full_release_signs_msi_after_embedding_the_verified_binaries(self):
+        signed = []
+
+        def sign(path):
+            signed.append(path.name)
+            path.write_bytes(path.read_bytes() + b" signed")
+
+        def build(_wix, payload, installer, _intermediate):
+            self.assertEqual(signed, list(release.BINARY_NAMES))
+            for name in release.BINARY_NAMES:
+                self.assertEqual((payload / name).read_bytes(), name.encode("ascii") + b" signed")
+            installer.write_bytes(b"installer")
+
+        with patch.object(release, "build_installer", side_effect=build):
+            release.package_release(self.binaries, self.output, "wix.exe", sign)
+        self.assertEqual(signed, [*release.BINARY_NAMES, "ArcSafe-Windows-x64.msi"])
+        manifest = (self.output / "SHA256SUMS.txt").read_text(encoding="ascii")
+        for name in [*release.BINARY_NAMES, self.archive.name, "ArcSafe-Windows-x64.msi"]:
+            self.assertIn(f"{release.digest(self.output / name)}  {name}\n", manifest)
+
+    def test_msi_signing_failure_publishes_no_release(self):
+        def sign(path):
+            if path.suffix == ".msi":
+                raise RuntimeError("Installer signature did not verify")
+
+        def build(_wix, _payload, installer, _intermediate):
+            installer.write_bytes(b"installer")
+
+        with patch.object(release, "build_installer", side_effect=build):
+            with self.assertRaisesRegex(RuntimeError, "Installer signature"):
+                release.package_release(self.binaries, self.output, "wix.exe", sign)
+        self.assertFalse(self.output.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

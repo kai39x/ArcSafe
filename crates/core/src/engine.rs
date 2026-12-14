@@ -131,7 +131,8 @@ fn extract_inner(
     hook: Hook<'_>,
 ) -> Result<()> {
     confirm(request.mode, confirmed)?;
-    let paths = plan::paths(request)?;
+    let options = reviewed.map_or_else(Default::default, |reviewed| reviewed.options);
+    let paths = plan::paths_with_options(request, options)?;
     let destructive = request.mode == Mode::MaxSpace;
     let mut volumes = Volumes::for_extract(&paths.0, destructive)?;
     let mut source = plan::open_source(&paths.0, destructive, volumes.as_ref())?;
@@ -143,6 +144,7 @@ fn extract_inner(
         paths,
         request.mode,
         selection,
+        options,
     )?;
     ensure!(
         stamp(&source)? == initial,
@@ -519,13 +521,15 @@ fn run(
     hook: Hook<'_>,
 ) -> Result<()> {
     fsops::ensure_dir(&journal.plan.output)?;
-    fsops::sync_dir(
-        journal
-            .plan
-            .output
-            .parent()
-            .context("Missing output parent")?,
-    )?;
+    if !journal.plan.options.archive_parent {
+        fsops::sync_dir(
+            journal
+                .plan
+                .output
+                .parent()
+                .context("Missing output parent")?,
+        )?;
+    }
     fsops::ensure_dir(&stage_dir(&journal.plan))?;
     fsops::sync_dir(&journal.plan.output)?;
     if journal.plan.mode == Mode::MaxSpace {
@@ -539,6 +543,7 @@ fn run(
     match journal.plan.mode {
         Mode::Safe => {
             let format = journal.plan.format;
+            let threads = journal.plan.options.decoder_threads;
             let entries = journal.plan.entries.len();
             let mut seen = vec![false; entries];
             let selection = journal.plan.selection.clone();
@@ -574,14 +579,14 @@ fn run(
                 Ok(())
             };
             if let Some(volumes) = volumes {
-                volumes.stream(password, selection.as_ref(), visit)?;
+                volumes.stream(password, selection.as_ref(), threads, visit)?;
                 volumes.unchanged()?;
             } else if let Some(selection) = &selection
                 && format == arcsafe_formats::Format::Zip
             {
                 arcsafe_formats::stream_selected_zip(source, password, selection, visit)?;
             } else {
-                arcsafe_formats::stream(source, format, password, visit)?;
+                arcsafe_formats::stream_with_threads(source, format, password, threads, visit)?;
             }
             ensure!(
                 seen.into_iter()
@@ -668,7 +673,7 @@ fn observe_file(journal: &Journal, entry: &Entry, observer: Observer<'_>) -> Res
 fn check_space(plan: &Plan, entry: &Entry) -> Result<()> {
     let stats = fs2::statvfs(&plan.output)?;
     let needed = plan::allocation(entry, stats.allocation_granularity().max(512))?
-        .checked_add(plan::MARGIN)
+        .checked_add(plan.options.reserve())
         .context("Free space requirement overflow")?;
     let available = stats.available_space();
     ensure!(
@@ -947,7 +952,7 @@ fn publish_staged(
     if let Some(source) = _source {
         sync_publication(source, plan, &path, entry.directory)?;
     }
-    fsops::sync_dir(path.parent().context("Missing publication parent")?)?;
+    fsops::sync_dir(path.parent().unwrap_or(&plan.output))?;
     fsops::sync_dir(&stage_dir(plan))?;
     hook(Boundary::DirectoriesSynced)?;
     let label = entry.path.clone();

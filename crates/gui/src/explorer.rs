@@ -4,20 +4,21 @@ use std::{ffi::OsString, path::PathBuf};
 #[cfg(windows)]
 mod registry;
 #[cfg(windows)]
-pub use registry::{Status, set_enabled, status};
+pub use registry::{Status, set_enabled, status, unregister_installed};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Action {
     Safe,
     MaxSpace,
     Check,
+    Here,
 }
 
 impl Action {
     pub fn mode(self) -> Mode {
         match self {
             Self::MaxSpace => Mode::MaxSpace,
-            Self::Safe | Self::Check => Mode::Safe,
+            Self::Safe | Self::Check | Self::Here => Mode::Safe,
         }
     }
 }
@@ -46,6 +47,7 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Launch>,
         Some("safe") => Action::Safe,
         Some("max-space") => Action::MaxSpace,
         Some("check") => Action::Check,
+        Some("here") => Action::Here,
         _ => return Err(INVALID_SELECTION),
     };
     let archive = args.next().map(PathBuf::from).ok_or(INVALID_SELECTION)?;
@@ -69,6 +71,7 @@ mod tests {
             ("safe", Action::Safe),
             ("max-space", Action::MaxSpace),
             ("check", Action::Check),
+            ("here", Action::Here),
         ] {
             let args = [
                 "--explorer".into(),

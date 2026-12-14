@@ -1,7 +1,8 @@
 use std::{borrow::Cow, path::Path};
 use unicode_bidi::{BidiInfo, Level};
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Language {
     #[default]
     English,

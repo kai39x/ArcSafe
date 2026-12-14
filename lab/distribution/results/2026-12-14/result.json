@@ -1,0 +1,23 @@
+{
+  "method": "ArcSafe packager: Authenticode and RFC 3161 for both EXEs and the MSI",
+  "timestamp_requests_verified_with_sha256": 3,
+  "files": {
+    "arcsafe.exe": {
+      "unsigned_sha256": "38e6e9cb8077a2cb2bac3e1ce13c061349cf6c7254a03a7d0da1da66bc0a669e",
+      "test_signed_sha256": "7b4adeb4634edd059e390f97731f6d9b542875849311d5c416f97a8b523a0ae0",
+      "signtool_verify_exit": 0,
+      "timestamp_report": "The signature is timestamped: Sun Dec 13 21:46:26 2026"
+    },
+    "arcsafe-gui.exe": {
+      "unsigned_sha256": "232e24208a3b6a1f239ae091769ebaff7a43ed218616c8b5ce8173ced6940eae",
+      "test_signed_sha256": "bc3f817f834933344231366ac37190f09d021f0c0fb97fbe862f9987263d9786",
+      "signtool_verify_exit": 0,
+      "timestamp_report": "The signature is timestamped: Sun Dec 13 21:46:27 2026"
+    },
+    "ArcSafe-Windows-x64.msi": {
+      "test_signed_sha256": "b7eed06099372f7e1b2b38fe3aa7864383314416aa68296ac797735c8b398217",
+      "signtool_verify_exit": 0,
+      "timestamp_report": "The signature is timestamped: Sun Dec 13 21:46:32 2026"
+    }
+  }
+}

@@ -14,6 +14,7 @@ const MAGIC: &[u8; 9] = b"ARCSAFE\x01\n";
 const SELECTIVE_MAGIC: &[u8; 9] = b"ARCSAFE\x02\n";
 const VOLUMES_MAGIC: &[u8; 9] = b"ARCSAFE\x03\n";
 const SPLIT_CUT_MAGIC: &[u8; 9] = b"ARCSAFE\x04\n";
+const OPTIONS_MAGIC: &[u8; 9] = b"ARCSAFE\x05\n";
 const MAX_FRAME: usize = 192 * 1024 * 1024;
 const FRAME_DIGEST: usize = 32;
 
@@ -215,7 +216,8 @@ impl Journal {
             &magic == MAGIC
                 || &magic == SELECTIVE_MAGIC
                 || &magic == VOLUMES_MAGIC
-                || &magic == SPLIT_CUT_MAGIC,
+                || &magic == SPLIT_CUT_MAGIC
+                || &magic == OPTIONS_MAGIC,
             "Unknown journal format"
         );
         let file_len = file.metadata()?.len();
@@ -230,16 +232,6 @@ impl Journal {
         ensure!(
             path == plan.journal,
             "Journal is at a different path than recorded"
-        );
-        ensure!(
-            plan.archive.is_absolute()
-                && plan.output.is_absolute()
-                && plan.archive != plan.output
-                && path != plan.archive
-                && path != plan.output
-                && !path.starts_with(&plan.output)
-                && !plan.archive.starts_with(&plan.output),
-            "Invalid journal paths"
         );
         plan.validate()?;
         let mut state = State::new(&plan);
@@ -283,7 +275,9 @@ impl Journal {
 }
 
 fn journal_magic(plan: &Plan) -> &'static [u8; 9] {
-    if plan.split_cut_ids.is_some() {
+    if !plan.options.is_default() {
+        OPTIONS_MAGIC
+    } else if plan.split_cut_ids.is_some() {
         SPLIT_CUT_MAGIC
     } else if plan.volumes.is_some() {
         VOLUMES_MAGIC

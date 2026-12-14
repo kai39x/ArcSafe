@@ -58,12 +58,23 @@ pub fn stream(
     selected: Option<&std::collections::BTreeSet<usize>>,
     visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
 ) -> Result<()> {
+    stream_with_threads(kind, files, password, selected, 1, visit)
+}
+
+pub fn stream_with_threads(
+    kind: VolumeKind,
+    files: &mut [File],
+    password: Option<&[u8]>,
+    selected: Option<&std::collections::BTreeSet<usize>>,
+    threads: u32,
+    visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
+) -> Result<()> {
     match kind {
         VolumeKind::ZipChunks => zip_format::stream(Joined::new(files)?, password, selected, visit),
         VolumeKind::ZipDisks => {
             zip_format::stream(DiskZip::new(files, false)?, password, selected, visit)
         }
-        VolumeKind::SevenChunks => seven::stream(&mut Joined::new(files)?, visit),
+        VolumeKind::SevenChunks => seven::stream(&mut Joined::new(files)?, threads, visit),
         VolumeKind::Rar => rar::stream_volumes(files, visit),
     }
 }

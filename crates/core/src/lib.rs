@@ -15,7 +15,10 @@ pub use engine::{
 };
 pub use fsops::doctor;
 pub use integrity::{IntegrityReport, check_integrity};
-pub use plan::{ArchivePreview, Mode, Preflight, Request, inspect, plan, plan_selected, preview};
+pub use plan::{
+    ArchivePreview, ExtractionOptions, Mode, Preflight, Request, inspect, plan, plan_selected,
+    plan_selected_with_options, plan_with_options, preview,
+};
 pub use report::{MaxSpaceReport, Refusal, RefusalKind, SpaceEstimate};
 
 pub const SOLE_COPY_WARNING: &str = "Max-Space permanently truncates the original archive. If this is your only copy, the original archive cannot be recovered.";

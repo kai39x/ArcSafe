@@ -72,6 +72,7 @@ impl Manifest {
         journal: &Path,
         original: u64,
         format: arcsafe_formats::Format,
+        archive_parent: bool,
     ) -> Result<()> {
         ensure!(
             self.kind.format() == format
@@ -88,7 +89,7 @@ impl Manifest {
                 part.path.parent() == first.parent()
                     && part.path.is_absolute()
                     && unique.insert(&part.path)
-                    && !part.path.starts_with(output)
+                    && (archive_parent || !part.path.starts_with(output))
                     && part.path != journal
                     && part.length > 0
                     && blake3::Hash::from_hex(digest).is_ok(),
@@ -279,12 +280,18 @@ impl Volumes {
         &self.parts
     }
 
-    pub fn validate_paths(&self, output: &Path, journal: &Path) -> Result<()> {
+    pub fn validate_paths(
+        &self,
+        output: &Path,
+        journal: &Path,
+        archive_parent: bool,
+    ) -> Result<()> {
         ensure!(
             !self
                 .parts
                 .iter()
-                .any(|part| part.path.starts_with(output) || part.path == journal),
+                .any(|part| (!archive_parent && part.path.starts_with(output))
+                    || part.path == journal),
             "An archive part overlaps the output or journal path"
         );
         Ok(())
@@ -349,9 +356,17 @@ impl Volumes {
         &mut self,
         password: Option<&[u8]>,
         selected: Option<&BTreeSet<usize>>,
+        threads: u32,
         visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
     ) -> Result<()> {
-        arcsafe_formats::stream_volumes(self.kind, &mut self.files, password, selected, visit)
+        arcsafe_formats::stream_volumes_with_threads(
+            self.kind,
+            &mut self.files,
+            password,
+            selected,
+            threads,
+            visit,
+        )
     }
 
     pub fn integrity(

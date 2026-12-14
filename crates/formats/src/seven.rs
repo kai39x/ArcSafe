@@ -231,11 +231,12 @@ fn prove_cut(
 
 pub fn stream(
     file: &mut (impl Read + Seek),
+    threads: u32,
     mut visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
 ) -> Result<()> {
     file.rewind()?;
     let mut reader = ArchiveReader::new(file, Password::empty())?;
-    reader.set_thread_count(1);
+    reader.set_thread_count(threads);
     let mut names = HashMap::new();
     for (index, file) in reader.archive().files.iter().enumerate() {
         ensure!(

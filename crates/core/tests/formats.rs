@@ -1,10 +1,133 @@
 use anyhow::Result;
-use arcsafe_core::{Format, Mode, Request, extract, inspect, plan, plan_selected, preview};
+use arcsafe_core::{
+    ExtractionOptions, Format, Mode, RefusalKind, Request, extract, extract_checked, inspect,
+    journal_status, plan, plan_selected, plan_with_options, preview, resume,
+};
 use arcsafe_core::{IntegrityReport, check_integrity};
 use arcsafe_testsupport as fixture;
 use std::{fs, path::Path, sync::Arc};
 
 const ITEMS: &[(&str, &[u8])] = &[("hello.txt", b"hello"), ("nested/world.txt", b"world")];
+
+#[test]
+fn extract_here_reuses_directories_preserves_source_and_resumes() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path().join("مجلد اختبار");
+    fs::create_dir_all(root.join("مجلد موجود"))?;
+    fs::write(root.join("مجلد موجود/ملف قديم.txt"), b"keep")?;
+    let req = request(&root, "أرشيف اختبار.zip", Mode::Safe);
+    let entries: &[(&str, &[u8])] = &[
+        ("ملف أول.txt", b"first"),
+        ("مجلد موجود/ملف ثان.txt", b"second"),
+    ];
+    fixture::zip(&req.archive, entries, true, false, None)?;
+    let archive = fs::read(&req.archive)?;
+    let options = ExtractionOptions {
+        archive_parent: true,
+        extra_reserve_bytes: 16 * 1024 * 1024,
+        ..Default::default()
+    };
+    let report = plan_with_options(&req, options)?;
+    assert_eq!(report.output, root.canonicalize()?);
+    assert!(report.refusal.is_none(), "{:?}", report.refusal);
+    assert!(
+        extract_checked(&req, &report, false, None, |event| {
+            if matches!(event, arcsafe_core::Event::Published(_)) {
+                anyhow::bail!("simulated stop after publication");
+            }
+            Ok(())
+        })
+        .is_err()
+    );
+    assert_eq!(journal_status(&report.journal)?.completed, 1);
+    resume(&report.journal, false, None, |_| Ok(()))?;
+    assert!(journal_status(&report.journal)?.done);
+    for (member, content) in entries {
+        assert_eq!(fs::read(root.join(member))?, *content);
+    }
+    assert_eq!(fs::read(&req.archive)?, archive);
+    assert_eq!(fs::read(root.join("مجلد موجود/ملف قديم.txt"))?, b"keep");
+    assert!(!req.output.exists());
+    assert!(
+        plan_with_options(
+            &Request {
+                mode: Mode::MaxSpace,
+                ..req
+            },
+            options
+        )
+        .is_err()
+    );
+    Ok(())
+}
+
+#[test]
+fn extract_here_refuses_a_member_named_like_the_source_or_an_existing_file() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let req = request(root.path(), "source.zip", Mode::Safe);
+    let options = ExtractionOptions {
+        archive_parent: true,
+        ..Default::default()
+    };
+    for conflict in ["source.zip", "keep.txt"] {
+        let occupied = root.path().join("keep.txt");
+        fs::write(&occupied, b"keep")?;
+        fixture::zip(
+            &req.archive,
+            &[("fresh.txt", b"fresh"), (conflict, b"replace")],
+            false,
+            false,
+            None,
+        )?;
+        let original = fs::read(&req.archive)?;
+        let report = plan_with_options(&req, options)?;
+        assert_eq!(report.refusal_kind, Some(RefusalKind::OutputExists));
+        assert!(extract_checked(&req, &report, false, None, |_| Ok(())).is_err());
+        assert!(!root.path().join("fresh.txt").exists());
+        assert!(!report.journal.exists());
+        assert_eq!(fs::read(&occupied)?, b"keep");
+        assert_eq!(fs::read(&req.archive)?, original);
+    }
+    Ok(())
+}
+
+#[test]
+fn reserve_changes_preflight_budget_and_7z_stream_accepts_configured_threads() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let req = request(root.path(), "threads.7z", Mode::Safe);
+    fixture::seven_zip(&req.archive, ITEMS, true)?;
+    let original = fs::read(&req.archive)?;
+    let base = plan(&req)?.peak_extra_bytes.unwrap();
+    let options = ExtractionOptions {
+        extra_reserve_bytes: 33 * 1024 * 1024,
+        decoder_threads: 3,
+        ..Default::default()
+    };
+    let report = plan_with_options(&req, options)?;
+    assert_eq!(
+        report.peak_extra_bytes,
+        Some(base + options.extra_reserve_bytes)
+    );
+    let available = report.free_bytes;
+    if available < ExtractionOptions::MAX_RESERVE_MIB * 1024 * 1024 {
+        let blocked = plan_with_options(
+            &req,
+            ExtractionOptions {
+                extra_reserve_bytes: ExtractionOptions::MAX_RESERVE_MIB * 1024 * 1024,
+                ..options
+            },
+        )?;
+        assert!(matches!(
+            blocked.refusal_kind,
+            Some(RefusalKind::OutputSpace { .. })
+        ));
+    }
+    extract_checked(&req, &report, false, None, |_| Ok(()))?;
+    assert!(journal_status(&report.journal)?.done);
+    check_output(&req)?;
+    assert_eq!(fs::read(&req.archive)?, original);
+    Ok(())
+}
 
 fn request(base: &Path, name: &str, mode: Mode) -> Request {
     Request {

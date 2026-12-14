@@ -13,7 +13,7 @@ pub use integrity::{DataCheck, is_damage, verify_data, verify_volume_data};
 pub use seven::{SevenCut, SevenTail};
 pub use volumes::{
     Joined, VolumeKind, inspect as inspect_volumes, inspect_zip_volumes_for_cut,
-    stream as stream_volumes,
+    stream as stream_volumes, stream_with_threads as stream_volumes_with_threads,
 };
 pub use zip_format::stream_selected as stream_selected_zip;
 
@@ -275,6 +275,16 @@ pub fn stream(
     file: &mut File,
     format: Format,
     password: Option<&[u8]>,
+    visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
+) -> Result<()> {
+    stream_with_threads(file, format, password, 1, visit)
+}
+
+pub fn stream_with_threads(
+    file: &mut File,
+    format: Format,
+    password: Option<&[u8]>,
+    threads: u32,
     mut visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
 ) -> Result<()> {
     match format {
@@ -282,7 +292,7 @@ pub fn stream(
         Format::Tar | Format::TarGzip | Format::TarXz | Format::TarZstd | Format::TarBzip2 => {
             read_tar(file, format, |ordinal, item| visit(ordinal, item))
         }
-        Format::SevenZip => seven::stream(file, visit),
+        Format::SevenZip => seven::stream(file, threads, visit),
         Format::Rar => rar::stream(file, visit),
     }
 }

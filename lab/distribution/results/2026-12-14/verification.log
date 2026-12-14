@@ -1,0 +1,294 @@
+.+......+.+....................+...+......+.......+..+++++++++++++++++++++++++++++++++++++++*....+......+...+......................+...+.....+++++++++++++++++++++++++++++++++++++++*....+...+..+....+...+.....+......+....+...........+.........+.......+...+......+..+...+.........+.+..+.......+..+..........+.....+.+.....+...+....+...........+.+.........+........................+...........+....+.....+...+...+......+.+...+......+......+..+......+....+...+........+.+.....+.+.....+...+.......+.....+............+...+...+...................+..+.+.........+......+...+......+...+........+.......+..+....+..+.......+.....++++++
+.+...+...+++++++++++++++++++++++++++++++++++++++*............+....+...+...+.........+..+...+...............+...+....+...+++++++++++++++++++++++++++++++++++++++*..+...+.........+..................+.......+...+......++++++
+-----
+...+.....+...+....+.....+................+..+.+..+.......+..+...+.......+++++++++++++++++++++++++++++++++++++++*.+......+.....+......+...+.+.....+.+...+..+...+......+....+......+..+++++++++++++++++++++++++++++++++++++++*....+.+...+......+.....+....+.....+...+.............+.....+.+...+.....+...+.........+.+...+............+..+...+.........+..........+.....+...............+...+.+......+...+..+....+..............+.+.....+.........+.......+.....+...+......+....+...+..+......+.+...+......+............+...+......+...+..+....+....................+.+........+.+.................+.......+..+...+.......+.........+.........+.....+..........+.....+.............+..+......+......+...+......+......+....+......+........+...+.........+................+..+...+....++++++
+......+++++++++++++++++++++++++++++++++++++++*.......+......+..+.+......+......+++++++++++++++++++++++++++++++++++++++*.....+....+.....+.......+............+......+..+.......+.....+......++++++
+-----
+Certificate request self-signature ok
+subject=CN=ArcSafe Lab TSA
+Root "Trusted Root Certification Authorities"
+Signature matches Public Key
+Certificate "ArcSafe Offline Test Root" added to store.
+CertUtil: -addstore command completed successfully.
+9926FED5FC90B499803228FB2FF6BA1E634E68D8
+Root "Trusted Root Certification Authorities"
+Signature matches Public Key
+Certificate "ArcSafe Lab Signer" added to store.
+CertUtil: -addstore command completed successfully.
+
+The following certificates were considered:
+    Issued to: ArcSafe Lab Signer
+
+    Issued by: ArcSafe Lab Signer
+
+    Expires:   Wed Dec 16 21:46:23 2026
+
+    SHA1 hash: 9926FED5FC90B499803228FB2FF6BA1E634E68D8
+
+
+After EKU filter, 1 certs were left.
+After expiry filter, 1 certs were left.
+After Hash filter, 1 certs were left.
+After Private Key filter, 1 certs were left.
+The following certificate was selected:
+    Issued to: ArcSafe Lab Signer
+
+    Issued by: ArcSafe Lab Signer
+
+    Expires:   Wed Dec 16 21:46:23 2026
+
+    SHA1 hash: 9926FED5FC90B499803228FB2FF6BA1E634E68D8
+
+
+Done Adding Additional Store
+Successfully signed: C:\ArcSafeSigning\signature-probe.exe
+
+
+Number of files successfully Signed: 1
+
+Number of warnings: 0
+
+Number of errors: 0
+File: C:\ArcSafeSigning\signature-probe.exe
+Index  Algorithm  Timestamp    
+========================================
+0      sha256     None         
+
+Successfully verified: C:\ArcSafeSigning\signature-probe.exe
+WinHTTP reached the private timestamp listener.
+Version: 1
+Hash Algorithm: sha256
+Message data:
+    0000 - 6d 43 5b f7 b7 70 20 bf-6f 80 26 3b 29 19 a9 a4   mC[..p .o.&;)...
+    0010 - 8c 93 ce cd ea 0c 50 39-ac db 69 8e 41 4b 73 c3   ......P9..i.AKs.
+Policy OID: unspecified
+Nonce: unspecified
+Certificate required: yes
+Extensions:
+Using configuration from C:\ArcSafeSigning\pki.conf
+Using configuration from tsa.conf
+Response has been generated.
+240D0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=crypto_device
+240D0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=other_policies
+240D0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=ess_cert_id_chain
+Verification: OK
+Using configuration from C:\ArcSafeSigning\pki.conf
+Warning: certificate from 'TSA.pem' with subject '/CN=ArcSafe Lab TSA' is not a CA cert
+Version: 1
+Hash Algorithm: sha256
+Message data:
+    0000 - 36 2a 19 a9 ab e2 25 cf-fe 4d 13 04 ad 2b db f8   6*....%..M...+..
+    0010 - e5 db db f1 50 b1 cf f4-44 de 58 ce 54 35 e2 19   ....P...D.X.T5..
+Policy OID: unspecified
+Nonce: unspecified
+Certificate required: yes
+Extensions:
+Using configuration from C:\ArcSafeSigning\pki.conf
+Using configuration from tsa.conf
+Response has been generated.
+5C0C0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=crypto_device
+5C0C0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=other_policies
+5C0C0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=ess_cert_id_chain
+Verification: OK
+Using configuration from C:\ArcSafeSigning\pki.conf
+Warning: certificate from 'TSA.pem' with subject '/CN=ArcSafe Lab TSA' is not a CA cert
+Version: 1
+Hash Algorithm: sha256
+Message data:
+    0000 - 96 47 01 e3 63 0e ff ad-56 47 60 e4 d4 a3 64 e6   .G..c...VG`...d.
+    0010 - 60 b9 9f 0f 6f 85 04 c9-c8 97 37 a8 9f 39 70 82   `...o.....7..9p.
+Policy OID: unspecified
+Nonce: unspecified
+Certificate required: yes
+Extensions:
+Using configuration from C:\ArcSafeSigning\pki.conf
+Using configuration from tsa.conf
+Response has been generated.
+A80C0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=crypto_device
+A80C0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=other_policies
+A80C0000:error:0700006C:configuration file routines:NCONF_get_string:no value:../openssl-3.5.9/crypto/conf/conf_lib.c:316:group=service name=ess_cert_id_chain
+Verification: OK
+Using configuration from C:\ArcSafeSigning\pki.conf
+Warning: certificate from 'TSA.pem' with subject '/CN=ArcSafe Lab TSA' is not a CA cert
+Done Adding Additional Store
+Successfully signed: C:\ArcSafeSigning\arcsafe-release-ldmofpo8\binaries\arcsafe.exe
+
+File: C:\ArcSafeSigning\arcsafe-release-ldmofpo8\binaries\arcsafe.exe
+Index  Algorithm  Timestamp    
+========================================
+0      sha256     RFC3161      
+
+Successfully verified: C:\ArcSafeSigning\arcsafe-release-ldmofpo8\binaries\arcsafe.exe
+
+Done Adding Additional Store
+Successfully signed: C:\ArcSafeSigning\arcsafe-release-ldmofpo8\binaries\arcsafe-gui.exe
+
+File: C:\ArcSafeSigning\arcsafe-release-ldmofpo8\binaries\arcsafe-gui.exe
+Index  Algorithm  Timestamp    
+========================================
+0      sha256     RFC3161      
+
+Successfully verified: C:\ArcSafeSigning\arcsafe-release-ldmofpo8\binaries\arcsafe-gui.exe
+
+Done Adding Additional Store
+Successfully signed: C:\ArcSafeSigning\arcsafe-release-ldmofpo8\release\ArcSafe-Windows-x64.msi
+
+File: C:\ArcSafeSigning\arcsafe-release-ldmofpo8\release\ArcSafe-Windows-x64.msi
+Index  Algorithm  Timestamp    
+========================================
+0      sha256     RFC3161      
+
+Successfully verified: C:\ArcSafeSigning\arcsafe-release-ldmofpo8\release\ArcSafe-Windows-x64.msi
+
+C:\ArcSafeSigning\test-package
+
+
+Verifying: C:\ArcSafeSigning\test-package\ArcSafe-Windows-x64\arcsafe.exe
+
+
+Signature Index: 0 (Primary Signature)
+Hash of file (sha256): 733B5DD813482365B305EAA6B5FEB8CF917CA43A5F59B10D6F945D7749BCC55E
+
+Signing Certificate Chain:
+    Issued to: ArcSafe Lab Signer
+
+    Issued by: ArcSafe Lab Signer
+
+    Expires:   Wed Dec 16 21:46:23 2026
+
+    SHA1 hash: 9926FED5FC90B499803228FB2FF6BA1E634E68D8
+
+
+The signature is timestamped: Sun Dec 13 21:46:26 2026
+
+Timestamp Verified by:
+    Issued to: ArcSafe Offline Test Root
+
+    Issued by: ArcSafe Offline Test Root
+
+    Expires:   Wed Dec 16 21:46:20 2026
+
+    SHA1 hash: 3424494084610CA5918BB40E349EBFE1D5404D99
+
+
+        Issued to: ArcSafe Lab TSA
+
+        Issued by: ArcSafe Offline Test Root
+
+        Expires:   Wed Dec 16 21:46:20 2026
+
+        SHA1 hash: 13F178EC1C0A2954A134B075AEA24459EDAF4AE0
+
+
+
+Successfully verified: C:\ArcSafeSigning\test-package\ArcSafe-Windows-x64\arcsafe.exe
+
+
+Number of files successfully Verified: 1
+
+Number of warnings: 0
+
+Number of errors: 0
+
+
+Verifying: C:\ArcSafeSigning\test-package\ArcSafe-Windows-x64\arcsafe-gui.exe
+
+
+Signature Index: 0 (Primary Signature)
+Hash of file (sha256): FA4E9C46526E31CF01F14596B8111F16D2B0597A2C4FEF0B7BADA9E654B865D3
+
+Signing Certificate Chain:
+    Issued to: ArcSafe Lab Signer
+
+    Issued by: ArcSafe Lab Signer
+
+    Expires:   Wed Dec 16 21:46:23 2026
+
+    SHA1 hash: 9926FED5FC90B499803228FB2FF6BA1E634E68D8
+
+
+The signature is timestamped: Sun Dec 13 21:46:27 2026
+
+Timestamp Verified by:
+    Issued to: ArcSafe Offline Test Root
+
+    Issued by: ArcSafe Offline Test Root
+
+    Expires:   Wed Dec 16 21:46:20 2026
+
+    SHA1 hash: 3424494084610CA5918BB40E349EBFE1D5404D99
+
+
+        Issued to: ArcSafe Lab TSA
+
+        Issued by: ArcSafe Offline Test Root
+
+        Expires:   Wed Dec 16 21:46:20 2026
+
+        SHA1 hash: 13F178EC1C0A2954A134B075AEA24459EDAF4AE0
+
+
+
+Successfully verified: C:\ArcSafeSigning\test-package\ArcSafe-Windows-x64\arcsafe-gui.exe
+
+
+Number of files successfully Verified: 1
+
+Number of warnings: 0
+
+Number of errors: 0
+
+
+Verifying: C:\ArcSafeSigning\test-package\ArcSafe-Windows-x64.msi
+
+
+Signature Index: 0 (Primary Signature)
+Hash of file (sha256): 062AD0A0731B4620DBF858BBA96DC65B7CF0D433353EEA0FD49D563981EBA0D3
+
+Signing Certificate Chain:
+    Issued to: ArcSafe Lab Signer
+
+    Issued by: ArcSafe Lab Signer
+
+    Expires:   Wed Dec 16 21:46:23 2026
+
+    SHA1 hash: 9926FED5FC90B499803228FB2FF6BA1E634E68D8
+
+
+The signature is timestamped: Sun Dec 13 21:46:32 2026
+
+Timestamp Verified by:
+    Issued to: ArcSafe Offline Test Root
+
+    Issued by: ArcSafe Offline Test Root
+
+    Expires:   Wed Dec 16 21:46:20 2026
+
+    SHA1 hash: 3424494084610CA5918BB40E349EBFE1D5404D99
+
+
+        Issued to: ArcSafe Lab TSA
+
+        Issued by: ArcSafe Offline Test Root
+
+        Expires:   Wed Dec 16 21:46:20 2026
+
+        SHA1 hash: 13F178EC1C0A2954A134B075AEA24459EDAF4AE0
+
+
+
+Successfully verified: C:\ArcSafeSigning\test-package\ArcSafe-Windows-x64.msi
+
+
+Number of files successfully Verified: 1
+
+Number of warnings: 0
+
+Number of errors: 0
+SHA-256, portable Safe extraction, MSI installation and removal passed.
+Journal: \\?\C:\Users\Administrator\AppData\Local\Temp\arcsafe-distribution-z_jjd00a\portable sample\unpacked.arcsafe-journal
+[1/1] "nested/hello.txt" (31 bytes)
+Extraction completed.
+Journal: \\?\C:\Users\Administrator\AppData\Local\Temp\arcsafe-distribution-z_jjd00a\installed sample\unpacked.arcsafe-journal
+[1/1] "nested/hello.txt" (31 bytes)
+Extraction completed.

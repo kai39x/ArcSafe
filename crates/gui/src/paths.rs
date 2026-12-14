@@ -102,6 +102,13 @@ fn pick(
 
 pub fn open_output(path: &Path) -> anyhow::Result<()> {
     anyhow::ensure!(path.is_dir(), "{}", path.display());
-    open::that_detached(path)?;
+    open::that_detached(display_path(path))?;
     Ok(())
+}
+
+pub fn display_path(path: &Path) -> &Path {
+    #[cfg(windows)]
+    return dunce::simplified(path);
+    #[cfg(not(windows))]
+    path
 }

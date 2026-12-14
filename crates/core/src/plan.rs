@@ -43,6 +43,50 @@ pub struct Request {
     pub mode: Mode,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ExtractionOptions {
+    pub extra_reserve_bytes: u64,
+    pub decoder_threads: u32,
+    pub archive_parent: bool,
+}
+
+impl Default for ExtractionOptions {
+    fn default() -> Self {
+        Self {
+            extra_reserve_bytes: 0,
+            decoder_threads: 1,
+            archive_parent: false,
+        }
+    }
+}
+
+impl ExtractionOptions {
+    pub const MAX_RESERVE_MIB: u64 = 1024 * 1024;
+    pub const MAX_DECODER_THREADS: u32 = 16;
+
+    pub(crate) fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+
+    fn validate(self, mode: Mode) -> Result<()> {
+        ensure!(
+            self.extra_reserve_bytes <= Self::MAX_RESERVE_MIB * 1024 * 1024
+                && (1..=Self::MAX_DECODER_THREADS).contains(&self.decoder_threads),
+            "Invalid extraction preferences"
+        );
+        ensure!(
+            !self.archive_parent || mode == Mode::Safe,
+            "Extract here requires Safe mode"
+        );
+        Ok(())
+    }
+
+    pub(crate) fn reserve(self) -> u64 {
+        MARGIN + self.extra_reserve_bytes
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Preflight {
     pub inspection: Inspection,
@@ -62,6 +106,7 @@ pub struct Preflight {
     pub(crate) mtime: SystemTime,
     pub(crate) selection: Option<Selection>,
     pub(crate) volume_stamps: Vec<PartStamp>,
+    pub(crate) options: ExtractionOptions,
 }
 
 impl Preflight {
@@ -158,6 +203,8 @@ pub(crate) struct Plan {
     pub output: PathBuf,
     pub journal: PathBuf,
     pub mode: Mode,
+    #[serde(default, skip_serializing_if = "ExtractionOptions::is_default")]
+    pub options: ExtractionOptions,
     pub format: arcsafe_formats::Format,
     pub entries: Vec<Entry>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -190,7 +237,23 @@ pub(crate) fn input_path(path: &Path) -> Result<PathBuf> {
 }
 
 pub(crate) fn paths(req: &Request) -> Result<(PathBuf, PathBuf, PathBuf)> {
+    paths_with_options(req, ExtractionOptions::default())
+}
+
+pub(crate) fn paths_with_options(
+    req: &Request,
+    options: ExtractionOptions,
+) -> Result<(PathBuf, PathBuf, PathBuf)> {
+    options.validate(req.mode)?;
     let archive = input_path(&req.archive)?;
+    if options.archive_parent {
+        let output = archive
+            .parent()
+            .context("Missing archive parent")?
+            .to_owned();
+        let journal = here_journal(&archive, &output);
+        return Ok((archive, output, journal));
+    }
     let output = fsops::target(&req.output)?;
     let journal = if let Some(journal) = &req.journal {
         fsops::target(journal)?
@@ -202,19 +265,49 @@ pub(crate) fn paths(req: &Request) -> Result<(PathBuf, PathBuf, PathBuf)> {
         leaf.push(".arcsafe-journal");
         output.with_file_name(leaf)
     };
+    validate_paths(&archive, &output, &journal, options)?;
+    Ok((archive, output, journal))
+}
+
+fn here_journal(archive: &Path, parent: &Path) -> PathBuf {
+    let name = archive.file_name().expect("archive has a leaf");
+    let hash = blake3::hash(name.as_encoded_bytes());
+    parent.join(format!(".arcsafe-here-{hash}.arcsafe-journal"))
+}
+
+fn validate_paths(
+    archive: &Path,
+    output: &Path,
+    journal: &Path,
+    options: ExtractionOptions,
+) -> Result<()> {
     ensure!(
-        archive != output
+        archive.is_absolute()
+            && output.is_absolute()
+            && journal.is_absolute()
+            && archive != output
             && archive != journal
-            && output != journal
-            && !journal.starts_with(&output)
-            && !archive.starts_with(&output),
-        "Archive, journal and output paths overlap"
+            && output != journal,
+        "Invalid archive, output or journal paths"
     );
+    if options.archive_parent {
+        ensure!(
+            archive.parent() == Some(output)
+                && archive.file_name().is_some()
+                && journal == here_journal(archive, output),
+            "Invalid Extract here paths"
+        );
+    } else {
+        ensure!(
+            !journal.starts_with(output) && !archive.starts_with(output),
+            "Archive, journal and output paths overlap"
+        );
+    }
     ensure!(
-        journal != fsops::archive_lock_path(&archive)?,
+        journal != fsops::archive_lock_path(archive)?,
         "Journal path is reserved for the archive lock"
     );
-    Ok((archive, output, journal))
+    Ok(())
 }
 
 pub fn inspect(path: &Path) -> Result<Inspection> {
@@ -276,13 +369,26 @@ pub(crate) fn inspect_open(path: &Path, file: &mut File) -> Result<Inspection> {
 }
 
 pub fn plan(req: &Request) -> Result<Preflight> {
-    plan_with_selection(req, None)
+    plan_with_options(req, ExtractionOptions::default())
+}
+
+pub fn plan_with_options(req: &Request, options: ExtractionOptions) -> Result<Preflight> {
+    plan_with_selection(req, None, options)
 }
 
 pub fn plan_selected(
     req: &Request,
     preview: Arc<ArchivePreview>,
     ordinals: BTreeSet<usize>,
+) -> Result<Preflight> {
+    plan_selected_with_options(req, preview, ordinals, ExtractionOptions::default())
+}
+
+pub fn plan_selected_with_options(
+    req: &Request,
+    preview: Arc<ArchivePreview>,
+    ordinals: BTreeSet<usize>,
+    options: ExtractionOptions,
 ) -> Result<Preflight> {
     ensure!(!ordinals.is_empty(), "Select at least one file or folder");
     ensure!(
@@ -291,14 +397,25 @@ pub fn plan_selected(
             .is_some_and(|&index| index < preview.entries().len()),
         "Selection contains an unknown archive entry"
     );
-    plan_with_selection(req, Some(Selection { preview, ordinals }))
+    plan_with_selection(req, Some(Selection { preview, ordinals }), options)
 }
 
-fn plan_with_selection(req: &Request, selection: Option<Selection>) -> Result<Preflight> {
-    let paths = paths(req)?;
+fn plan_with_selection(
+    req: &Request,
+    selection: Option<Selection>,
+    options: ExtractionOptions,
+) -> Result<Preflight> {
+    let paths = paths_with_options(req, options)?;
     let mut volumes = Volumes::open(&paths.0)?;
     let mut source = open_source(&paths.0, false, volumes.as_ref())?;
-    preflight(&mut source, volumes.as_mut(), paths, req.mode, selection)
+    preflight(
+        &mut source,
+        volumes.as_mut(),
+        paths,
+        req.mode,
+        selection,
+        options,
+    )
 }
 
 pub(crate) fn open_source(path: &Path, write: bool, volumes: Option<&Volumes>) -> Result<File> {
@@ -314,19 +431,23 @@ pub(crate) fn preflight(
     paths: (PathBuf, PathBuf, PathBuf),
     mode: Mode,
     selection: Option<Selection>,
+    options: ExtractionOptions,
 ) -> Result<Preflight> {
     ensure!(
         selection.is_none() || mode == Mode::Safe,
         "Selective extraction requires Safe mode"
     );
-    let (mut archive, output, journal) = paths;
+    let (mut archive, output, mut journal) = paths;
     let initial = source.metadata()?;
     let mtime = initial.modified()?;
     let split_candidate =
         mode == Mode::MaxSpace && volumes.as_ref().is_some_and(|v| v.cut_candidate());
     let (mut inspection, original_bytes, volume_stamps) = if let Some(volumes) = volumes.as_mut() {
-        volumes.validate_paths(&output, &journal)?;
         archive = volumes.first().to_owned();
+        if options.archive_parent {
+            journal = here_journal(&archive, &output);
+        }
+        volumes.validate_paths(&output, &journal, options.archive_parent)?;
         (
             if split_candidate {
                 volumes.inspect_cut()?
@@ -344,7 +465,11 @@ pub(crate) fn preflight(
         after.modified()? == mtime && after.len() == initial.len(),
         "Archive changed during preflight"
     );
-    let output_parent = output.parent().context("Missing output parent")?;
+    let output_parent = if options.archive_parent {
+        &output
+    } else {
+        output.parent().context("Missing output parent")?
+    };
     let journal_parent = journal.parent().context("Missing journal parent")?;
     let fs = fs2::statvfs(output_parent)?;
     let free_bytes = fs.available_space();
@@ -422,8 +547,13 @@ pub(crate) fn preflight(
             "The archive changed since preview. Preview its contents again"
         );
     }
+    let included = |entry: &&Entry| {
+        selection
+            .as_ref()
+            .is_none_or(|selection| selection.ordinals.contains(&entry.ordinal))
+    };
     if refusal.is_none() {
-        if fsops::metadata(&output)?.is_some() {
+        if !options.archive_parent && fsops::metadata(&output)?.is_some() {
             refusal = Some(Refusal::new(
                 RefusalKind::OutputExists,
                 "Output directory already exists. Choose a new output or resume its journal",
@@ -433,6 +563,8 @@ pub(crate) fn preflight(
                 RefusalKind::JournalExists,
                 "Journal already exists. Resume it or choose another journal and output",
             ));
+        } else if options.archive_parent {
+            refusal = here_conflict(&output, inspection.entries.iter().filter(included))?;
         }
     }
     let mut warnings = Vec::new();
@@ -442,11 +574,6 @@ pub(crate) fn preflight(
     if inspection.format == arcsafe_formats::Format::Tar {
         warnings.push("TAR contains no payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight cannot be detected.".into());
     }
-    let included = |entry: &&Entry| {
-        selection
-            .as_ref()
-            .is_none_or(|selection| selection.ordinals.contains(&entry.ordinal))
-    };
     let output_bytes = inspection
         .entries
         .iter()
@@ -508,7 +635,9 @@ pub(crate) fn preflight(
             mode,
             original_bytes,
             unit,
-            journal_bytes,
+            journal_bytes
+                .checked_add(options.reserve())
+                .context("Space estimate overflow")?,
             credit,
         )?;
         peak_extra_bytes = Some(measurement.0);
@@ -567,7 +696,36 @@ pub(crate) fn preflight(
         mtime,
         selection,
         volume_stamps,
+        options,
     })
+}
+
+fn here_conflict<'a>(
+    output: &Path,
+    entries: impl Iterator<Item = &'a Entry>,
+) -> Result<Option<Refusal>> {
+    let mut dirs = BTreeSet::new();
+    for entry in entries.filter(|entry| !entry.path.is_empty()) {
+        let mut path = output.to_owned();
+        let mut components = entry.path.split('/').peekable();
+        while let Some(component) = components.next() {
+            path.push(component);
+            let directory = components.peek().is_some() || entry.directory;
+            if directory && !dirs.insert(path.clone()) {
+                continue;
+            }
+            if fsops::metadata(&path)?.is_some_and(|meta| !directory || !meta.is_dir()) {
+                return Ok(Some(Refusal::new(
+                    RefusalKind::OutputExists,
+                    format!(
+                        "An archive member conflicts with an existing path: {}",
+                        path.display()
+                    ),
+                )));
+            }
+        }
+    }
+    Ok(None)
 }
 
 pub(crate) fn order(entries: &mut [Entry], mode: Mode) -> Result<()> {
@@ -603,12 +761,9 @@ fn estimate<'a>(
     mode: Mode,
     original: u64,
     unit: u64,
-    budget: u64,
+    baseline: u64,
     credit: bool,
 ) -> Result<(u64, u64)> {
-    let baseline = MARGIN
-        .checked_add(budget)
-        .context("Space estimate overflow")?;
     let mut allocated = baseline;
     let mut peak = baseline;
     let mut remaining = original;
@@ -800,6 +955,7 @@ pub(crate) fn prepare(
         output: report.output,
         journal: report.journal,
         mode: report.mode,
+        options: report.options,
         format: report.inspection.format,
         entries: report.inspection.entries,
         selection: selection.map(|selection| selection.ordinals),
@@ -891,6 +1047,8 @@ impl Plan {
     }
 
     pub fn validate(&self) -> Result<()> {
+        self.options.validate(self.mode)?;
+        validate_paths(&self.archive, &self.output, &self.journal, self.options)?;
         let mut entries = self.entries.clone();
         for entry in &mut entries {
             if entry.path.is_empty() && entry.directory {
@@ -926,6 +1084,7 @@ impl Plan {
                 &self.journal,
                 self.original,
                 self.format,
+                self.options.archive_parent,
             )?;
             if let Some(ids) = &self.split_cut_ids {
                 ensure!(
@@ -1100,7 +1259,7 @@ mod tests {
             let original = offset + 128;
             order(&mut entries, Mode::MaxSpace).unwrap();
             let budget = journal_budget(&entries, unit).unwrap();
-            let (peak, released) = estimate(&entries, Mode::MaxSpace, original, unit, budget, true).unwrap();
+            let (peak, released) = estimate(&entries, Mode::MaxSpace, original, unit, MARGIN + budget, true).unwrap();
             let mut balance = i128::from(MARGIN + budget);
             let mut model_peak = balance;
             let mut previous = original.div_ceil(unit);
@@ -1114,7 +1273,7 @@ mod tests {
             }
             prop_assert_eq!(peak, model_peak as u64);
             prop_assert_eq!(released, original);
-            let (without_credit, _) = estimate(&entries, Mode::MaxSpace, original, unit, budget, false).unwrap();
+            let (without_credit, _) = estimate(&entries, Mode::MaxSpace, original, unit, MARGIN + budget, false).unwrap();
             prop_assert!(without_credit >= peak);
         }
     }

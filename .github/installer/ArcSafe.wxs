@@ -1,0 +1,57 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="ArcSafe" Manufacturer="ArcSafe" Version="$(var.Version)"
+           UpgradeCode="B8D9F7A0-65BA-4CF0-9157-31C4ED3F29AB"
+           Scope="perUser" InstallerVersion="500">
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of ArcSafe is already installed." />
+    <Launch Condition="NOT ALLUSERS" Message="Install ArcSafe for the current user." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="ArcSafeIcon" SourceFile="$(var.Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="ArcSafeIcon" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="PREVIOUSINSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="FindInstalledDirectory" Root="HKCU" Key="Software\ArcSafe\Installer"
+                      Name="InstallDir" Type="raw" Bitness="always64" />
+    </Property>
+    <SetDirectory Id="INSTALLFOLDER" Value="[PREVIOUSINSTALLFOLDER]"
+                  Condition="PREVIOUSINSTALLFOLDER" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="ArcSafe">
+          <Component Id="Application" Guid="992186B9-FC02-4F53-AB64-00C5E524D9CE">
+            <File Id="ArcSafeCli" Source="$(var.Payload)\arcsafe.exe" />
+            <File Id="ArcSafeGui" Source="$(var.Payload)\arcsafe-gui.exe" />
+            <File Source="$(var.Payload)\LICENSE-APACHE" />
+            <File Source="$(var.Payload)\LICENSE-MIT" />
+            <File Source="$(var.Payload)\WINDOWS-ar.md" />
+            <RegistryValue Root="HKCU" Key="Software\ArcSafe\Installer"
+                           Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" KeyPath="yes" />
+            <RemoveFolder Id="RemoveArcSafeDirectory" On="uninstall" />
+            <RemoveFolder Id="RemoveEmptyProgramsDirectory" Directory="UserPrograms" On="uninstall" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="90572588-5896-4DDF-BD41-2DDF02B92476">
+        <Shortcut Id="ArcSafeShortcut" Name="ArcSafe" Target="[#ArcSafeGui]"
+                  WorkingDirectory="INSTALLFOLDER" Icon="ArcSafeIcon" IconIndex="0" />
+        <RegistryValue Root="HKCU" Key="Software\ArcSafe\Installer"
+                       Name="StartMenuShortcut" Value="1" Type="integer" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <CustomAction Id="RemoveInstalledExplorerMenu" FileRef="ArcSafeGui"
+                  ExeCommand="--unregister-installed-explorer" Execute="deferred"
+                  Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="RemoveInstalledExplorerMenu" Before="RemoveFiles"
+              Condition='Installed AND REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE' />
+    </InstallExecuteSequence>
+    <Feature Id="Complete" Title="ArcSafe">
+      <ComponentRef Id="Application" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Package>
+</Wix>

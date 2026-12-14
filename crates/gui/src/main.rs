@@ -9,16 +9,18 @@ mod explorer;
 mod locale;
 mod paths;
 mod recent;
+mod settings;
 mod space;
 mod text_input;
 
 use arcsafe_core::{
-    Event, IntegrityReport, JournalStatus, MaxSpaceReport, Mode, Preflight, Refusal, RefusalKind,
-    Request, SOLE_COPY_WARNING,
+    Event, ExtractionOptions, IntegrityReport, JournalStatus, MaxSpaceReport, Mode, Preflight,
+    Refusal, RefusalKind, Request, SOLE_COPY_WARNING,
 };
 use eframe::egui;
 use locale::Language;
 use paths::Picker;
+use settings::{Collision, Settings, Theme};
 use std::{
     collections::VecDeque,
     path::{Path, PathBuf},
@@ -34,6 +36,19 @@ use std::{
 const STOPPED_MESSAGE: &str = "Stopped safely. Use Resume to continue.";
 
 fn main() -> eframe::Result {
+    #[cfg(windows)]
+    if std::env::args_os()
+        .skip(1)
+        .eq([std::ffi::OsString::from("--unregister-installed-explorer")])
+    {
+        if let Some(dir) = recent::state_dir()
+            && let Err(error) = explorer::unregister_installed(&dir)
+        {
+            eprintln!("Could not unregister the installed Explorer menu: {error:#}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([970.0, 660.0])
@@ -45,9 +60,19 @@ fn main() -> eframe::Result {
         "ArcSafe",
         options,
         Box::new(|cc| {
+            let recent_dir = recent::state_dir();
+            let (settings, settings_error) = match recent_dir.as_deref().map(Settings::load) {
+                Some(Ok(settings)) => (settings, None),
+                Some(Err(error)) => (Settings::default(), Some(format!("{error:#}"))),
+                None => (Settings::default(), None),
+            };
             let mut app = App {
-                logo: Some(appearance::setup(&cc.egui_ctx)),
-                recent_dir: recent::state_dir(),
+                logo: Some(appearance::setup(&cc.egui_ctx, settings.theme)),
+                recent_dir,
+                language: settings.language,
+                settings,
+                draft_settings: settings,
+                settings_error,
                 ..App::default()
             };
             match explorer::parse(std::env::args_os().skip(1)) {
@@ -84,13 +109,15 @@ enum View {
     Extract,
     Resume,
     Integrity,
-    #[cfg(windows)]
     Settings,
 }
 
 #[derive(Default)]
 struct App {
     language: Language,
+    settings: Settings,
+    draft_settings: Settings,
+    settings_error: Option<String>,
     view: View,
     logo: Option<egui::TextureHandle>,
     archive: String,
@@ -124,7 +151,7 @@ struct App {
     speed: f64,
     last_progress: Option<Instant>,
     explorer_launch: Option<explorer::Launch>,
-    explorer_safe_extract: bool,
+    auto_extract: bool,
     #[cfg(windows)]
     explorer_status: Option<explorer::Status>,
     #[cfg(windows)]
@@ -140,8 +167,9 @@ impl eframe::App for App {
             self.archive = launch.archive.display().to_string();
             self.output = default_output(&launch.archive);
             self.mode = launch.action.mode();
-            self.explorer_safe_extract = launch.action == explorer::Action::Safe;
-            self.preflight(ctx);
+            let here = launch.action == explorer::Action::Here;
+            self.auto_extract = here || launch.action == explorer::Action::Safe;
+            self.preflight(ctx, here);
         }
         let busy = self.messages.is_some();
         if !busy {
@@ -184,14 +212,15 @@ impl eframe::App for App {
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
-                    .fill(egui::Color32::BLACK)
+                    .fill(ctx.style().visuals.panel_fill)
                     .inner_margin(18),
             )
             .show(ctx, |ui| {
                 self.header(ui, busy);
                 egui::ScrollArea::vertical().show(ui, |ui| {
-                    #[cfg(windows)]
                     if self.view == View::Settings {
+                        self.preferences(ui);
+                        #[cfg(windows)]
                         self.explorer_settings(ui);
                         return;
                     }
@@ -231,11 +260,21 @@ impl App {
                     })
                     .clicked()
                 {
-                    self.language = if lang.arabic() {
+                    let language = if lang.arabic() {
                         Language::English
                     } else {
                         Language::Arabic
                     };
+                    if !self.save_settings(
+                        ui.ctx(),
+                        Settings {
+                            language,
+                            ..self.settings
+                        },
+                    ) {
+                        self.language = language;
+                    }
+                    self.draft_settings.language = language;
                 }
             });
         });
@@ -246,7 +285,6 @@ impl App {
                     (View::Extract, lang.text("Extract", "الاستخراج")),
                     (View::Resume, lang.text("Resume", "الاستئناف")),
                     (View::Integrity, lang.text("Integrity", "سلامة الأرشيف")),
-                    #[cfg(windows)]
                     (View::Settings, lang.text("Settings", "الإعدادات")),
                 ] {
                     if ui.selectable_label(self.view == view, label).clicked() && self.view != view
@@ -269,9 +307,135 @@ impl App {
         });
     }
 
+    fn save_settings(&mut self, ctx: &egui::Context, settings: Settings) -> bool {
+        let result = self
+            .recent_dir
+            .as_deref()
+            .ok_or_else(|| anyhow::anyhow!("Local application settings directory is unavailable"))
+            .and_then(|dir| settings.save(dir));
+        self.settings_error = result.err().map(|error| format!("{error:#}"));
+        if self.settings_error.is_some() {
+            return false;
+        }
+        self.settings = settings;
+        self.language = settings.language;
+        appearance::apply_theme(ctx, settings.theme);
+        true
+    }
+
+    fn preferences(&mut self, ui: &mut egui::Ui) {
+        let lang = self.language;
+        appearance::panel(ui).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            heading(ui, lang, "Preferences", "التفضيلات");
+            let draft = &mut self.draft_settings;
+            ui.horizontal(|ui| {
+                ui.label(lang.text("Language", "اللغة"));
+                ui.radio_value(&mut draft.language, Language::English, "English");
+                ui.radio_value(
+                    &mut draft.language,
+                    Language::Arabic,
+                    Language::Arabic.text("", "العربية"),
+                );
+            });
+            ui.horizontal(|ui| {
+                ui.label(lang.text("Appearance", "المظهر"));
+                ui.radio_value(
+                    &mut draft.theme,
+                    Theme::Obsidian,
+                    lang.text("Obsidian", "أوبسيديان"),
+                );
+                ui.radio_value(&mut draft.theme, Theme::Light, lang.text("Light", "فاتح"));
+            });
+            ui.separator();
+            ui.horizontal_wrapped(|ui| {
+                ui.label(lang.text(
+                    "Additional free space to reserve",
+                    "المساحة الحرة الإضافية المحجوزة",
+                ));
+                ui.add(
+                    egui::DragValue::new(&mut draft.reserve_mib)
+                        .range(0..=ExtractionOptions::MAX_RESERVE_MIB)
+                        .suffix(" MiB"),
+                );
+            });
+            ui.weak(lang.text(
+                "ArcSafe also keeps its standard 8 MiB margin on the output drive.",
+                "يحتفظ ArcSafe أيضًا بهامش 8 MiB على وحدة الإخراج.",
+            ));
+            ui.label(lang.text(
+                "If output paths already exist",
+                "عند وجود ملفات أو مجلد إخراج",
+            ));
+            ui.horizontal_wrapped(|ui| {
+                ui.radio_value(
+                    &mut draft.collision,
+                    Collision::Stop,
+                    lang.text("Stop", "توقّف"),
+                );
+                ui.radio_value(
+                    &mut draft.collision,
+                    Collision::NewFolder,
+                    lang.text("Use a new folder", "استخدم مجلدًا جديدًا"),
+                );
+            });
+            ui.weak(lang.text(
+                "Existing files are always kept. Extract here can reuse existing directories.",
+                "تُحفظ الملفات الموجودة دائمًا. يمكن لاستخراج هنا استخدام المجلدات الموجودة.",
+            ));
+            ui.checkbox(
+                &mut draft.close_progress,
+                lang.text(
+                    "Close progress details when extraction succeeds",
+                    "أغلق تفاصيل التقدم عند نجاح الاستخراج",
+                ),
+            );
+            ui.horizontal_wrapped(|ui| {
+                ui.label(lang.text(
+                    "7z decoder threads in Safe mode",
+                    "خيوط فك ضغط 7z في وضع Safe",
+                ));
+                ui.add(
+                    egui::DragValue::new(&mut draft.decoder_threads)
+                        .range(1..=ExtractionOptions::MAX_DECODER_THREADS),
+                );
+            });
+            if let Some(error) = &self.settings_error {
+                ui.colored_label(
+                    ui.visuals().error_fg_color,
+                    lang.text(
+                        "Could not read or save local preferences.",
+                        "تعذرت قراءة التفضيلات المحلية أو حفظها.",
+                    ),
+                );
+                ui.label(locale::diagnostic(error));
+            }
+            if ui
+                .add(appearance::primary(
+                    lang.text("Save settings", "احفظ الإعدادات"),
+                ))
+                .clicked()
+                && self.save_settings(ui.ctx(), self.draft_settings)
+            {
+                self.status = "Settings saved".into();
+            }
+            if self.status == "Settings saved" && self.settings == self.draft_settings {
+                ui.colored_label(
+                    ui.visuals().hyperlink_color,
+                    lang.text("Settings saved", "حُفظت الإعدادات"),
+                );
+            }
+        });
+    }
+
     #[cfg(windows)]
     fn refresh_explorer(&mut self) {
-        match explorer::status() {
+        let registration = self
+            .recent_dir
+            .as_deref()
+            .ok_or_else(|| anyhow::anyhow!("Local application settings directory is unavailable"))
+            .and_then(explorer::status);
+        match registration {
             Ok(status) => {
                 self.explorer_status = Some(status);
                 self.explorer_error = None;
@@ -287,7 +451,8 @@ impl App {
     fn explorer_settings(&mut self, ui: &mut egui::Ui) {
         use explorer::Status;
         let lang = self.language;
-        appearance::panel().show(ui, |ui| {
+        appearance::panel(ui).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
             heading(ui, lang, "Windows Explorer", "مستكشف ملفات ويندوز");
             match self.explorer_status {
                 Some(Status::Enabled) => ui.label(lang.text(
@@ -349,7 +514,7 @@ impl App {
             return;
         }
         let lang = self.language;
-        appearance::panel().show(ui, |ui| {
+        appearance::panel(ui).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             heading(ui, lang, "Setup", "الإعداد");
             ui.add_enabled_ui(!busy, |ui| {
@@ -459,7 +624,27 @@ impl App {
                         )
                         .clicked()
                     {
-                        self.preflight(ctx);
+                        self.preflight(ctx, false);
+                    }
+                    if ui
+                        .add_enabled(
+                            has_archive
+                                && self
+                                    .tree
+                                    .as_ref()
+                                    .is_none_or(|tree| !tree.is_empty_selection()),
+                            egui::Button::new(
+                                lang.text(
+                                    "Extract here (keep archive)",
+                                    "استخرج هنا مع حفظ الأرشيف",
+                                ),
+                            ),
+                        )
+                        .clicked()
+                    {
+                        self.mode = Mode::Safe;
+                        self.auto_extract = true;
+                        self.preflight(ctx, true);
                     }
                 }
             });
@@ -472,7 +657,7 @@ impl App {
         }
         let lang = self.language;
         let mut selected = None;
-        appearance::panel().show(ui, |ui| {
+        appearance::panel(ui).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             heading(
                 ui,
@@ -535,7 +720,7 @@ impl App {
             return;
         }
         let lang = self.language;
-        appearance::banner().show(ui, |ui| {
+        appearance::banner(ui).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.horizontal(|ui| {
                 if let Some(logo) = &self.logo {
@@ -560,7 +745,7 @@ impl App {
             && self.control.is_none()
             && let Some(tree) = &mut self.tree
         {
-            let changed = appearance::panel()
+            let changed = appearance::panel(ui)
                 .show(ui, |ui| {
                     ui.set_min_width(ui.available_width());
                     heading(ui, lang, "Archive contents", "محتويات الأرشيف");
@@ -580,7 +765,7 @@ impl App {
             #[cfg(windows)]
             self.drag_controls(ui, ctx, busy);
         }
-        appearance::panel().show(ui, |ui| {
+        appearance::panel(ui).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             if self.view == View::Resume {
                 // Recovery information takes the place of the preflight in this panel.
@@ -611,7 +796,7 @@ impl App {
                     );
                     if record.done {
                         ui.colored_label(
-                            appearance::ACCENT,
+                            ui.visuals().hyperlink_color,
                             lang.text("Extraction complete", "اكتمل الاستخراج"),
                         );
                     } else {
@@ -677,7 +862,7 @@ impl App {
         self.log.clear();
     }
 
-    fn preflight(&mut self, ctx: &egui::Context) {
+    fn preflight(&mut self, ctx: &egui::Context, here: bool) {
         let selection = if self.mode == Mode::Safe {
             self.tree.as_ref().and_then(|tree| tree.selection())
         } else {
@@ -687,11 +872,18 @@ impl App {
         self.reset_progress();
         self.status = "Reading archive metadata and checking free space…".into();
         let job = self.request();
+        let settings = self.settings;
         self.spawn(ctx, move |sender, ctx| {
-            let result = match selection {
-                Some((preview, ordinals)) => arcsafe_core::plan_selected(&job, preview, ordinals),
-                None => arcsafe_core::plan(&job),
+            let review = |job: &Request, here| match &selection {
+                Some((preview, ordinals)) => arcsafe_core::plan_selected_with_options(
+                    job,
+                    Arc::clone(preview),
+                    ordinals.clone(),
+                    settings.options(here),
+                ),
+                None => arcsafe_core::plan_with_options(job, settings.options(here)),
             };
+            let result = review_output(job, here, settings.collision, review);
             send(
                 &sender,
                 &ctx,
@@ -773,7 +965,7 @@ impl App {
         busy: bool,
     ) {
         let lang = self.language;
-        appearance::panel().show(ui, |ui| {
+        appearance::panel(ui).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             heading(ui, lang, "Check archive integrity", "فحص سلامة الأرشيف");
             ui.add_enabled_ui(!busy, |ui| {
@@ -826,12 +1018,12 @@ impl App {
 
     fn integrity_review(&self, ui: &mut egui::Ui, busy: bool) {
         let lang = self.language;
-        appearance::panel().show(ui, |ui| {
+        appearance::panel(ui).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             match &self.integrity {
                 Some(IntegrityReport::Healthy { entries }) => {
                     ui.colored_label(
-                        appearance::ACCENT,
+                        ui.visuals().hyperlink_color,
                         egui::RichText::new(lang.text("Healthy", "سليم"))
                             .strong()
                             .size(21.0),
@@ -1027,7 +1219,6 @@ impl App {
             return;
         };
         let recent_dir = self.recent_dir.clone();
-        let job = self.request();
         let reviewed = self.preflight.take();
         let confirmed = self.checked;
         self.checked = false;
@@ -1094,6 +1285,12 @@ impl App {
             let result = if let Some(status) = &resume_status {
                 arcsafe_core::resume_checked(&status.journal, status, confirmed, secret, observe)
             } else if let Some(reviewed) = reviewed {
+                let job = Request {
+                    archive: reviewed.archive.clone(),
+                    output: reviewed.output.clone(),
+                    journal: Some(reviewed.journal.clone()),
+                    mode: reviewed.mode,
+                };
                 arcsafe_core::extract_checked(&job, &reviewed, confirmed, secret, observe)
             } else {
                 Err(anyhow::anyhow!("Run preflight before extracting"))
@@ -1180,7 +1377,7 @@ impl App {
                     Message::Planned(result) => {
                         self.messages = None;
                         self.status.clear();
-                        let auto_extract = std::mem::take(&mut self.explorer_safe_extract);
+                        let auto_extract = std::mem::take(&mut self.auto_extract);
                         match result {
                             Ok(report) => {
                                 let start = auto_extract
@@ -1188,7 +1385,8 @@ impl App {
                                     && report.refusal.is_none()
                                     && report.inspection.encrypted != Some(true);
                                 if report.journal.exists() {
-                                    self.journal = report.journal.display().to_string();
+                                    self.journal =
+                                        paths::display_path(&report.journal).display().to_string();
                                 }
                                 self.preflight = Some(report);
                                 if start {
@@ -1229,7 +1427,7 @@ impl App {
                     Message::UpdatedRecent(result) => self.set_recent(result),
                     Message::Progress(event) => match event {
                         Event::Journal(path) => {
-                            self.journal = path.display().to_string();
+                            self.journal = paths::display_path(&path).display().to_string();
                             self.status = "Extracting…".into();
                         }
                         Event::File {
@@ -1318,12 +1516,16 @@ impl App {
             ui.separator();
             space::report(ui, lang, report.estimate, Some(report));
         }
-        if let Some(folder) = &self.completed_output
-            && ui
+        if let Some(folder) = &self.completed_output {
+            ui.label(locale::diagnostic(
+                &paths::display_path(folder).to_string_lossy(),
+            ));
+            if ui
                 .button(lang.text("Open output folder", "افتح مجلد الإخراج"))
                 .clicked()
-        {
-            self.open_output_error = paths::open_output(folder).err().map(|e| format!("{e:#}"));
+            {
+                self.open_output_error = paths::open_output(folder).err().map(|e| format!("{e:#}"));
+            }
         }
         if let Some(error) = &self.open_output_error {
             ui.colored_label(
@@ -1360,19 +1562,24 @@ impl App {
                 }
             });
         }
+        if self.completed_output.is_some() && self.settings.close_progress {
+            return;
+        }
         if self.files.1 != 0 {
             ui.separator();
             ui.add(
                 egui::ProgressBar::new(self.files.0 as f32 / self.files.1 as f32)
                     .text(format!("{} / {}", self.files.0, self.files.1)),
             );
-            ui.label(format!(
-                "{:?}  ·  {} / {}  ·  {}/s",
-                self.current,
-                bytes(self.bytes.0),
-                bytes(self.bytes.1),
-                bytes(self.speed as u64)
-            ));
+            ui.horizontal_wrapped(|ui| {
+                ui.label(locale::diagnostic(&self.current));
+                ui.label(format!(
+                    "{} / {}  ·  {}/s",
+                    bytes(self.bytes.0),
+                    bytes(self.bytes.1),
+                    bytes(self.speed as u64)
+                ));
+            });
         }
         if !self.log.is_empty() {
             ui.collapsing(lang.text("Activity log", "سجل النشاط"), |ui| {
@@ -1384,7 +1591,7 @@ impl App {
                             metric(
                                 ui,
                                 lang.text("Verified and published", "تم التحقق والنشر"),
-                                line,
+                                locale::diagnostic(line),
                             );
                         }
                     });
@@ -1406,6 +1613,53 @@ fn default_output(path: &Path) -> String {
     name.push(".extracted");
     path.with_file_name(name).display().to_string()
 }
+
+fn review_output(
+    mut request: Request,
+    here: bool,
+    collision: Collision,
+    review: impl Fn(&Request, bool) -> anyhow::Result<Preflight>,
+) -> anyhow::Result<Preflight> {
+    let report = review(&request, here)?;
+    let conflict = report.refusal_kind == Some(RefusalKind::OutputExists)
+        || (here
+            && report.refusal_kind == Some(RefusalKind::JournalExists)
+            && arcsafe_core::journal_status(&report.journal).is_ok_and(|status| status.done));
+    if collision != Collision::NewFolder || !conflict {
+        return Ok(report);
+    }
+    let base = if here {
+        request.journal = None;
+        PathBuf::from(default_output(&report.archive))
+    } else {
+        report.output
+    };
+    let name = base
+        .file_name()
+        .ok_or_else(|| anyhow::anyhow!("Missing output name"))?;
+    for number in if here { 1..=1000 } else { 2..=1000 } {
+        let mut leaf = name.to_os_string();
+        if number > 1 {
+            leaf.push(format!(" ({number})"));
+        }
+        request.output = base.with_file_name(leaf);
+        let journal_is_available =
+            request.journal.is_some() || path_available(&arcsafe_core::journal_path(&request)?)?;
+        if path_available(&request.output)? && journal_is_available {
+            return review(&request, false);
+        }
+    }
+    anyhow::bail!("No new output folder name is available")
+}
+
+fn path_available(path: &Path) -> std::io::Result<bool> {
+    match std::fs::symlink_metadata(path) {
+        Ok(_) => Ok(false),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(true),
+        Err(error) => Err(error),
+    }
+}
+
 fn heading(ui: &mut egui::Ui, lang: Language, en: &str, ar: &str) {
     let align = if lang.arabic() {
         egui::Align::Max
@@ -1438,6 +1692,11 @@ fn bytes(bytes: u64) -> String {
 fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
     ui.separator();
     ui.label(egui::RichText::new(lang.text("Preflight", "نتيجة الفحص")).strong());
+    metric(
+        ui,
+        lang.text("Destination", "الوجهة"),
+        locale::diagnostic(&paths::display_path(&report.output).to_string_lossy()),
+    );
     if let Some(count) = report.inspection.volume_count {
         metric(ui, lang.text("Archive parts", "أجزاء الأرشيف"), count);
     }
@@ -1503,7 +1762,30 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
                 ui.visuals().error_fg_color,
                 lang.text("Preflight refused", "لم يجتز الأرشيف الفحص"),
             );
-            ui.label(reason);
+            let label = match report.refusal_kind {
+                Some(RefusalKind::OutputExists) => Some(lang.text(
+                    "An output path is already in use.",
+                    "أحد مسارات الإخراج مستخدم بالفعل.",
+                )),
+                Some(RefusalKind::JournalExists) => Some(lang.text(
+                    "There is already a journal for this operation. Open it from Resume.",
+                    "يوجد سجل لهذه العملية. افتحه من تبويب الاستئناف.",
+                )),
+                Some(RefusalKind::OutputSpace { .. } | RefusalKind::JournalSpace { .. }) => {
+                    space::refusal(ui, lang, report.refusal_kind, reason);
+                    None
+                }
+                _ => None,
+            };
+            if let Some(label) = label {
+                ui.label(label);
+            }
+            if !matches!(
+                report.refusal_kind,
+                Some(RefusalKind::OutputSpace { .. } | RefusalKind::JournalSpace { .. })
+            ) {
+                ui.label(locale::diagnostic(reason));
+            }
         } else if report.inspection.safe_refusal.is_none()
             && !matches!(
                 report.refusal_kind,
@@ -1527,6 +1809,6 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
                 "جاهز. سيبقى المصدر للقراءة فقط.",
             )
         };
-        ui.colored_label(appearance::ACCENT, status);
+        ui.colored_label(ui.visuals().hyperlink_color, status);
     }
 }
