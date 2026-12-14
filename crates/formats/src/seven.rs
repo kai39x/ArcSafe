@@ -121,8 +121,6 @@ fn index_members(file: &mut (impl Read + Seek), info: &mut Inspection) -> Result
     if info.encrypted == Some(true) {
         info.safe_refusal = Some("Encrypted 7z payloads are unsupported in this build".into());
         info.max_refusal = info.safe_refusal.clone();
-    } else if info.solid == Some(true) {
-        info.max_refusal = Some("Solid 7z blocks share decoder history across files".into());
     }
     Ok(Some(archive))
 }
@@ -157,53 +155,61 @@ fn prove_cut(
         .checked_add(archive.pack_pos())
         .context("7z packed position overflow")?;
     let mut next = base;
-    let mut seen = vec![false; count];
-    for entry in entries {
-        let Some(block) = map.file_block_index[entry.ordinal] else {
-            ensure!(entry.size == 0, "7z member has no packed stream");
-            continue;
-        };
-        ensure!(
-            !seen[block]
-                && map.block_first_file_index[block] == entry.ordinal
-                && matches!(entry.check, Check::Crc32(_))
-                && !entry.directory
-                && archive.blocks[block].get_unpack_size() == entry.size,
-            "7z block must map to one checksummed regular file"
-        );
-        // Validate the exact callback span used by the independent decoder.
+    for (block, (&offset, &packed)) in offsets.iter().zip(sizes).enumerate() {
+        let first = *map
+            .block_first_file_index
+            .get(block)
+            .context("Missing 7z block members")?;
         let password = Password::empty();
         let decoder = BlockDecoder::new(1, block, archive, &password, &mut *file);
-        ensure!(
-            decoder.entry_count() == 1,
-            "7z block spans more than one entry"
-        );
+        let end = first
+            .checked_add(decoder.entry_count())
+            .context("7z block member index overflow")?;
+        let members = entries
+            .get_mut(first..end)
+            .context("7z block exceeds the file index")?;
         let start = base
-            .checked_add(offsets[block])
+            .checked_add(offset)
             .context("7z packed offset overflow")?;
-        let packed = sizes[block];
-        ensure!(packed > 0, "7z packed stream has no bytes");
-        seen[block] = true;
-        entry.extent = Some(Extent {
-            header: start,
-            data: start,
-            packed,
-            method: 7,
-        });
-    }
-    ensure!(
-        seen.into_iter().all(|member| member),
-        "Unmapped 7z packed stream"
-    );
-    for (&offset, &size) in offsets.iter().zip(sizes) {
         ensure!(
-            base.checked_add(offset) == Some(next),
-            "7z packed ranges are not contiguous"
+            !members.is_empty() && start == next && packed > 0,
+            "7z packed ranges must be contiguous and contain files"
+        );
+        let mut unpacked = 0u64;
+        for entry in members {
+            ensure!(
+                map.file_block_index.get(entry.ordinal) == Some(&Some(block))
+                    && archive.files[entry.ordinal].has_stream
+                    && entry.extent.is_none()
+                    && matches!(entry.check, Check::Crc32(_))
+                    && !entry.directory,
+                "7z block must map to contiguous checksummed regular files"
+            );
+            unpacked = unpacked
+                .checked_add(entry.size)
+                .context("7z block size overflow")?;
+            entry.extent = Some(Extent {
+                header: start,
+                data: start,
+                packed,
+                method: 7,
+            });
+        }
+        ensure!(
+            unpacked == archive.blocks[block].get_unpack_size(),
+            "7z member sizes differ from the block's unpacked size"
         );
         next = next
-            .checked_add(size)
+            .checked_add(packed)
             .context("7z packed extent overflow")?;
     }
+    ensure!(
+        entries.iter().all(|entry| entry.extent.is_some()
+            || (entry.size == 0
+                && !archive.files[entry.ordinal].has_stream
+                && map.file_block_index.get(entry.ordinal) == Some(&None))),
+        "Unmapped 7z data member"
+    );
     let len = file.metadata()?.len();
     let count = len
         .checked_sub(next)
@@ -273,21 +279,22 @@ impl SevenCut {
         Ok(Self { archive })
     }
 
-    pub fn decode(
+    pub fn decode_block(
         &self,
-        file: &mut File,
-        entry: &Entry,
-        visit: impl FnOnce(&mut dyn Read) -> Result<()>,
+        file: &mut (impl Read + Seek),
+        entries: &[Entry],
+        mut visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
     ) -> Result<()> {
+        let first = entries.first().context("7z block has no planned members")?;
         let block = self
             .archive
             .stream_map
             .file_block_index
-            .get(entry.ordinal)
+            .get(first.ordinal)
             .copied()
             .flatten()
             .context("Missing 7z block")?;
-        let extent = entry.extent.as_ref().context("Missing 7z extent")?;
+        let extent = first.extent.as_ref().context("Missing 7z extent")?;
         let pack = *self
             .archive
             .stream_map
@@ -300,6 +307,7 @@ impl SevenCut {
             .pack_stream_offsets()
             .get(pack)
             .context("Missing 7z pack offset")?;
+        let available = file.seek(SeekFrom::End(0))?;
         ensure!(
             SIGNATURE
                 .checked_add(self.archive.pack_pos())
@@ -309,15 +317,25 @@ impl SevenCut {
                 && extent
                     .data
                     .checked_add(extent.packed)
-                    .is_some_and(|n| n <= file.metadata().map_or(0, |m| m.len())),
+                    .is_some_and(|n| n <= available),
             "7z block does not match the planned physical range"
         );
+        let first_ordinal = self.archive.stream_map.block_first_file_index[block];
         let password = Password::empty();
         let decoder = BlockDecoder::new(1, block, &self.archive, &password, file);
-        ensure!(decoder.entry_count() == 1, "7z block has multiple entries");
-        let mut visit = Some(visit);
-        let mut result = None;
-        decoder.for_each_entries(&mut |member, input| {
+        ensure!(
+            decoder.entry_count() == entries.len()
+                && entries.iter().enumerate().all(|(index, entry)| {
+                    entry.ordinal == first_ordinal + index && entry.extent.as_ref() == Some(extent)
+                }),
+            "7z block members disagree with the extraction plan"
+        );
+        let mut next = 0;
+        let mut result = Ok(());
+        let complete = decoder.for_each_entries(&mut |member, input| {
+            let entry = entries
+                .get(next)
+                .ok_or(Error::Other("Unexpected 7z member".into()))?;
             if member.size != entry.size
                 || !member.has_crc
                 || Check::Crc32(member.crc as u32) != entry.check
@@ -326,13 +344,69 @@ impl SevenCut {
                     "7z block metadata disagrees with the extraction plan".into(),
                 ));
             }
-            let callback = visit
-                .take()
-                .ok_or(Error::Other("Duplicate 7z callback".into()))?;
-            result = Some(callback(input));
-            Ok(result.as_ref().is_some_and(|r| r.is_ok()))
+            result = visit(next, input);
+            next += 1;
+            Ok(result.is_ok())
         })?;
-        result.context("7z decoder omitted the planned entry")?
+        result?;
+        ensure!(
+            complete && next == entries.len(),
+            "7z decoder omitted planned members"
+        );
+        Ok(())
+    }
+
+    pub fn decode_packed_block(
+        &self,
+        packed: &[u8],
+        entries: &[Entry],
+        visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
+    ) -> Result<()> {
+        let extent = entries
+            .first()
+            .and_then(|entry| entry.extent.as_ref())
+            .context("Missing 7z extent")?;
+        ensure!(
+            packed.len() as u64 == extent.packed,
+            "Incomplete 7z packed block"
+        );
+        self.decode_block(
+            &mut PackedBlock {
+                start: extent.data,
+                bytes: io::Cursor::new(packed),
+            },
+            entries,
+            visit,
+        )
+    }
+}
+
+// BlockDecoder seeks to physical offsets from the index even when the bytes are buffered.
+struct PackedBlock<'a> {
+    start: u64,
+    bytes: io::Cursor<&'a [u8]>,
+}
+
+impl Read for PackedBlock<'_> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        self.bytes.read(buffer)
+    }
+}
+
+impl Seek for PackedBlock<'_> {
+    fn seek(&mut self, position: SeekFrom) -> io::Result<u64> {
+        let relative = match position {
+            SeekFrom::Start(absolute) => SeekFrom::Start(
+                absolute
+                    .checked_sub(self.start)
+                    .ok_or_else(|| io::Error::other("Seek before the buffered 7z block"))?,
+            ),
+            other => other,
+        };
+        self.bytes
+            .seek(relative)?
+            .checked_add(self.start)
+            .ok_or_else(|| io::Error::other("Buffered 7z offset overflow"))
     }
 }
 

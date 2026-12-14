@@ -23,6 +23,120 @@ fn verify_two(request: &Request) -> Result<()> {
     Ok(())
 }
 
+#[test]
+fn buffered_decoders_match_the_serial_reference() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let payload = vec![31; 256 * 1024];
+    let items = [
+        ("a.bin", payload.as_slice()),
+        ("b.bin", payload.as_slice()),
+        ("c.bin", payload.as_slice()),
+        ("d.bin", payload.as_slice()),
+    ];
+    for format in ["zip", "zip64", "7z"] {
+        let directory = root.path().join(format);
+        fs::create_dir(&directory)?;
+        let mut request = zip_job(&directory, Mode::Safe);
+        if format == "7z" {
+            request.archive.set_extension("7z");
+            fixture::seven_zip_blocks(&request.archive, &[&items[..2], &items[2..]])?;
+        } else {
+            fixture::zip(&request.archive, &items, true, format == "zip64", None)?;
+        }
+        let original = fs::read(&request.archive)?;
+        extract(&request, false, None, |_| Ok(()))?;
+        let serial = request.output.clone();
+        request.output = directory.join("parallel");
+        request.journal = Some(directory.join("parallel.journal"));
+        let options = plan::ExtractionOptions {
+            workers: 4,
+            ..Default::default()
+        };
+        let reviewed = plan::plan_with_options(&request, options)?;
+        let mut workers = 0;
+        extract_checked(&request, &reviewed, false, None, |event| {
+            if let Event::DecodingBatch(count) = event {
+                workers = count;
+            }
+            Ok(())
+        })?;
+        assert_eq!(workers, if format == "7z" { 2 } else { 4 });
+        for (name, _) in items {
+            assert_eq!(
+                fs::read(request.output.join(name))?,
+                fs::read(serial.join(name))?
+            );
+        }
+        assert_eq!(fs::read(&request.archive)?, original);
+    }
+    Ok(())
+}
+
+#[cfg(any(target_os = "linux", all(windows, feature = "windows-ntfs")))]
+#[test]
+fn buffered_max_space_commits_only_the_current_cut_and_resumes() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let request = zip_job(root.path(), Mode::MaxSpace);
+    let payload = vec![71; 256 * 1024];
+    let items = [
+        ("a.bin", payload.as_slice()),
+        ("b.bin", payload.as_slice()),
+        ("c.bin", payload.as_slice()),
+    ];
+    fixture::zip(&request.archive, &items, true, false, None)?;
+    let original = fs::read(&request.archive)?;
+    let reviewed = plan::plan_with_options(
+        &request,
+        plan::ExtractionOptions {
+            workers: 3,
+            ..Default::default()
+        },
+    )?;
+    let first_cut = reviewed.cut_target(0).unwrap() as usize;
+    let mut decoded = 0;
+    let error = extract_checked_with_checkpoints(
+        &request,
+        &reviewed,
+        true,
+        None,
+        |event| {
+            if let Event::DecodingBatch(count) = event {
+                decoded = count;
+            }
+            Ok(())
+        },
+        |point| {
+            ensure!(
+                point != Boundary::Truncated,
+                "Interrupted with buffered future members"
+            );
+            Ok(())
+        },
+    )
+    .unwrap_err();
+    assert!(format!("{error:#}").contains("Interrupted with buffered future members"));
+    assert_eq!(decoded, 3);
+    assert_eq!(fs::read(&request.archive)?, original[..first_cut]);
+    let journal = request.journal.as_deref().unwrap();
+    let checkpoint = verified_checkpoint(journal)?;
+    assert_eq!(checkpoint["pending"], "Published");
+    assert_eq!(checkpoint["completed"], 0);
+    assert_eq!(fs::read(request.output.join("c.bin"))?, payload);
+    assert!(!request.output.join("a.bin").exists() && !request.output.join("b.bin").exists());
+    let mut resumed_in_parallel = false;
+    resume(journal, true, None, |event| {
+        resumed_in_parallel |= matches!(event, Event::DecodingBatch(2));
+        Ok(())
+    })?;
+    assert!(resumed_in_parallel);
+    assert!(fs::read(&request.archive)?.is_empty());
+    assert_eq!(verified_checkpoint(journal)?["done"], true);
+    for (name, data) in items {
+        assert_eq!(fs::read(request.output.join(name))?, data);
+    }
+    Ok(())
+}
+
 // The parent kills this process while its archive and journal are still open.
 #[test]
 fn crash_child() -> Result<()> {
@@ -35,7 +149,11 @@ fn crash_child() -> Result<()> {
     } else {
         Mode::Safe
     };
-    let job = zip_job(Path::new(&root), mode);
+    let mut job = zip_job(Path::new(&root), mode);
+    let seven = job.archive.with_extension("7z");
+    if seven.is_file() {
+        job.archive = seven;
+    }
     extract_inner(&job, true, None, None, &mut |_| Ok(()), &mut |next| {
         if format!("{next:?}") == boundary {
             println!("ARCSAFE_CHECKPOINT");
@@ -51,6 +169,15 @@ fn crash_child() -> Result<()> {
 fn crashed(root: &Path, mode: Mode, at: Boundary) -> Result<Request> {
     let job = zip_job(root, mode);
     fixture::zip(&job.archive, ITEMS, false, false, None)?;
+    kill_at_checkpoint(&job, at)?;
+    Ok(job)
+}
+
+fn kill_at_checkpoint(job: &Request, at: Boundary) -> Result<()> {
+    let root = job
+        .archive
+        .parent()
+        .context("Missing test archive parent")?;
     let mut command = Command::new(std::env::current_exe()?);
     command
         .args(["--exact", "engine::tests::crash_child", "--nocapture"])
@@ -59,7 +186,7 @@ fn crashed(root: &Path, mode: Mode, at: Boundary) -> Result<Request> {
         .env("ARCSAFE_CRASH_ROOT", root)
         .env("ARCSAFE_CRASH_BOUNDARY", format!("{at:?}"))
         .env_remove("ARCSAFE_CRASH_MAX");
-    if mode == Mode::MaxSpace {
+    if job.mode == Mode::MaxSpace {
         command.env("ARCSAFE_CRASH_MAX", "1");
     }
     let mut child = command.spawn().context("Cannot start crash test worker")?;
@@ -85,7 +212,77 @@ fn crashed(root: &Path, mode: Mode, at: Boundary) -> Result<Request> {
             .is_some_and(|e| e.raw_os_error() == fs2::lock_contended_error().raw_os_error())),
         "{error:#}"
     );
-    Ok(job)
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs-seven-zip"))]
+#[test]
+fn solid_seven_resumes_inside_a_block_and_on_both_sides_of_cut_recording() -> Result<()> {
+    let third = [
+        ("third.bin", b"third".as_slice()),
+        ("fourth.bin", b"fourth".as_slice()),
+    ];
+    for (at, completed, pending) in [
+        (Boundary::BlockMemberPublished, 1, serde_json::Value::Null),
+        (Boundary::CutSynced, 1, serde_json::json!("Published")),
+        (Boundary::CutRecorded, 2, serde_json::Value::Null),
+    ] {
+        let root = tempfile::tempdir()?;
+        let mut job = zip_job(root.path(), Mode::MaxSpace);
+        job.archive.set_extension("7z");
+        fixture::seven_zip_blocks(&job.archive, &[ITEMS, &third])?;
+        let before = fs::read(&job.archive)?;
+        let report = plan::plan(&job)?;
+        assert!(report.refusal.is_none(), "{:?}", report.refusal);
+        let first_cut = report.inspection.entries[0].extent.as_ref().unwrap().header as usize;
+        kill_at_checkpoint(&job, at)?;
+        let journal = job.journal.as_deref().unwrap();
+        let checked = verified_checkpoint(journal)?;
+        assert_eq!(checked["completed"], completed);
+        assert_eq!(checked["pending"], pending);
+        let retained = if at == Boundary::BlockMemberPublished {
+            before.len()
+        } else {
+            first_cut
+        };
+        assert_eq!(fs::read(&job.archive)?, before[..retained]);
+        assert_eq!(fs::read(job.output.join("third.bin"))?, b"third");
+        assert_eq!(
+            job.output.join("fourth.bin").exists(),
+            at != Boundary::BlockMemberPublished
+        );
+        assert!(fs::read(journal)?.starts_with(b"ARCSAFE\x06\n"));
+        assert!(resume(journal, false, None, |_| Ok(())).is_err());
+        resume(journal, true, None, |_| Ok(()))?;
+        verify_two(&job)?;
+        for (name, bytes) in third {
+            assert_eq!(fs::read(job.output.join(name))?, bytes);
+        }
+        assert_eq!(fs::read(&job.archive)?, before[..32]);
+        assert_eq!(verified_checkpoint(journal)?["done"], true);
+    }
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs-seven-zip"))]
+#[test]
+fn solid_seven_checks_every_published_member_before_cutting_the_block() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let mut job = zip_job(root.path(), Mode::MaxSpace);
+    job.archive.set_extension("7z");
+    fixture::seven_zip(&job.archive, ITEMS, true)?;
+    let before = fs::read(&job.archive)?;
+    let error = extract(&job, true, None, |event| {
+        if matches!(event, Event::Published(name) if name == "second/b.txt") {
+            fs::write(job.output.join("first/a.txt"), b"wrong")?;
+        }
+        Ok(())
+    })
+    .unwrap_err();
+    assert!(format!("{error:#}").contains("checksum"), "{error:#}");
+    assert_eq!(fs::read(&job.archive)?, before);
+    assert!(verified_checkpoint(job.journal.as_deref().unwrap()).is_err());
+    Ok(())
 }
 
 #[test]

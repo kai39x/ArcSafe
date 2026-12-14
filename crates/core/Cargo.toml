@@ -6,11 +6,13 @@ rust-version.workspace = true
 license.workspace = true
 
 [features]
-default = ["windows-ntfs", "windows-ntfs-split-zip"]
+default = ["windows-ntfs", "windows-ntfs-split-zip", "windows-ntfs-zip-disks", "windows-ntfs-seven-zip"]
 windows-ntfs = []
 # Independent capability for Windows NTFS raw ZIP parts.
 windows-ntfs-split-zip = ["windows-ntfs"]
-lab-ntfs-zip-disks = ["windows-ntfs"]
+windows-ntfs-zip-disks = ["windows-ntfs"]
+windows-ntfs-seven-zip = ["windows-ntfs"]
+lab-ntfs-zip-disks = ["windows-ntfs-zip-disks"]
 
 [dependencies]
 anyhow.workspace = true

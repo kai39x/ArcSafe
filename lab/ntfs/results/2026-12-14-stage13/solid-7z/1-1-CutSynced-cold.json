@@ -1,0 +1,51 @@
+﻿{
+    "files":  {
+                  "d.bin":  "13b8df8da22813fb2999c5a13a6edeef2a438b2ee111236c168931cbc27853f4",
+                  "c.bin":  "fb0dcfe806e4ee8ac7858a52f2485bf4a36b0781cce7e3493ef40ad32beac374"
+              },
+    "storage":  {
+                    "allocated":  2101248,
+                    "free":  4222255104,
+                    "parts":  {
+                                  "source.7z":  {
+                                                    "length":  2097317,
+                                                    "allocated":  2101248
+                                                }
+                              },
+                    "length":  2097317
+                },
+    "archive":  {
+                    "sha256":  "b913262b4c0b7c6cd33338c554b2f375472012c5444fa09c061766b937e65ff0",
+                    "length":  2097317
+                },
+    "journalSha256":  "34AFB74F4083B6DBC45BCE4C45C2FFA9126360D450177118B349EDD4B9F3A069",
+    "token":  {
+                  "sid":  "S-1-5-21-373151514-1681406736-2402900381-1000",
+                  "groups":  [
+                                 "S-1-5-21-373151514-1681406736-2402900381-513",
+                                 "S-1-1-0",
+                                 "S-1-5-32-545",
+                                 "S-1-5-2",
+                                 "S-1-5-11",
+                                 "S-1-5-15",
+                                 "S-1-5-113",
+                                 "S-1-5-64-10"
+                             ],
+                  "user":  "WIN-NRHLGBBK5QL\\ArcSafeWorker",
+                  "privileges":  [
+                                     "SeChangeNotifyPrivilege",
+                                     "SeIncreaseWorkingSetPrivilege"
+                                 ]
+              },
+    "parts":  {
+
+              },
+    "boot":  "2026-12-14T06:45:24.1322570Z",
+    "state":  {
+                  "completed":  1,
+                  "done":  false,
+                  "index":  1,
+                  "pending":  "Published",
+                  "recordedLength":  4194792
+              }
+}

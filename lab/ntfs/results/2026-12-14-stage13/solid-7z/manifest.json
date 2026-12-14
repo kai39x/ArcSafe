@@ -1,0 +1,35 @@
+{
+  "kind": "solid-7z",
+  "prefixes": [
+    {
+      "length": 4194792,
+      "sha256": "ab13ef4315d90bc57fd8384c7a234fc2dc1a33b297454705bc882a4aa0f71a83"
+    },
+    {
+      "length": 2097317,
+      "sha256": "b913262b4c0b7c6cd33338c554b2f375472012c5444fa09c061766b937e65ff0"
+    },
+    {
+      "length": 32,
+      "sha256": "3544dd159b0b5c74a85d70f349f8359ae6256793170410745caea6cd7d1a68a2"
+    }
+  ],
+  "members": [
+    {
+      "path": "c.bin",
+      "sha256": "fb0dcfe806e4ee8ac7858a52f2485bf4a36b0781cce7e3493ef40ad32beac374"
+    },
+    {
+      "path": "d.bin",
+      "sha256": "13b8df8da22813fb2999c5a13a6edeef2a438b2ee111236c168931cbc27853f4"
+    },
+    {
+      "path": "a.bin",
+      "sha256": "ce0b49fdf6b6b44f757c5ea50ab8205b66871204ebee49ffcd29d85f27836c58"
+    },
+    {
+      "path": "b.bin",
+      "sha256": "289019fae496ebad0c392122502ccf9e3cefbadf7d7f3f048142fb5d8b7dccb1"
+    }
+  ]
+}

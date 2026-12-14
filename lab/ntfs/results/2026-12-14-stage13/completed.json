@@ -1,0 +1,7 @@
+{
+  "powerCutsPassed": 12,
+  "measuredCuts": 2,
+  "mainPassed": 11,
+  "retryPassed": 1,
+  "firstAttempt": "The host verifier had not listed BlockMemberPublished as a CLI choice. Cold data verified after correcting that choice; the full case was repeated and resumed."
+}

@@ -67,8 +67,8 @@ pub fn refusal(ui: &mut egui::Ui, lang: Language, kind: Option<RefusalKind>, det
             "يتطلب Max-Space أرشيفًا غير مشفّر.",
         ),
         Some(UnsupportedFormat) if cfg!(windows) => (
-            "Windows Max-Space supports unencrypted ZIP and ZIP64 only.",
-            "يدعم Max-Space على ويندوز ZIP وZIP64 غير المشفّرين فقط.",
+            "Windows Max-Space needs a supported unencrypted ZIP, ZIP64 or 7z layout.",
+            "يتطلب Max-Space على ويندوز بنية مدعومة من ZIP أو ZIP64 أو 7z غير المشفّرة.",
         ),
         Some(UnsupportedCompression) => (
             "Max-Space needs ZIP entries using Stored or Deflate.",

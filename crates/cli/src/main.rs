@@ -1,7 +1,9 @@
 #![forbid(unsafe_code)]
 
 use anyhow::{Context, Result, bail, ensure};
-use arcsafe_core::{Event, IntegrityReport, Mode, Preflight, Request, SpaceEstimate};
+use arcsafe_core::{
+    Event, ExtractionOptions, IntegrityReport, Mode, Preflight, Request, SpaceEstimate,
+};
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use std::{io, path::PathBuf, process::ExitCode, sync::Arc};
 
@@ -43,6 +45,9 @@ struct Selection {
     /// Select an exact archive path or a folder and its descendants. Repeat to select more.
     #[arg(long, value_name = "MEMBER")]
     select: Vec<String>,
+    /// Independent decode workers for eligible ZIP and 7z archives (default: 1).
+    #[arg(long, value_parser = clap::value_parser!(u32).range(1..=i64::from(ExtractionOptions::MAX_WORKERS)))]
+    workers: Option<u32>,
 }
 impl From<Selection> for Request {
     fn from(s: Selection) -> Self {
@@ -87,7 +92,7 @@ enum Command {
         #[arg(long)]
         yes: bool,
         /// Resume via the explicit journal or the output-derived default.
-        #[arg(long, conflicts_with = "select")]
+        #[arg(long, conflicts_with_all = ["select", "workers"])]
         resume: bool,
         /// Print the preflight report only.
         #[arg(long, conflicts_with = "resume")]
@@ -211,7 +216,11 @@ fn run(command: Command) -> Result<()> {
             details,
         } => {
             let members = std::mem::take(&mut selection.select);
-            let report = plan_members(&selection.into(), &members)?;
+            let options = ExtractionOptions {
+                workers: selection.workers.unwrap_or(1),
+                ..Default::default()
+            };
+            let report = plan_members(&selection.into(), &members, options)?;
             print_preflight(&report);
             if details && report.refusal.is_none() {
                 print_steps(&report);
@@ -226,6 +235,11 @@ fn run(command: Command) -> Result<()> {
             checkpoint_stdio,
         } => {
             let members = std::mem::take(&mut selection.select);
+            let explicit_workers = selection.workers;
+            let options = ExtractionOptions {
+                workers: explicit_workers.unwrap_or(1),
+                ..Default::default()
+            };
             let request: Request = selection.into();
             if resume {
                 let journal = arcsafe_core::journal_path(&request)?;
@@ -237,21 +251,12 @@ fn run(command: Command) -> Result<()> {
                 return resume_job(journal, yes, password_file);
             }
             if dry_run {
-                print_preflight(&plan_members(&request, &members)?);
+                print_preflight(&plan_members(&request, &members, options)?);
                 return Ok(());
             }
-            if !members.is_empty() {
-                let report = plan_members(&request, &members)?;
-                let password = read_password(password_file)?;
-                arcsafe_core::extract_checked(
-                    &request,
-                    &report,
-                    false,
-                    password.as_deref(),
-                    progress,
-                )?;
-                return Ok(());
-            }
+            let reviewed = (explicit_workers.is_some() || !members.is_empty())
+                .then(|| plan_members(&request, &members, options))
+                .transpose()?;
             warn(request.mode, yes)?;
             let password = read_password(password_file)?;
             if checkpoint_stdio {
@@ -262,37 +267,58 @@ fn run(command: Command) -> Result<()> {
                     "Checkpoint control requires Max-Space"
                 );
                 let mut cut = 1;
-                arcsafe_core::extract_with_checkpoints(
+                let checkpoint = |point| {
+                    if matches!(
+                        point,
+                        Published
+                            | BlockMemberPublished
+                            | BeforeTruncate
+                            | Truncated
+                            | BeforeAllocation
+                            | PartTruncated
+                            | PartSynced
+                            | CutSynced
+                            | CutRecorded
+                    ) {
+                        println!("CHECKPOINT {cut} {point:?}");
+                        io::stdout().flush()?;
+                        let mut ack = String::new();
+                        io::stdin().read_line(&mut ack)?;
+                        ensure!(
+                            ack.trim_end() == "continue",
+                            "Checkpoint acknowledgement missing"
+                        );
+                        if point == CutRecorded {
+                            cut += 1;
+                        }
+                    }
+                    Ok(())
+                };
+                if let Some(report) = &reviewed {
+                    arcsafe_core::extract_checked_with_checkpoints(
+                        &request,
+                        report,
+                        yes,
+                        password.as_deref(),
+                        progress,
+                        checkpoint,
+                    )?;
+                } else {
+                    arcsafe_core::extract_with_checkpoints(
+                        &request,
+                        yes,
+                        password.as_deref(),
+                        progress,
+                        checkpoint,
+                    )?;
+                }
+            } else if let Some(report) = &reviewed {
+                arcsafe_core::extract_checked(
                     &request,
+                    report,
                     yes,
                     password.as_deref(),
                     progress,
-                    |point| {
-                        if matches!(
-                            point,
-                            Published
-                                | BeforeTruncate
-                                | Truncated
-                                | BeforeAllocation
-                                | PartTruncated
-                                | PartSynced
-                                | CutSynced
-                                | CutRecorded
-                        ) {
-                            println!("CHECKPOINT {cut} {point:?}");
-                            io::stdout().flush()?;
-                            let mut ack = String::new();
-                            io::stdin().read_line(&mut ack)?;
-                            ensure!(
-                                ack.trim_end() == "continue",
-                                "Checkpoint acknowledgement missing"
-                            );
-                            if point == CutRecorded {
-                                cut += 1;
-                            }
-                        }
-                        Ok(())
-                    },
                 )?;
             } else {
                 arcsafe_core::extract(&request, yes, password.as_deref(), progress)?;
@@ -347,14 +373,18 @@ fn run(command: Command) -> Result<()> {
     Ok(())
 }
 
-fn plan_members(request: &Request, members: &[String]) -> Result<Preflight> {
+fn plan_members(
+    request: &Request,
+    members: &[String],
+    options: ExtractionOptions,
+) -> Result<Preflight> {
     if members.is_empty() {
-        return arcsafe_core::plan(request);
+        return arcsafe_core::plan_with_options(request, options);
     }
     ensure!(request.mode == Mode::Safe, "--select requires Safe mode");
     let preview = Arc::new(arcsafe_core::preview(&request.archive)?);
     let ordinals = preview.select_paths(members)?;
-    arcsafe_core::plan_selected(request, preview, ordinals)
+    arcsafe_core::plan_selected_with_options(request, preview, ordinals, options)
 }
 
 fn yes_no(value: Option<bool>) -> &'static str {
@@ -455,6 +485,7 @@ fn resume_job(journal: PathBuf, yes: bool, password_file: Option<PathBuf>) -> Re
 fn progress(event: Event) -> Result<()> {
     match event {
         Event::Journal(path) => eprintln!("Journal: {}", path.display()),
+        Event::DecodingBatch(count) => eprintln!("Decoding {count} independent ranges in parallel"),
         Event::File {
             path,
             index,
@@ -515,9 +546,9 @@ fn print_steps(p: &Preflight) {
                 " · header {} · data {} · packed {}",
                 extent.header, extent.data, extent.packed
             );
-            if p.mode == Mode::MaxSpace {
-                print!(" · cut {} bytes", remaining.saturating_sub(extent.header));
-                remaining = extent.header;
+            if let Some(end) = p.cut_target(index) {
+                print!(" · cut {} bytes", remaining.saturating_sub(end));
+                remaining = end;
             }
         }
         println!();

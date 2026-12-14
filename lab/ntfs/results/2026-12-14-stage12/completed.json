@@ -1,0 +1,7 @@
+{
+  "powerCutsPassed": 24,
+  "evidence": "target/ArcSafe-4b8e4ad9-bdb5-42d8-ba35-375e02a8930f",
+  "powerCutsExpected": 24,
+  "repetitions": 1,
+  "measuredCuts": 4
+}

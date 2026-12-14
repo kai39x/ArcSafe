@@ -25,6 +25,12 @@ Choose a Windows x64 download from the [latest release](https://github.com/kai39
 
 In the GUI, drop an archive onto the window or enter its path, choose a new output folder and run **Check archive and disk space**. If the check passes, select **Extract**. To continue a stopped job, open the **Resume** tab and select its journal. The language button is at the top of the window. [Windows guide in Arabic](docs/WINDOWS-ar.md)
 
+### New in v0.2.3
+
+- Max-Space now supports eligible unencrypted PKWARE split ZIP and ZIP64 (`.z01` + `.zip`) on fixed local Windows NTFS. Safe detects a complete set from any part and preserves every volume. [Split archive support](#supported-formats)
+- Eligible unencrypted single-volume 7z, including Solid, can release NTFS allocation after every fully verified block. The lab checked resume and SHA-256 after Hyper-V guest power cuts. [NTFS lab](lab/ntfs/README.md)
+- Independent Deflate ZIP/ZIP64 entries and eligible 7z blocks can decode in parallel. Set **Parallel decode workers** in the GUI or pass `--workers N` to `extract`. Safe and one worker are the defaults. Max-Space requires explicit confirmation. [Benchmarks and recovery checks](lab/performance/README.md)
+
 ### New in v0.2.2
 
 - Persistent desktop preferences for disk reserve, conflicts, progress, language, appearance and Safe 7z decoding.
@@ -35,13 +41,15 @@ In the GUI, drop an archive onto the window or enter its path, choose a new outp
 
 Open **Settings** and select **Save settings** to keep the additional free-space reserve, collision handling, progress details, language, appearance and 7z decoder threads between sessions. On Windows, preferences are stored in `%LOCALAPPDATA%\ArcSafe\settings.json`. The reserve is added to the 8 MiB margin on the output drive. Decoder threads apply to Safe extraction of 7z, including supported split 7z sets. Safe is selected at startup.
 
+**Parallel decode workers** controls independent Deflate ZIP/ZIP64 entries and eligible 7z blocks in Safe and Max-Space. The CLI uses `--workers N` on `extract`. One worker is the default. Resume takes the count from the journal. [Performance results](lab/performance/README.md)
+
 Select **Extract here (keep archive)** to extract beside the source in Safe mode. Existing directories can be reused and existing files are preserved. A conflict stops extraction by default. With **Use a new folder**, ArcSafe can use a fresh sibling folder. Incomplete journals can be opened in **Resume**.
 
 ### New in v0.2.0
 
 - Browse for the archive, output folder and journal from the app. Open the output folder after extraction, or resume a stopped job from the local recent list.
 - Check archive integrity without extracting. Preview and select members, list them from the CLI, or copy the selection into Explorer by dragging.
-- Review Max-Space requirements and measured space recovered. Safe can read supported split ZIP, ZIP64, 7z and RAR sets. Max-Space can reclaim numbered ZIP and ZIP64 sets on local NTFS after confirmation.
+- Review Max-Space requirements and measured space recovered. Safe can read supported split ZIP, ZIP64, 7z and RAR sets. Max-Space can reclaim ZIP and ZIP64 parts on local NTFS after confirmation, including numbered and PKWARE sets.
 - Enable Explorer commands from Settings and optionally sign Windows release builds with SignTool. The release downloads include the portable ZIP, both executables and a SHA-256 manifest.
 
 ### Windows Explorer context menu
@@ -72,7 +80,7 @@ The Windows 11 Explorer drag-out test matched the CLI output and preserved the s
 
 - **Safe** is the default in both interfaces. ArcSafe opens the original read-only and checks files before publishing them without replacing existing files.
 - **Max-Space** extracts, verifies and publishes one entry at a time, then permanently truncates the part of the original it no longer needs. It requires explicit confirmation. Keep a backup if you need the complete original, and keep the source path, output and journal together for recovery.
-- On Windows, Max-Space supports unencrypted ZIP and ZIP64 with verified Stored or Deflate ranges, including raw numbered `.zip.001` sets. All parts, the output and the journal must share a fixed local NTFS volume. The account must be able to write and synchronize the required directories.
+- On Windows, Max-Space supports unencrypted ZIP and ZIP64 with verified Stored or Deflate ranges, including raw `.zip.001` and eligible PKWARE `.z01` + `.zip` sets. It also supports eligible single-volume 7z, releasing space at verified block boundaries. The source, output and journal must share a fixed local NTFS volume. The account must be able to write and synchronize the required directories.
 - Linux Max-Space supports selected local filesystems. macOS provides Safe. [Full limitations](LIMITATIONS.md)
 
 ## CLI quick start
@@ -94,11 +102,11 @@ For Max-Space, add `--mode max-space` to preflight and extraction. Add `--yes` t
 | Encrypted ZIP | Supported AES and legacy ZIP encryption | — |
 | Plain TAR | Regular files and directories | Linux only, contiguous layouts with payload fingerprints |
 | tar.gz, tar.xz, tar.zst, tar.bz2 | Yes | — |
-| Non-solid, unencrypted 7z | Yes | Linux only, independently decodable and checksummed streams |
-| Solid, unencrypted 7z | Yes | — |
+| Non-solid, unencrypted 7z | Yes | Linux or fixed local Windows NTFS, independently decodable and checksummed streams |
+| Solid, unencrypted 7z | Yes | Fixed local Windows NTFS, eligible single-volume archives, one cut per verified block |
 | Unencrypted RAR | Supported single-volume members | — |
 | Numbered ZIP / ZIP64 (`.zip.001`) | Supported. Select any part in the same folder. | Windows only, fixed local NTFS, unencrypted Stored or Deflate with a verified layout |
-| PKWARE ZIP / ZIP64 (`.z01` + `.zip`) | Supported. Select any part in the same folder. | Disabled |
+| PKWARE ZIP / ZIP64 (`.z01` + `.zip`) | Supported. Select any part in the same folder. | Windows only, fixed local NTFS, unencrypted Stored or Deflate, with the central directory and end records on the final `.zip` |
 | Split 7z (`.7z.001`) | Supported for unencrypted archives. | Disabled |
 | RAR volumes (`.part1.rar`, `.rar` + `.r00`) | Supported for complete, unencrypted RAR4/RAR5 sets with volume end records. | Disabled |
 
@@ -114,6 +122,6 @@ cargo build --locked --release --workspace --target x86_64-pc-windows-msvc
 
 The binaries are in `target\x86_64-pc-windows-msvc\release`. The Linux desktop uses X11 or Wayland and OpenGL. [Windows packaging and optional signing](docs/WINDOWS-RELEASE.md)
 
-Windows validation covered Safe and Max-Space on generated ZIP and ZIP64. The NTFS lab recorded 20 single-volume Release CLI guest power-off and resume cases and a first-cut GUI case per format. For numbered ZIP and ZIP64 sets it recorded 24 Release CLI power-off and resume cases across both cuts and measured the space each cut returned to NTFS. [Lab results](lab/ntfs/README.md) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md)
+Windows validation covered Safe and Max-Space on generated ZIP and ZIP64. The NTFS lab recorded 20 single-volume Release CLI guest power-off and resume cases and a first-cut GUI case per format. For both numbered and PKWARE sets it recorded 24 Release CLI guest power-off and resume cases per layout across two cuts, and measured the space returned at each cut. [Lab results](lab/ntfs/README.md) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md)
 
 Licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

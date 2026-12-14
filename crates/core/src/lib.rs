@@ -10,8 +10,9 @@ mod split;
 
 pub use arcsafe_formats::{Entry, Format};
 pub use engine::{
-    Boundary, Event, JournalStatus, clean, extract, extract_checked, extract_with_checkpoints,
-    journal_status, resume, resume_checked, verified_checkpoint,
+    Boundary, Event, JournalStatus, clean, extract, extract_checked,
+    extract_checked_with_checkpoints, extract_with_checkpoints, journal_status, resume,
+    resume_checked, verified_checkpoint,
 };
 pub use fsops::doctor;
 pub use integrity::{IntegrityReport, check_integrity};

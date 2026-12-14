@@ -77,9 +77,26 @@ pub fn zstd(source: &Path, dest: &Path) -> Result<()> {
 }
 
 pub fn seven_zip(path: &Path, entries: &[(&str, &[u8])], solid: bool) -> Result<()> {
+    if solid {
+        return seven_zip_blocks(path, &[entries]);
+    }
+    use sevenz_rust2::{ArchiveEntry, ArchiveWriter};
+    let mut writer = ArchiveWriter::create(path)?;
+    for &(name, bytes) in entries {
+        if name.ends_with('/') {
+            writer.push_archive_entry(ArchiveEntry::new_directory(name), None::<Cursor<&[u8]>>)?;
+        } else {
+            writer.push_archive_entry(ArchiveEntry::new_file(name), Some(Cursor::new(bytes)))?;
+        }
+    }
+    writer.finish()?.sync_all()?;
+    Ok(())
+}
+
+pub fn seven_zip_blocks(path: &Path, blocks: &[&[(&str, &[u8])]]) -> Result<()> {
     use sevenz_rust2::{ArchiveEntry, ArchiveWriter, SourceReader};
     let mut writer = ArchiveWriter::create(path)?;
-    if solid {
+    for entries in blocks {
         writer.push_archive_entries(
             entries
                 .iter()
@@ -90,16 +107,6 @@ pub fn seven_zip(path: &Path, entries: &[(&str, &[u8])], solid: bool) -> Result<
                 .map(|(_, data)| SourceReader::new(Cursor::new(*data)))
                 .collect(),
         )?;
-    } else {
-        for &(name, bytes) in entries {
-            if name.ends_with('/') {
-                writer
-                    .push_archive_entry(ArchiveEntry::new_directory(name), None::<Cursor<&[u8]>>)?;
-            } else {
-                writer
-                    .push_archive_entry(ArchiveEntry::new_file(name), Some(Cursor::new(bytes)))?;
-            }
-        }
     }
     writer.finish()?.sync_all()?;
     Ok(())

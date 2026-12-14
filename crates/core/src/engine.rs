@@ -13,9 +13,12 @@ use std::{
     time::SystemTime,
 };
 
+mod parallel;
+
 #[derive(Clone, Debug)]
 pub enum Event {
     Journal(PathBuf),
+    DecodingBatch(usize),
     File {
         path: String,
         bytes: u64,
@@ -66,6 +69,7 @@ pub enum Boundary {
     Renamed,
     DirectoriesSynced,
     Published,
+    BlockMemberPublished,
     BeforeTruncate,
     Truncated,
     BeforeAllocation,
@@ -110,7 +114,18 @@ pub fn extract_checked(
     reviewed: &Preflight,
     confirmed: bool,
     password: Option<&[u8]>,
+    observer: impl FnMut(Event) -> Result<()>,
+) -> Result<()> {
+    extract_checked_with_checkpoints(request, reviewed, confirmed, password, observer, |_| Ok(()))
+}
+
+pub fn extract_checked_with_checkpoints(
+    request: &Request,
+    reviewed: &Preflight,
+    confirmed: bool,
+    password: Option<&[u8]>,
     mut observer: impl FnMut(Event) -> Result<()>,
+    mut checkpoint: impl FnMut(Boundary) -> Result<()>,
 ) -> Result<()> {
     extract_inner(
         request,
@@ -118,7 +133,7 @@ pub fn extract_checked(
         password,
         Some(reviewed),
         &mut observer,
-        &mut |_| Ok(()),
+        &mut checkpoint,
     )
 }
 
@@ -271,8 +286,11 @@ fn resume_inner(
     if write {
         ensure!(
             journal.plan.ntfs_source.is_some()
-                && journal.plan.format == arcsafe_formats::Format::Zip,
-            "This journal was not created by the Windows NTFS ZIP protocol"
+                && (journal.plan.format == arcsafe_formats::Format::Zip
+                    || (cfg!(feature = "windows-ntfs-seven-zip")
+                        && journal.plan.format == arcsafe_formats::Format::SevenZip
+                        && journal.plan.seven_tail.is_some())),
+            "This journal requires a supported Windows NTFS archive protocol"
         );
         ensure!(
             journal
@@ -280,9 +298,13 @@ fn resume_inner(
                 .entries
                 .iter()
                 .all(|e| matches!(e.check, Check::Crc32(_) | Check::Directory)),
-            "Unsupported NTFS ZIP verification method"
+            "Unsupported NTFS archive verification method"
         );
     }
+    ensure!(
+        !journal.plan.solid_seven() || cfg!(all(windows, feature = "windows-ntfs-seven-zip")),
+        "Solid 7z Max-Space is unavailable on this platform or build"
+    );
     let (mut source, mut volumes) = open_recorded_source(&journal.plan, write)?;
     let _lock = write
         .then(|| lock_archive(&journal.plan.archive))
@@ -488,7 +510,7 @@ fn validate_resume(
             .pending
             .as_ref()
             .filter(|p| p.phase == Phase::Published)
-            .and_then(|p| journal.plan.entries[p.index].extent.as_ref())
+            .and_then(|p| journal.plan.cut_extent(p.index))
             .map(|x| x.header);
         ensure!(
             len == journal.state.length || Some(len) == possible_cut,
@@ -540,7 +562,11 @@ fn run(
     }
     remove_stage_file(&journal.plan)?;
     let mut expected = stamp(source)?;
-    match journal.plan.mode {
+    let mode = journal.plan.mode;
+    match mode {
+        Mode::Safe
+            if volumes.is_none()
+                && parallel::run_safe(source, journal, expected, observer, hook)? => {}
         Mode::Safe => {
             let format = journal.plan.format;
             let threads = journal.plan.options.decoder_threads;
@@ -559,13 +585,7 @@ fn run(
                 );
                 seen[index] = true;
                 if journal.plan.includes(index) && journal.state.completed[index].is_none() {
-                    let entry = entry.clone();
-                    check_space(&journal.plan, &entry)?;
-                    observe_file(journal, &entry, observer)?;
-                    let hash = stage(&journal.plan, &entry, input, observer)?;
-                    hook(Boundary::StageSynced)?;
-                    record_staged(journal, index, hash, hook)?;
-                    publish_staged(journal, None, observer, hook)?;
+                    publish_input(journal, index, input, None, observer, hook)?;
                 } else {
                     let n = io::copy(
                         &mut input.take(entry.size.saturating_add(1)),
@@ -607,12 +627,47 @@ fn run(
                 .as_ref()
                 .map(|tail| arcsafe_formats::SevenCut::new(source, tail))
                 .transpose()?;
-            for index in journal.state.count..journal.plan.entries.len() {
+            while journal.state.count < journal.plan.entries.len() {
+                let index = journal.state.count;
                 ensure!(
                     stamp(source)? == expected,
                     "Archive changed between cut checkpoints"
                 );
+                if journal.plan.options.workers > 1
+                    && volumes.is_none()
+                    && matches!(
+                        journal.plan.format,
+                        arcsafe_formats::Format::Zip | arcsafe_formats::Format::SevenZip
+                    )
+                    && parallel::run_max_batch(
+                        source,
+                        journal,
+                        seven.as_ref(),
+                        expected,
+                        observer,
+                        hook,
+                    )?
+                {
+                    expected = stamp(source)?;
+                    continue;
+                }
                 let entry = journal.plan.entries[index].clone();
+                if entry
+                    .extent
+                    .as_ref()
+                    .is_some_and(|extent| extent.method == 7)
+                {
+                    run_seven_block(
+                        source,
+                        journal,
+                        seven.as_ref().context("Missing saved 7z directory")?,
+                        expected,
+                        observer,
+                        hook,
+                    )?;
+                    expected = stamp(source)?;
+                    continue;
+                }
                 check_space(&journal.plan, &entry)?;
                 observe_file(journal, &entry, observer)?;
                 let mut hash = None;
@@ -621,12 +676,7 @@ fn run(
                     Ok(())
                 };
                 if let Some(extent) = &entry.extent {
-                    if extent.method == 7 {
-                        seven
-                            .as_ref()
-                            .context("Missing saved 7z directory")?
-                            .decode(source, &entry, consume)?;
-                    } else if let Some(parts) = volumes.as_deref_mut() {
+                    if let Some(parts) = volumes.as_deref_mut() {
                         arcsafe_formats::direct(&mut parts.reader()?, extent, consume)?;
                     } else {
                         arcsafe_formats::direct(source, extent, consume)?;
@@ -659,6 +709,75 @@ fn run(
     hook(Boundary::Done)?;
     remove_stage_dir(&journal.plan)?;
     observer(Event::Finished)
+}
+
+fn publish_input(
+    journal: &mut Journal,
+    index: usize,
+    input: &mut dyn Read,
+    source: Option<&File>,
+    observer: Observer<'_>,
+    hook: Hook<'_>,
+) -> Result<()> {
+    let entry = &journal.plan.entries[index];
+    check_space(&journal.plan, entry)?;
+    observe_file(journal, entry, observer)?;
+    let hash = stage(&journal.plan, entry, input, observer)?;
+    hook(Boundary::StageSynced)?;
+    record_staged(journal, index, hash, hook)?;
+    publish_staged(journal, source, observer, hook)
+}
+
+fn run_seven_block(
+    source: &mut File,
+    journal: &mut Journal,
+    decoder: &arcsafe_formats::SevenCut,
+    expected: (u64, SystemTime),
+    observer: Observer<'_>,
+    hook: Hook<'_>,
+) -> Result<()> {
+    let group = journal.plan.seven_group(journal.state.count);
+    let last = group.end - 1;
+    let members = journal.plan.entries[group.clone()].to_vec();
+    let mut last_hash = None;
+    // The decoder holds a mutable stream while publication uses the locked handle for barriers.
+    decoder.decode_block(&mut source.try_clone()?, &members, |offset, input| {
+        let index = group.start + offset;
+        let entry = &members[offset];
+        if let Some(recorded) = &journal.state.completed[index] {
+            let (hash, size) = arcsafe_formats::hash_reader(input)?;
+            ensure!(
+                &hash == recorded && size == entry.size,
+                "7z replay differs from the published file"
+            );
+            return Ok(());
+        }
+        check_space(&journal.plan, entry)?;
+        observe_file(journal, entry, observer)?;
+        let hash = stage(&journal.plan, entry, input, observer)?;
+        ensure!(
+            stamp(source)? == expected,
+            "Archive changed during 7z decoding"
+        );
+        if index == last {
+            last_hash = Some(hash);
+        } else {
+            hook(Boundary::StageSynced)?;
+            record_staged(journal, index, hash, hook)?;
+            publish_staged(journal, Some(source), observer, hook)?;
+        }
+        Ok(())
+    })?;
+    // A pending final publication authorizes a cut on recovery, so record it only after the decoder finishes.
+    hook(Boundary::StageSynced)?;
+    record_staged(
+        journal,
+        last,
+        last_hash.context("7z block's final file was not staged")?,
+        hook,
+    )?;
+    publish_staged(journal, Some(source), observer, hook)?;
+    cut(source, None, journal, expected, observer, hook)
 }
 
 fn observe_file(journal: &Journal, entry: &Entry, observer: Observer<'_>) -> Result<()> {
@@ -956,8 +1075,19 @@ fn publish_staged(
     fsops::sync_dir(&stage_dir(plan))?;
     hook(Boundary::DirectoriesSynced)?;
     let label = entry.path.clone();
+    let boundary = if plan.mode == Mode::MaxSpace
+        && entry
+            .extent
+            .as_ref()
+            .is_some_and(|extent| extent.method == 7)
+        && plan.cut_extent(index).is_none()
+    {
+        Boundary::BlockMemberPublished
+    } else {
+        Boundary::Published
+    };
     journal.append(Record::Published { index })?;
-    hook(Boundary::Published)?;
+    hook(boundary)?;
     observer(Event::Published(label))
 }
 
@@ -1014,7 +1144,8 @@ fn cut(
         .context("No authorized cut")?;
     let index = pending.index;
     let entry = &plan.entries[index];
-    let end = entry.extent.as_ref().context("Missing cut target")?.header;
+    let extent = plan.cut_extent(index).context("Missing cut target")?;
+    let end = extent.header;
     let prev = journal.state.length;
     ensure!(
         pending.phase == Phase::Published && end < prev,
@@ -1026,6 +1157,20 @@ fn cut(
     verify_final(plan, entry, &pending.hash)?;
     fsops::same_device(source, &path)?;
     fsops::same_device(source, &plan.journal)?;
+    if extent.method == 7 {
+        let group = plan.seven_group(index);
+        for member in group.start..index {
+            let entry = &plan.entries[member];
+            let hash = journal.state.completed[member]
+                .as_ref()
+                .context("7z block has an unpublished file")?;
+            verify_final(plan, entry, hash)?;
+            let path = output_path(plan, entry)?;
+            fsops::same_device(source, &path)?;
+            #[cfg(windows)]
+            sync_publication(source, plan, &path, false)?;
+        }
+    }
     #[cfg(windows)]
     {
         ensure!(

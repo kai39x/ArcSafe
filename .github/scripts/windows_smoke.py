@@ -136,12 +136,15 @@ def check_refusal(cli, root, name, data):
 def check_split_zip(cli, root, kind):
     folder = root / kind
     prepare(folder, kind)
-    parts = sorted(folder.glob("source.zip.*"))
+    disks = kind.startswith("disk-")
+    parts = ([folder / name for name in ("source.z01", "source.z02", "source.zip")]
+             if disks else sorted(folder.glob("source.zip.*")))
     original = [path.read_bytes() for path in parts]
     expected = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))["members"]
     selected = parts[1]
     safe = folder / "safe"
-    assert "Archive volumes: 3" in run(cli, "inspect", selected)
+    for part in parts:
+        assert "Archive volumes: 3" in run(cli, "inspect", part)
     run(cli, "extract", selected, "-o", safe)
     cut = folder / "cut"
     journal = folder / "cut.arcsafe-journal"
@@ -150,7 +153,9 @@ def check_split_zip(cli, root, kind):
     run(cli, "extract", *args, success=False)
     assert [path.read_bytes() for path in parts] == original
     assert not cut.exists() and not journal.exists()
-    assert "Archive allocation released:" in run(cli, "extract", *args, "--yes")
+    output = run(cli, "extract", *args, "--yes")
+    released = next(line for line in output.splitlines() if line.startswith("Archive allocation released:"))
+    assert int(released.split(": ", 1)[1].split()[0]) > 0, released
     assert json.loads(run(cli, "status", journal, "--verify-json"))["done"]
     run(cli, "resume", journal, "--yes")
     assert all(path.stat().st_size == 0 for path in parts)
@@ -205,7 +210,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="arcsafe-cli-") as tmp:
         for zip64 in (False, True):
             check_zip(cli, Path(tmp), zip64)
-        for kind in ("split-zip", "split-zip64"):
+        for kind in ("split-zip", "split-zip64", "disk-zip", "disk-zip64"):
             check_split_zip(cli, Path(tmp), kind)
         check_tar_refusal(cli, Path(tmp))
         check_max_space_shortfall(cli, Path(tmp))

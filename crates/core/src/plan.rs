@@ -48,6 +48,8 @@ pub struct Request {
 pub struct ExtractionOptions {
     pub extra_reserve_bytes: u64,
     pub decoder_threads: u32,
+    #[serde(skip_serializing_if = "one_worker")]
+    pub workers: u32,
     pub archive_parent: bool,
 }
 
@@ -56,6 +58,7 @@ impl Default for ExtractionOptions {
         Self {
             extra_reserve_bytes: 0,
             decoder_threads: 1,
+            workers: 1,
             archive_parent: false,
         }
     }
@@ -64,6 +67,7 @@ impl Default for ExtractionOptions {
 impl ExtractionOptions {
     pub const MAX_RESERVE_MIB: u64 = 1024 * 1024;
     pub const MAX_DECODER_THREADS: u32 = 16;
+    pub const MAX_WORKERS: u32 = 16;
 
     pub(crate) fn is_default(&self) -> bool {
         *self == Self::default()
@@ -72,7 +76,8 @@ impl ExtractionOptions {
     fn validate(self, mode: Mode) -> Result<()> {
         ensure!(
             self.extra_reserve_bytes <= Self::MAX_RESERVE_MIB * 1024 * 1024
-                && (1..=Self::MAX_DECODER_THREADS).contains(&self.decoder_threads),
+                && (1..=Self::MAX_DECODER_THREADS).contains(&self.decoder_threads)
+                && (1..=Self::MAX_WORKERS).contains(&self.workers),
             "Invalid extraction preferences"
         );
         ensure!(
@@ -85,6 +90,10 @@ impl ExtractionOptions {
     pub(crate) fn reserve(self) -> u64 {
         MARGIN + self.extra_reserve_bytes
     }
+}
+
+fn one_worker(workers: &u32) -> bool {
+    *workers == 1
 }
 
 #[derive(Clone, Debug)]
@@ -110,6 +119,14 @@ pub struct Preflight {
 }
 
 impl Preflight {
+    pub fn cut_target(&self, index: usize) -> Option<u64> {
+        if self.mode != Mode::MaxSpace {
+            return None;
+        }
+        let entries = &self.inspection.entries;
+        cut_extent(entries.get(index)?, entries.get(index + 1)).map(|extent| extent.header)
+    }
+
     pub fn space_estimate(&self) -> SpaceEstimate {
         SpaceEstimate {
             available_bytes: self.free_bytes,
@@ -474,6 +491,8 @@ pub(crate) fn preflight(
     let fs = fs2::statvfs(output_parent)?;
     let free_bytes = fs.available_space();
     let mut refusal = if mode == Mode::MaxSpace {
+        let solid = inspection.format == arcsafe_formats::Format::SevenZip
+            && inspection.solid == Some(true);
         inspection
             .max_refusal
             .as_ref()
@@ -483,7 +502,9 @@ pub(crate) fn preflight(
                     RefusalKind::SplitArchive
                 } else if inspection.encrypted == Some(true) {
                     RefusalKind::EncryptedArchive
-                } else if cfg!(windows) && inspection.format != arcsafe_formats::Format::Zip {
+                } else if cfg!(windows)
+                    && !matches!(inspection.format, arcsafe_formats::Format::Zip | arcsafe_formats::Format::SevenZip)
+                {
                     RefusalKind::UnsupportedFormat
                 } else if inspection.format == arcsafe_formats::Format::Zip
                     && inspection.entries.iter().any(|entry| {
@@ -500,14 +521,21 @@ pub(crate) fn preflight(
                 Refusal::new(kind, reason.clone())
             })
             .or_else(|| {
+                if solid && !cfg!(all(windows, feature = "windows-ntfs-seven-zip")) {
+                    return Some(Refusal::new(
+                        RefusalKind::UnsupportedLayout,
+                        "Solid 7z Max-Space is unavailable on this platform or build",
+                    ));
+                }
                 #[cfg(windows)]
-                if inspection.format != arcsafe_formats::Format::Zip
+                if !(inspection.format == arcsafe_formats::Format::Zip
+                    || (cfg!(feature = "windows-ntfs-seven-zip") && inspection.seven_tail.is_some()))
                     || inspection.encrypted != Some(false)
                     || (inspection.split && !split_candidate)
                 {
                     return Some(Refusal::new(
                         RefusalKind::UnsupportedFormat,
-                        "Windows Max-Space requires a supported unencrypted ZIP or ZIP64 layout",
+                        "Windows Max-Space requires a supported unencrypted ZIP, ZIP64 or 7z layout",
                     ));
                 }
                 let probe = if let Some(volumes) = &volumes {
@@ -767,14 +795,15 @@ fn estimate<'a>(
     let mut allocated = baseline;
     let mut peak = baseline;
     let mut remaining = original;
-    for entry in entries {
+    let mut entries = entries.into_iter().peekable();
+    while let Some(entry) = entries.next() {
         allocated = allocated
             .checked_add(allocation(entry, unit)?)
             .context("Output allocation overflow")?;
         let reclaimed = round_up(original, unit)?.saturating_sub(round_up(remaining, unit)?);
         peak = peak.max(allocated.saturating_sub(if credit { reclaimed } else { 0 }));
         if mode == Mode::MaxSpace
-            && let Some(extent) = &entry.extent
+            && let Some(extent) = cut_extent(entry, entries.peek().copied())
         {
             let next = extent.header;
             ensure!(next < remaining, "Duplicate or unordered cut boundaries");
@@ -1027,13 +1056,54 @@ fn fingerprint(
 fn cut_ends(entries: &[Entry], mode: Mode, original: u64) -> impl Iterator<Item = u64> + '_ {
     entries
         .iter()
+        .enumerate()
         .rev()
-        .filter_map(|e| e.extent.as_ref().map(|x| x.header))
+        .filter_map(|(index, entry)| cut_extent(entry, entries.get(index + 1)).map(|x| x.header))
         .filter(move |&end| mode == Mode::MaxSpace && end != 0)
         .chain(std::iter::once(original))
 }
 
+fn same_seven_block(entry: &Entry, next: &Entry) -> bool {
+    entry
+        .extent
+        .as_ref()
+        .is_some_and(|extent| extent.method == 7 && next.extent.as_ref() == Some(extent))
+}
+
+fn cut_extent<'a>(entry: &'a Entry, next: Option<&Entry>) -> Option<&'a Extent> {
+    entry
+        .extent
+        .as_ref()
+        .filter(|_| !next.is_some_and(|next| same_seven_block(entry, next)))
+}
+
 impl Plan {
+    pub fn cut_extent(&self, index: usize) -> Option<&Extent> {
+        cut_extent(self.entries.get(index)?, self.entries.get(index + 1))
+    }
+
+    pub fn solid_seven(&self) -> bool {
+        self.mode == Mode::MaxSpace
+            && self
+                .entries
+                .windows(2)
+                .any(|pair| same_seven_block(&pair[0], &pair[1]))
+    }
+
+    pub fn seven_group(&self, index: usize) -> std::ops::Range<usize> {
+        let member = &self.entries[index];
+        let prior = self.entries[..index]
+            .iter()
+            .rev()
+            .take_while(|entry| same_seven_block(member, entry))
+            .count();
+        let following = self.entries[index + 1..]
+            .iter()
+            .take_while(|entry| same_seven_block(member, entry))
+            .count();
+        index - prior..index + 1 + following
+    }
+
     pub fn includes(&self, index: usize) -> bool {
         self.selection
             .as_ref()
@@ -1109,7 +1179,7 @@ impl Plan {
         }
         let mut remaining = self.original;
         if self.mode == Mode::MaxSpace {
-            for entry in &self.entries {
+            for (index, entry) in self.entries.iter().enumerate() {
                 let Some(extent) = &entry.extent else {
                     ensure!(
                         self.format == arcsafe_formats::Format::SevenZip
@@ -1132,14 +1202,28 @@ impl Plan {
                         && ((matches!(method, 0 | 8) && (method != 0 || packed == entry.size))
                             || (method == 7
                                 && self.format == arcsafe_formats::Format::SevenZip
-                                && self.seven_tail.is_some()))
+                                && self.seven_tail.is_some()
+                                && header == data
+                                && packed > 0
+                                && matches!(entry.check, Check::Crc32(_))))
                         && matches!(
                             entry.check,
                             Check::Crc32(_) | Check::Blake3(_) | Check::Directory
                         ),
                     "Journal has an invalid cut extent"
                 );
-                remaining = header;
+                if let Some(next) = self
+                    .entries
+                    .get(index + 1)
+                    .filter(|next| same_seven_block(entry, next))
+                {
+                    ensure!(
+                        entry.ordinal.checked_add(1) == Some(next.ordinal),
+                        "Out-of-order 7z block in journal"
+                    );
+                } else {
+                    remaining = header;
+                }
             }
         }
         let mut expected_ends =

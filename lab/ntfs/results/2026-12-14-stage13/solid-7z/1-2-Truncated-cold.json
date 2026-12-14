@@ -1,0 +1,53 @@
+﻿{
+    "files":  {
+                  "c.bin":  "fb0dcfe806e4ee8ac7858a52f2485bf4a36b0781cce7e3493ef40ad32beac374",
+                  "b.bin":  "289019fae496ebad0c392122502ccf9e3cefbadf7d7f3f048142fb5d8b7dccb1",
+                  "d.bin":  "13b8df8da22813fb2999c5a13a6edeef2a438b2ee111236c168931cbc27853f4",
+                  "a.bin":  "ce0b49fdf6b6b44f757c5ea50ab8205b66871204ebee49ffcd29d85f27836c58"
+              },
+    "storage":  {
+                    "allocated":  2101248,
+                    "free":  4199145472,
+                    "parts":  {
+                                  "source.7z":  {
+                                                    "length":  2097317,
+                                                    "allocated":  2101248
+                                                }
+                              },
+                    "length":  2097317
+                },
+    "archive":  {
+                    "sha256":  "b913262b4c0b7c6cd33338c554b2f375472012c5444fa09c061766b937e65ff0",
+                    "length":  2097317
+                },
+    "journalSha256":  "78630AD2A5A0D0C234C589DD300667B1958F80A1EE21D0C93DF273317D8274C1",
+    "token":  {
+                  "sid":  "S-1-5-21-373151514-1681406736-2402900381-1000",
+                  "groups":  [
+                                 "S-1-5-21-373151514-1681406736-2402900381-513",
+                                 "S-1-1-0",
+                                 "S-1-5-32-545",
+                                 "S-1-5-2",
+                                 "S-1-5-11",
+                                 "S-1-5-15",
+                                 "S-1-5-113",
+                                 "S-1-5-64-10"
+                             ],
+                  "user":  "WIN-NRHLGBBK5QL\\ArcSafeWorker",
+                  "privileges":  [
+                                     "SeChangeNotifyPrivilege",
+                                     "SeIncreaseWorkingSetPrivilege"
+                                 ]
+              },
+    "parts":  {
+
+              },
+    "boot":  "2026-12-14T06:49:24.6793170Z",
+    "state":  {
+                  "completed":  3,
+                  "done":  false,
+                  "index":  3,
+                  "pending":  "Published",
+                  "recordedLength":  2097317
+              }
+}

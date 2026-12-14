@@ -404,7 +404,12 @@ fn refusal_reasons_and_split_signature() -> Result<()> {
     let req = request(base.path(), "solid.7z", Mode::MaxSpace);
     fixture::seven_zip(&req.archive, ITEMS, true)?;
     assert_eq!(inspect(&req.archive)?.solid, Some(true));
-    assert!(plan(&req)?.refusal.unwrap().contains("Solid"));
+    let solid_report = plan(&req)?;
+    if cfg!(all(windows, feature = "windows-ntfs-seven-zip")) {
+        assert!(solid_report.refusal.is_none(), "{:?}", solid_report.refusal);
+    } else {
+        assert!(solid_report.refusal.unwrap().contains("Solid"));
+    }
     let req = request(base.path(), "split.zip", Mode::MaxSpace);
     fixture::zip(&req.archive, ITEMS, false, false, None)?;
     fixture::mark_zip_split(&req.archive)?;

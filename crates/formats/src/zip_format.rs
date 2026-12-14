@@ -324,3 +324,19 @@ pub fn stream_selected(
 ) -> Result<()> {
     stream(file, password, Some(selected), visit)
 }
+
+pub struct ZipMembers(zip::ZipArchive<File>);
+
+impl ZipMembers {
+    pub fn new(file: &File) -> Result<Self> {
+        Ok(Self(zip::ZipArchive::new(file.try_clone()?)?))
+    }
+
+    pub fn read(
+        &mut self,
+        index: usize,
+        visit: impl FnOnce(&mut dyn Read) -> Result<()>,
+    ) -> Result<()> {
+        visit(&mut self.0.by_index(index)?).with_context(|| format!("ZIP entry {index}"))
+    }
+}

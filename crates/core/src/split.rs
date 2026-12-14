@@ -18,13 +18,14 @@ fn cut_allowed(kind: VolumeKind, count: usize) -> bool {
     count > 1
         && ((kind == VolumeKind::ZipChunks
             && cfg!(all(windows, feature = "windows-ntfs-split-zip")))
-            || (kind == VolumeKind::ZipDisks && cfg!(all(windows, feature = "lab-ntfs-zip-disks"))))
+            || (kind == VolumeKind::ZipDisks
+                && cfg!(all(windows, feature = "windows-ntfs-zip-disks"))))
 }
 
 pub(crate) fn cut_disabled() -> Refusal {
     Refusal::new(
         RefusalKind::SplitArchive,
-        "Max-Space is disabled for split archives in this build",
+        "Max-Space is unavailable for this split archive layout or platform. Use Safe to keep all parts.",
     )
 }
 

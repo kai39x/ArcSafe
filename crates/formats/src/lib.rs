@@ -15,7 +15,7 @@ pub use volumes::{
     Joined, VolumeKind, inspect as inspect_volumes, inspect_zip_volumes_for_cut,
     stream as stream_volumes, stream_with_threads as stream_volumes_with_threads,
 };
-pub use zip_format::stream_selected as stream_selected_zip;
+pub use zip_format::{ZipMembers, stream_selected as stream_selected_zip};
 
 pub const MAX_ENTRIES: usize = 100_000;
 pub const MAX_NAME: usize = 1024;

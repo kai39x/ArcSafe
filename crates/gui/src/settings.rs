@@ -35,6 +35,7 @@ pub struct Settings {
     pub language: Language,
     pub theme: Theme,
     pub decoder_threads: u32,
+    pub workers: u32,
 }
 
 impl Default for Settings {
@@ -46,6 +47,7 @@ impl Default for Settings {
             language: Language::English,
             theme: Theme::Obsidian,
             decoder_threads: 1,
+            workers: 1,
         }
     }
 }
@@ -55,6 +57,7 @@ impl Settings {
         ExtractionOptions {
             extra_reserve_bytes: self.reserve_mib * 1024 * 1024,
             decoder_threads: self.decoder_threads,
+            workers: self.workers,
             archive_parent,
         }
     }
@@ -88,8 +91,9 @@ impl Settings {
     fn validate(self) -> Result<()> {
         ensure!(
             self.reserve_mib <= ExtractionOptions::MAX_RESERVE_MIB
-                && (1..=ExtractionOptions::MAX_DECODER_THREADS).contains(&self.decoder_threads),
-            "Saved reserve or 7z thread count is outside the supported range"
+                && (1..=ExtractionOptions::MAX_DECODER_THREADS).contains(&self.decoder_threads)
+                && (1..=ExtractionOptions::MAX_WORKERS).contains(&self.workers),
+            "Saved reserve or worker count is outside the supported range"
         );
         Ok(())
     }
@@ -109,6 +113,7 @@ mod tests {
             language: Language::Arabic,
             theme: Theme::Light,
             decoder_threads: 4,
+            workers: 3,
         };
         assert_eq!(Settings::load(dir.path())?, Settings::default());
         fs::write(dir.path().join("recent.json"), b"[]")?;

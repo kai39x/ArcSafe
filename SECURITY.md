@@ -14,7 +14,7 @@ A decode, checksum, I/O, free-space or synchronization failure stops the job. Th
 
 For a stopped job, retain the source, output and journal. Use `status` to see the recorded checkpoint, `resume` to validate and continue, or `clean` to remove private staged data when it can be regenerated. Never delete a journal for a partly truncated archive.
 
-On Windows, Safe keeps the source read-only even during recovery. After a power failure, a missing final name or journal can require a fresh extraction from the original. Windows Max-Space requires the local NTFS ZIP profile, uses writable directory handles for namespace barriers and stops if synchronization or identity checks fail. [NTFS durability decision](ARCHITECTURE.md#windows-and-local-ntfs)
+On Windows, Safe keeps the source read-only even during recovery. After a power failure, a missing final name or journal can require a fresh extraction from the original. Windows Max-Space requires a verified archive layout on local NTFS, uses writable directory handles for namespace barriers and stops if synchronization or identity checks fail. [NTFS durability decision](ARCHITECTURE.md#windows-and-local-ntfs)
 
 Core, the archive adapters and both interfaces forbid `unsafe`. The small Windows-only `arcsafe-ntfs` crate wraps Win32 calls on borrowed handles and documents each unsafe call. Native dependencies and codecs may also use unsafe code. The application makes no network requests. Archive paths, passwords and contents are processed locally. Journals store paths, sizes and digests, and 7z Max-Space journals store the archive's metadata tail.
 

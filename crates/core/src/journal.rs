@@ -15,6 +15,7 @@ const SELECTIVE_MAGIC: &[u8; 9] = b"ARCSAFE\x02\n";
 const VOLUMES_MAGIC: &[u8; 9] = b"ARCSAFE\x03\n";
 const SPLIT_CUT_MAGIC: &[u8; 9] = b"ARCSAFE\x04\n";
 const OPTIONS_MAGIC: &[u8; 9] = b"ARCSAFE\x05\n";
+const SOLID_SEVEN_MAGIC: &[u8; 9] = b"ARCSAFE\x06\n";
 const MAX_FRAME: usize = 192 * 1024 * 1024;
 const FRAME_DIGEST: usize = 32;
 
@@ -104,7 +105,7 @@ impl State {
                     pending.index == index && pending.phase == Phase::Staged,
                     "Invalid publication record"
                 );
-                if plan.mode == Mode::Safe || plan.entries[index].extent.is_none() {
+                if plan.mode == Mode::Safe || plan.cut_extent(index).is_none() {
                     self.complete()?;
                 } else {
                     pending.phase = Phase::Published;
@@ -129,10 +130,7 @@ impl State {
                         && pending.index == index
                         && pending.phase == Phase::Published
                         && end < self.length
-                        && plan.entries[index]
-                            .extent
-                            .as_ref()
-                            .is_some_and(|e| e.header == end),
+                        && plan.cut_extent(index).is_some_and(|e| e.header == end),
                     "Invalid cut record"
                 );
                 self.length = end;
@@ -217,7 +215,8 @@ impl Journal {
                 || &magic == SELECTIVE_MAGIC
                 || &magic == VOLUMES_MAGIC
                 || &magic == SPLIT_CUT_MAGIC
-                || &magic == OPTIONS_MAGIC,
+                || &magic == OPTIONS_MAGIC
+                || &magic == SOLID_SEVEN_MAGIC,
             "Unknown journal format"
         );
         let file_len = file.metadata()?.len();
@@ -275,7 +274,9 @@ impl Journal {
 }
 
 fn journal_magic(plan: &Plan) -> &'static [u8; 9] {
-    if !plan.options.is_default() {
+    if plan.solid_seven() {
+        SOLID_SEVEN_MAGIC
+    } else if !plan.options.is_default() {
         OPTIONS_MAGIC
     } else if plan.split_cut_ids.is_some() {
         SPLIT_CUT_MAGIC

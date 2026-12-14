@@ -8,7 +8,9 @@ param(
     [ValidateRange(1,20)][int]$Repetitions = 1,
     [switch]$SplitZip,
     [switch]$GuiSplit,
-    [switch]$ZipDisks
+    [switch]$ZipDisks,
+    [string]$CliPath,
+    [string]$SevenZipTool
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
@@ -18,12 +20,16 @@ if ($image.Attached -or $image.VhdFormat -ne 'VHDX' -or $image.VhdType -eq 'Diff
 }
 $name = 'ArcSafe-' + [guid]::NewGuid()
 if ($GuiSplit -and $ZipDisks) { throw 'Choose CLI disk ZIP tests or the numbered ZIP GUI tests' }
+if ($GuiSplit -and $CliPath) { throw 'CliPath is only supported for CLI cases' }
+if ($SevenZipTool -and ($SplitZip -or $ZipDisks -or $GuiSplit -or -not $CliPath)) {
+    throw 'The solid 7z lab requires its own run and a Release CLI path'
+}
 if ($GuiSplit -or $ZipDisks) { $SplitZip = $true }
-$kinds = if ($ZipDisks) { @('disk-zip','disk-zip64') } elseif ($SplitZip) { @('split-zip','split-zip64') } else { @('zip','zip64') }
+$kinds = if ($SevenZipTool) { @('solid-7z') } elseif ($ZipDisks) { @('disk-zip','disk-zip64') } elseif ($SplitZip) { @('split-zip','split-zip64') } else { @('zip','zip64') }
 $workerPassword = ConvertTo-SecureString ('As1!' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
 $run = (New-Item -ItemType Directory -Path "$repo\target\$name").FullName
 Write-Host "Host evidence and disposable disks: $run"
-$pointer = if ($ZipDisks) { 'ntfs-zip-disks-last-run.txt' } elseif ($GuiSplit) { 'ntfs-gui-split-last-run.txt' } else { 'ntfs-last-run.txt' }
+$pointer = if ($SevenZipTool) { 'ntfs-solid-7z-last-run.txt' } elseif ($ZipDisks) { 'ntfs-zip-disks-last-run.txt' } elseif ($GuiSplit) { 'ntfs-gui-split-last-run.txt' } else { 'ntfs-last-run.txt' }
 $run | Set-Content -LiteralPath "$repo\target\$pointer" -Encoding UTF8
 
 function Save-Json($Object, $Path) {
@@ -123,7 +129,7 @@ function Check-Evidence($Folder, $Point, $CutNumber, $File) {
     } -ArgumentList $case
     $observed | Add-Member -NotePropertyName state -NotePropertyValue ($state | ConvertFrom-Json)
     Save-Json $observed $File
-    if ($SplitZip) {
+    if ($SplitZip -or $SevenZipTool) {
         $savedJournal = "$File.journal"
         Copy-Item -FromSession $session -LiteralPath "$guestDir\journal" -Destination $savedJournal
         if ((Get-FileHash -LiteralPath $savedJournal).Hash -ne $observed.journalSha256) {
@@ -151,12 +157,14 @@ if ($GuiSplit) {
     }
     $guiProbe = "$repo\target\gui-split-tools\gui-breakpoint.exe"
     if (-not (Test-Path -LiteralPath $guiProbe -PathType Leaf)) { throw 'Build gui-breakpoint.c first' }
+} elseif ($CliPath) {
+    $worker = (Resolve-Path -LiteralPath $CliPath).Path
 } else {
     $previousFlags = $env:RUSTFLAGS
     Push-Location $repo
     try {
         $env:RUSTFLAGS = '-C target-feature=+crt-static'
-        $feature = if ($ZipDisks) { 'arcsafe-core/lab-ntfs-zip-disks' } elseif ($SplitZip) { 'arcsafe-core/windows-ntfs-split-zip' } else { 'arcsafe-core/windows-ntfs' }
+        $feature = if ($ZipDisks) { 'arcsafe-core/windows-ntfs-zip-disks' } elseif ($SplitZip) { 'arcsafe-core/windows-ntfs-split-zip' } else { 'arcsafe-core/windows-ntfs' }
         $target = if ($ZipDisks) { 'target/ntfs-zip-disks-candidate' } elseif ($SplitZip) { 'target/ntfs-split-candidate' } else { 'target/ntfs-candidate' }
         & cargo build --locked --release --target x86_64-pc-windows-msvc --target-dir $target --features $feature -p arcsafe-cli
         if ($LASTEXITCODE -ne 0) { throw 'Release build failed' }
@@ -167,7 +175,8 @@ if ($GuiSplit) {
     }
 }
 foreach ($kind in $kinds) {
-    & python "$PSScriptRoot\oracle.py" prepare "$run\$kind" --kind $kind
+    $fixtureArgs = if ($SevenZipTool) { @('--seven-tool', $SevenZipTool) } else { @() }
+    & python "$PSScriptRoot\oracle.py" prepare "$run\$kind" --kind $kind @fixtureArgs
     if ($LASTEXITCODE -ne 0) { throw 'Fixture generation failed' }
 }
 $osDisk = (New-VHD -Differencing -Path "$run\guest.vhdx" -ParentPath $image.Path).Path
@@ -359,11 +368,12 @@ try {
     $failures = @()
     $measurementFailed = $false
     $cuts = @(1,2)
-    $measureCuts = if ($SplitZip) { $cuts } else { @(1) }
+    $measureCuts = if ($SplitZip -or $SevenZipTool) { $cuts } else { @(1) }
     $cases = @(foreach ($kind in $kinds) {
         foreach ($cut in $measureCuts) { @{kind=$kind;point='Measure';cut=$cut;repeat=0} }
     })
-    $points = if ($SplitZip) { @('Published','BeforeTruncate','PartTruncated','PartSynced','CutSynced','CutRecorded') }
+    $points = if ($SevenZipTool) { @('BlockMemberPublished','Published','BeforeTruncate','Truncated','CutSynced','CutRecorded') }
+        elseif ($SplitZip) { @('Published','BeforeTruncate','PartTruncated','PartSynced','CutSynced','CutRecorded') }
         else { @('Published','BeforeTruncate','Truncated','CutSynced','CutRecorded') }
     foreach ($kind in $kinds) {
         foreach ($repeat in 1..$Repetitions) {
@@ -386,7 +396,7 @@ try {
             New-Item -ItemType Directory -Path $dir | Out-Null
             (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToString('o')
         } -ArgumentList $guestDir,$activeVolume
-        $namePattern = if ($ZipDisks) { '^source\.(z0[12]|zip)$' } elseif ($SplitZip) { '^source\.zip\.[0-9]{3}$' } else { '^source\.zip$' }
+        $namePattern = if ($SevenZipTool) { '^source\.7z$' } elseif ($ZipDisks) { '^source\.(z0[12]|zip)$' } elseif ($SplitZip) { '^source\.zip\.[0-9]{3}$' } else { '^source\.zip$' }
         $fixtures = @(Get-ChildItem -LiteralPath $folder -File | Where-Object Name -Match $namePattern)
         if ($fixtures.Count -ne $(if ($SplitZip) { 3 } else { 1 })) { throw 'Unexpected generated fixture set' }
         foreach ($fixture in $fixtures) {
@@ -406,7 +416,7 @@ try {
             if ($sample.token.sid -ne $guestInfo.workerSid -or $sample.cut -ne $item.cut) {
                 throw 'Unexpected measurement identity or cut number'
             }
-            $spaceCsv = if ($SplitZip) { "$run\cut-space.csv" } else { "$run\first-cut-space.csv" }
+            $spaceCsv = if ($SplitZip -or $SevenZipTool) { "$run\cut-space.csv" } else { "$run\first-cut-space.csv" }
             [pscustomobject][ordered]@{
                 format=$kind; cut=$item.cut; allocatedBefore=$sample.before.allocated; allocatedAfterEof=$sample.afterEof.allocated
                 allocatedAfter=$sample.after.allocated; freeBefore=$sample.before.free; freeAfterEof=$sample.afterEof.free
@@ -414,7 +424,7 @@ try {
                 allocatedReleased=$sample.allocatedReleased; volumeFreeDelta=$sample.volumeFreeDelta
                 logicalReleased=$sample.logicalReleased
             } | Export-Csv -LiteralPath $spaceCsv -NoTypeInformation -Append -Encoding UTF8
-            if ($SplitZip) {
+            if ($SplitZip -or $SevenZipTool) {
                 & python "$PSScriptRoot\oracle.py" verify-space $folder --cut $item.cut --evidence $samplePath
                 if ($LASTEXITCODE -ne 0) {
                     $measurementFailed = $true
@@ -486,6 +496,7 @@ try {
             partSHA256=($cold.parts | ConvertTo-Json -Depth 4 -Compress)
             observedAllocation=$cold.storage.allocated; observedFree=$cold.storage.free
             aBinSHA256=$cold.files.'a.bin'; subBBinSHA256=$cold.files.'sub/b.bin'
+            publishedSHA256=($cold.files | ConvertTo-Json -Compress)
             journalSHA256=$cold.journalSha256; verified=($null -eq $failure); error=$failure
         } | Export-Csv -LiteralPath "$run\boot-hashes.csv" -NoTypeInformation -Append -Encoding UTF8
         if ($null -ne $failure) {

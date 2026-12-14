@@ -1,0 +1,20 @@
+{
+  "workerSid": "S-1-5-21-345510427-3644625559-1383500509-1000",
+  "serial": "B2D3D80A",
+  "portableZipSHA256": null,
+  "bootBaseline": "target/ArcSafe-1ff4b54b-b5e0-4f10-aaf6-2f36b9fd2a72/guest.vhdx",
+  "barrier": "writable NTFS directories and journal handle",
+  "volume": "\\\\?\\Volume{7b921c35-ea8c-4ec5-a8f3-90e6e6ea8c0b}\\",
+  "partition": "{7b921c35-ea8c-4ec5-a8f3-90e6e6ea8c0b}",
+  "hostOS": "Microsoft Windows NT 10.0.26200.0",
+  "guestOS": "10.0.26100",
+  "uniqueDisk": "600224808A5F5334EBC0D8841F1A54F4",
+  "repetitions": 1,
+  "guestGuiSHA256": null,
+  "vm": "75a9197c-11de-4bb6-9f18-3be9ace59251",
+  "dataVhd": "target/ArcSafe-1ff4b54b-b5e0-4f10-aaf6-2f36b9fd2a72/data.vhdx",
+  "workerSHA256": "0DDB2D14B5F4D094D550905F97DCCCF6419F9AB0490F459EE8B0A01421E86371",
+  "guiSHA256": null,
+  "disk": "{5e2a0554-198a-4751-a300-65e8b5ea7182}",
+  "guestCliSHA256": "0DDB2D14B5F4D094D550905F97DCCCF6419F9AB0490F459EE8B0A01421E86371"
+}

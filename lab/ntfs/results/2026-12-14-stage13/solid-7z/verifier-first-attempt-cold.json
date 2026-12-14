@@ -1,0 +1,50 @@
+﻿{
+    "files":  {
+                  "c.bin":  "fb0dcfe806e4ee8ac7858a52f2485bf4a36b0781cce7e3493ef40ad32beac374"
+              },
+    "storage":  {
+                    "allocated":  4198400,
+                    "free":  4239069184,
+                    "parts":  {
+                                  "source.7z":  {
+                                                    "length":  4194792,
+                                                    "allocated":  4198400
+                                                }
+                              },
+                    "length":  4194792
+                },
+    "archive":  {
+                    "sha256":  "ab13ef4315d90bc57fd8384c7a234fc2dc1a33b297454705bc882a4aa0f71a83",
+                    "length":  4194792
+                },
+    "journalSha256":  "AAE401A1772B3693BFF1B6DBF84A04ED99DD718C901D3EEF21173FFDF6397FED",
+    "token":  {
+                  "sid":  "S-1-5-21-373151514-1681406736-2402900381-1000",
+                  "groups":  [
+                                 "S-1-5-21-373151514-1681406736-2402900381-513",
+                                 "S-1-1-0",
+                                 "S-1-5-32-545",
+                                 "S-1-5-2",
+                                 "S-1-5-11",
+                                 "S-1-5-15",
+                                 "S-1-5-113",
+                                 "S-1-5-64-10"
+                             ],
+                  "user":  "WIN-NRHLGBBK5QL\\ArcSafeWorker",
+                  "privileges":  [
+                                     "SeChangeNotifyPrivilege",
+                                     "SeIncreaseWorkingSetPrivilege"
+                                 ]
+              },
+    "parts":  {
+
+              },
+    "boot":  "2026-12-14T06:42:12.2506930Z",
+    "state":  {
+                  "completed":  1,
+                  "done":  false,
+                  "index":  null,
+                  "pending":  null,
+                  "recordedLength":  4194792
+              }
+}

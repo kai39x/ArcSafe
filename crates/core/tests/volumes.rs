@@ -190,10 +190,12 @@ fn split_profiles_resume_without_modifying_any_part() -> Result<()> {
         assert_eq!(report.inspection.entries.len(), items.len());
         assert_eq!(report.archive, arcsafe_core::archive_path(&parts[0])?);
         assert!(report.refusal.is_none(), "{profile}: {:?}", report.refusal);
-        if matches!(profile, "z01" | "z64") {
+        for selected in &parts {
+            assert_eq!(arcsafe_core::archive_path(selected)?, report.archive);
             assert_eq!(
-                arcsafe_core::inspect(parts.last().unwrap())?.volume_count,
-                Some(parts.len())
+                arcsafe_core::inspect(selected)?.volume_count,
+                Some(parts.len()),
+                "{profile}: {selected:?}"
             );
         }
         assert_eq!(
@@ -210,7 +212,7 @@ fn split_profiles_resume_without_modifying_any_part() -> Result<()> {
         };
         if (cfg!(all(windows, feature = "windows-ntfs-split-zip"))
             && matches!(profile, "zip" | "zip64"))
-            || (cfg!(all(windows, feature = "lab-ntfs-zip-disks"))
+            || (cfg!(all(windows, feature = "windows-ntfs-zip-disks"))
                 && matches!(profile, "z01" | "z64"))
         {
             assert!(
@@ -400,10 +402,13 @@ fn split_zip_resumes_after_killing_the_worker_mid_member() -> Result<()> {
 #[cfg(all(windows, feature = "windows-ntfs-split-zip"))]
 #[test]
 fn ntfs_zip_resumes_from_an_intermediate_part_boundary() -> Result<()> {
-    check_ntfs_split_recovery("zip")
+    for profile in ["zip", "zip64"] {
+        check_ntfs_split_recovery(profile)?;
+    }
+    Ok(())
 }
 
-#[cfg(all(windows, feature = "lab-ntfs-zip-disks"))]
+#[cfg(all(windows, feature = "windows-ntfs-zip-disks"))]
 #[test]
 fn ntfs_disk_zip_resumes_from_an_intermediate_part_boundary() -> Result<()> {
     for profile in ["z01", "z64"] {
@@ -412,7 +417,7 @@ fn ntfs_disk_zip_resumes_from_an_intermediate_part_boundary() -> Result<()> {
     Ok(())
 }
 
-#[cfg(all(windows, feature = "lab-ntfs-zip-disks"))]
+#[cfg(all(windows, feature = "windows-ntfs-zip-disks"))]
 #[test]
 fn ntfs_disk_zip_refuses_inconsistent_physical_footers_before_release() -> Result<()> {
     for profile in ["z01", "z64"] {
@@ -461,7 +466,7 @@ fn ntfs_disk_zip_refuses_inconsistent_physical_footers_before_release() -> Resul
 
 #[cfg(all(
     windows,
-    any(feature = "windows-ntfs-split-zip", feature = "lab-ntfs-zip-disks")
+    any(feature = "windows-ntfs-split-zip", feature = "windows-ntfs-zip-disks")
 ))]
 fn check_ntfs_split_recovery(profile: &str) -> Result<()> {
     use arcsafe_core::{Boundary, extract_with_checkpoints};
@@ -515,6 +520,14 @@ fn check_ntfs_split_recovery(profile: &str) -> Result<()> {
     assert!(resume(&journal, true, None, |_| Ok(())).is_err());
     assert_eq!(fs::read(&parts[1])?, before[1]);
     fs::write(&parts[0], &before[0])?;
+
+    let published = archive.output.join("tail.bin");
+    let mut changed = tail.clone();
+    changed[0] ^= 1;
+    fs::write(&published, &changed)?;
+    assert!(resume(&journal, true, None, |_| Ok(())).is_err());
+    assert_eq!(fs::read(&parts[1])?, before[1]);
+    fs::write(&published, &tail)?;
 
     assert!(resume(&journal, false, None, |_| Ok(())).is_err());
     resume(&journal, true, None, |_| Ok(()))?;

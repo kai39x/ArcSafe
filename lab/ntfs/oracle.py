@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import struct
+import subprocess
 from pathlib import Path
 import zipfile
 
@@ -11,6 +12,7 @@ import zipfile
 POINTS = ("Published", "BeforeTruncate", "Truncated", "CutSynced", "CutRecorded")
 DISK_KINDS = ("disk-zip", "disk-zip64")
 SPLIT_POINTS = ("Published", "BeforeTruncate", "PartTruncated", "PartSynced", "CutSynced", "CutRecorded")
+SEVEN_POINTS = ("BlockMemberPublished", *POINTS)
 
 
 def sha(data):
@@ -74,6 +76,36 @@ def prepare(directory, kind):
     (directory / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
 
+def prepare_solid(directory, tool):
+    directory.mkdir()
+    names = ("a.bin", "b.bin", "c.bin", "d.bin")
+    checksums = {}
+    for name in names:
+        payload = hashlib.shake_256(name.encode()).digest(1024**2)
+        (directory / name).write_bytes(payload)
+        checksums[name] = sha(payload)
+    subprocess.run([tool, "a", "-t7z", "-m0=LZMA2", "-ms=2f", "-mhc=off", "source.7z", *names],
+                   cwd=directory, check=True, capture_output=True)
+    listing = subprocess.check_output([tool, "l", "-slt", "source.7z"], cwd=directory, text=True)
+    blocks = {}
+    for group in listing.split("----------\n", 1)[1].strip().split("\n\n"):
+        fields = dict(line.split(" = ", 1) for line in group.splitlines() if " = " in line)
+        blocks.setdefault(int(fields["Block"]), []).append(fields)
+    if sorted(blocks) != [0, 1] or any(len(block) != 2 for block in blocks.values()):
+        raise ValueError("Expected two solid 7z blocks with two data members per block")
+    sizes = [int(blocks[index][0]["Packed Size"]) for index in range(2)]
+    members = [fields["Path"] for index in (1, 0) for fields in blocks[index]]
+    data = (directory / "source.7z").read_bytes()
+    if data[:6] != b"7z\xbc\xaf\x27\x1c" or struct.unpack_from("<Q", data, 12)[0] != sum(sizes):
+        raise ValueError("Fixture directory does not immediately follow the packed streams")
+    manifest = {
+        "kind": "solid-7z",
+        "prefixes": [{"length": n, "sha256": sha(data[:n])} for n in (len(data), 32 + sizes[0], 32)],
+        "members": [{"path": name, "sha256": checksums[name]} for name in members],
+    }
+    (directory / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+
 def pkware_disks(raw, central, count, volume, wide):
     # Keep physical payload coordinates and use disk-relative central offsets.
     # ZIP64 deliberately exercises the 64-bit offset and disk-number extra fields.
@@ -131,13 +163,17 @@ def verify(manifest, evidence, cut, point):
     prefixes = manifest["prefixes"]
     members = manifest["members"]
     done = point == "Finished"
-    points = SPLIT_POINTS if "partStates" in manifest else POINTS
-    if not done and (point not in points or not 1 <= cut <= len(members)):
+    solid = manifest["kind"] == "solid-7z"
+    points = SEVEN_POINTS if solid else SPLIT_POINTS if "partStates" in manifest else POINTS
+    if not done and (point not in points or not 1 <= cut < len(prefixes)):
         raise ValueError("Unknown cut or checkpoint")
-    completed = len(members) if done else cut if point == "CutRecorded" else cut - 1
-    pending = None if done or point == "CutRecorded" else "Published"
-    expected_state = (completed, pending, None if pending is None else cut - 1,
-                      prefixes[completed]["length"], done)
+    recorded = len(prefixes) - 1 if done else cut if point == "CutRecorded" else cut - 1
+    completed = recorded * (2 if solid else 1)
+    if solid and not done and point != "CutRecorded":
+        completed += 1
+    pending = None if done or point in ("CutRecorded", "BlockMemberPublished") else "Published"
+    expected_state = (completed, pending, None if pending is None else completed,
+                      prefixes[recorded]["length"], done)
     state = evidence["state"]
     actual_state = tuple(state[k] for k in ("completed", "pending", "index", "recordedLength", "done"))
     if actual_state != expected_state:
@@ -167,10 +203,20 @@ def verify(manifest, evidence, cut, point):
         elif point == "Truncated":
             allowed = prefixes[cut - 1:cut + 1]
         else:
-            allowed = [prefixes[cut - 1 if point in ("Published", "BeforeTruncate") else cut]]
+            allowed = [prefixes[cut - 1 if point in ("Published", "BeforeTruncate", "BlockMemberPublished") else cut]]
         if evidence["archive"] not in allowed:
             raise ValueError("Surviving archive length or SHA-256 differs from reference")
-    expected_files = {m["path"]: m["sha256"] for m in members[:len(members) if done else cut]}
+        if solid:
+            storage = evidence["storage"]
+            retained = evidence["archive"]["length"]
+            bound = prefixes[cut - 1]["length"] if point == "Truncated" else retained
+            parts = storage["parts"]
+            if (storage["length"] != retained
+                    or parts != {"source.7z": {"length": retained, "allocated": storage["allocated"]}}
+                    or not 0 <= storage["allocated"] <= (bound + 4095) // 4096 * 4096):
+                raise ValueError("Cold NTFS allocation differs from the surviving 7z prefix")
+    published = completed + int(pending is not None)
+    expected_files = {m["path"]: m["sha256"] for m in members[:published]}
     if evidence["files"] != expected_files:
         raise ValueError("Published names or SHA-256 digests differ from reference")
 
@@ -200,6 +246,17 @@ def check_sample(sample, part_state, per_part):
 
 
 def verify_space(manifest, evidence, cut):
+    if manifest["kind"] == "solid-7z":
+        before, eof, after = (evidence[key] for key in ("before", "afterEof", "after"))
+        old, end = (p["length"] for p in manifest["prefixes"][cut - 1:cut + 1])
+        released = before["allocated"] - after["allocated"]
+        if ((before["length"], eof["length"], after["length"]) != (old, end, end)
+                or after["allocated"] > (end + 4095) // 4096 * 4096
+                or not 0 < released == evidence["allocatedReleased"] == evidence["volumeFreeDelta"]
+                or after["free"] - before["free"] != released
+                or evidence["logicalReleased"] != old - end):
+            raise ValueError("7z block release differs from the measured NTFS allocation or free space")
+        return
     old, end, after_part = split_lengths(manifest, cut)
     # At PartTruncated only the first affected EOF has changed, and trim has not run.
     for sample, length in (("before", old), ("after", end)):
@@ -222,13 +279,19 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["prepare", "verify", "verify-space"])
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--kind", choices=["zip", "zip64", "split-zip", "split-zip64", *DISK_KINDS])
+    parser.add_argument("--kind", choices=["zip", "zip64", "split-zip", "split-zip64", *DISK_KINDS, "solid-7z"])
+    parser.add_argument("--seven-tool", type=Path)
     parser.add_argument("--evidence", type=Path)
     parser.add_argument("--cut", type=int)
-    parser.add_argument("--point", choices=[*dict.fromkeys(POINTS + SPLIT_POINTS), "Finished"])
+    parser.add_argument("--point", choices=[*dict.fromkeys(SEVEN_POINTS + SPLIT_POINTS), "Finished"])
     args = parser.parse_args()
     if args.action == "prepare":
-        prepare(args.directory, args.kind)
+        if args.kind == "solid-7z":
+            if args.seven_tool is None:
+                parser.error("solid-7z requires --seven-tool")
+            prepare_solid(args.directory, args.seven_tool.resolve(strict=True))
+        else:
+            prepare(args.directory, args.kind)
     else:
         manifest = json.loads((args.directory / "manifest.json").read_text(encoding="utf-8-sig"))
         evidence = json.loads(args.evidence.read_text(encoding="utf-8-sig"))

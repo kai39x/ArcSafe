@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)][guid]$Id,
     [ValidateSet('crash','measure','snapshot','inspect','resume')][string]$Action,
-    [ValidateSet('Published','BeforeTruncate','Truncated','CutSynced','CutRecorded','PartTruncated','PartSynced')][string]$Boundary,
+    [ValidateSet('Published','BlockMemberPublished','BeforeTruncate','Truncated','CutSynced','CutRecorded','PartTruncated','PartSynced')][string]$Boundary,
     [ValidateRange(0,2)][int]$Cut
 )
 $ErrorActionPreference = 'Stop'

@@ -400,6 +400,13 @@ impl App {
                         .range(1..=ExtractionOptions::MAX_DECODER_THREADS),
                 );
             });
+            ui.horizontal_wrapped(|ui| {
+                ui.label(lang.text("Parallel decode workers", "عمّال فك الضغط المتوازي"));
+                ui.add(
+                    egui::DragValue::new(&mut draft.workers)
+                        .range(1..=ExtractionOptions::MAX_WORKERS),
+                );
+            });
             if let Some(error) = &self.settings_error {
                 ui.colored_label(
                     ui.visuals().error_fg_color,
@@ -1468,7 +1475,7 @@ impl App {
                                 report.allocated_released_bytes = allocated;
                             }
                         }
-                        Event::Finished => {}
+                        Event::Finished | Event::DecodingBatch(_) => {}
                     },
                     Message::Stopped(result) => {
                         self.messages = None;

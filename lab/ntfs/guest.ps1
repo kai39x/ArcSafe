@@ -23,12 +23,13 @@ $parts = @(Get-ChildItem -LiteralPath $root -File -Filter 'source.zip.*' |
 if ($parts.Count -eq 0 -and (Test-Path -LiteralPath "$root\source.z01")) {
     $parts = @(Get-Item -LiteralPath "$root\source.z01","$root\source.z02","$root\source.zip")
 }
+$solidSeven = Test-Path -LiteralPath "$root\source.7z" -PathType Leaf
 $archive = if ($parts.Count -gt 0) {
     if ($parts.Count -ne 3) { throw 'Expected all three generated ZIP parts' }
     $parts[1].FullName
-} else { Join-Path $root 'source.zip' }
+} elseif ($solidSeven) { Join-Path $root 'source.7z' } else { Join-Path $root 'source.zip' }
 
-if (($Action -eq 'measure' -or ($Action -eq 'snapshot' -and $parts.Count -gt 0)) -and
+if (($Action -eq 'measure' -or ($Action -eq 'snapshot' -and ($parts.Count -gt 0 -or $solidSeven))) -and
     -not ('ArcSafeAllocation' -as [type])) {
     # FILE_STANDARD_INFO.AllocationSize includes cluster rounding. Query through
     # a shared handle while the core still owns and locks the archive.
@@ -98,7 +99,7 @@ if ($Action -eq 'snapshot') {
     foreach ($part in $parts) {
         $partState[$part.Name] = @{length=$part.Length; sha256=(Get-FileHash -LiteralPath $part.FullName).Hash.ToLowerInvariant()}
     }
-    $storage = if ($parts.Count -gt 0) { Measure-Storage }
+    $storage = if ($parts.Count -gt 0 -or $solidSeven) { Measure-Storage }
     if (-not $journalHash) { throw 'No journal survived' }
     @{
         files = $files; archive = $source; parts = $partState; journalSha256 = $journalHash; token=$token; storage=$storage
