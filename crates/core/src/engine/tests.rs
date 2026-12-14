@@ -992,7 +992,13 @@ fn tar_resumes_after_cut_and_stops_on_changed_payload() -> Result<()> {
         Ok(())
     })
     .unwrap_err();
-    assert!(format!("{error:#}").contains("Payload digest mismatch"));
+    assert_eq!(
+        error
+            .downcast_ref::<arcsafe_formats::Damage>()
+            .map(|damage| damage.0),
+        Some("Archive payload digest mismatch"),
+        "{error:#}"
+    );
     assert_eq!(fs::metadata(&job.archive)?.len(), start);
     assert!(!job.output.join("second/b.txt").exists());
     Ok(())

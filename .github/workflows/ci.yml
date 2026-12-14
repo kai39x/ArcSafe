@@ -103,7 +103,7 @@ jobs:
               raise SystemExit('The tag must match the Cargo workspace version.')
           PY
           cd release
-          sha256sum --check --strict SHA256SUMS.txt
+          sed 's/\r$//' SHA256SUMS.txt | sha256sum --check --strict -
       - name: Attest the checked Windows build
         id: attest
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
