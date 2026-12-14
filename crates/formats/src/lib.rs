@@ -9,13 +9,17 @@ mod integrity;
 mod rar;
 mod volumes;
 mod zip_format;
-pub use integrity::{DataCheck, is_damage, verify_data, verify_volume_data};
+pub use integrity::{
+    Damage, DataCheck, Unsupported, ZipPassword, is_damage, is_password_error, verify_data,
+    verify_volume_data,
+};
+pub use rar::{RAR_MEMBER_METHOD, RarCut, decode_rar_range};
 pub use seven::{SevenCut, SevenTail};
 pub use volumes::{
-    Joined, VolumeKind, inspect as inspect_volumes, inspect_zip_volumes_for_cut,
+    Joined, VolumeKind, inspect as inspect_volumes, inspect_volumes_for_cut,
     stream as stream_volumes, stream_with_threads as stream_volumes_with_threads,
 };
-pub use zip_format::{ZipMembers, stream_selected as stream_selected_zip};
+pub use zip_format::{ZipMembers, stream_selected as stream_selected_zip, zip_cut_method};
 
 pub const MAX_ENTRIES: usize = 100_000;
 pub const MAX_NAME: usize = 1024;
@@ -84,6 +88,7 @@ pub struct Inspection {
     pub max_refusal: Option<String>,
     pub entries: Vec<Entry>,
     pub seven_tail: Option<SevenTail>,
+    pub rar_cut: Option<RarCut>,
     pub(crate) rar_missing_checksums: bool,
 }
 
@@ -99,6 +104,7 @@ impl Inspection {
             max_refusal: None,
             entries: Vec::new(),
             seven_tail: None,
+            rar_cut: None,
             rar_missing_checksums: false,
         }
     }
@@ -147,7 +153,7 @@ pub fn detect(file: &mut File) -> Result<(Format, bool)> {
     } else if recognizable_tar(&probe) {
         (Format::Tar, false)
     } else {
-        bail!("Unrecognized archive signature");
+        bail!(Unsupported("Unrecognized archive signature".into()));
     };
     file.rewind()?;
     Ok(result)
@@ -263,7 +269,7 @@ fn index_tar(file: &mut File, info: &mut Inspection) -> Result<()> {
     })?;
     if info.format != Format::Tar {
         info.max_refusal =
-            Some("Compressed TAR is a single stream with no verified cut boundaries".into());
+            Some("Compressed TAR has no verified boundaries for Max-Space; use Safe mode".into());
     } else if !contiguous {
         info.max_refusal =
             Some("TAR contains extended headers outside the supported cut layout".into());
@@ -311,15 +317,16 @@ pub fn direct(
             visit(&mut decoder)?;
             ensure!(
                 decoder.total_in() == extent.packed,
-                "Deflate stream does not match indexed extent"
+                Damage("Deflate stream does not match indexed extent")
             );
             return Ok(());
         }
+        9 | 12 | 14 | 93 => return zip_format::decode_extent(packed, extent.method, visit),
         _ => bail!("Unsupported compression method for direct extraction"),
     }
     ensure!(
         packed.limit() == 0,
-        "Indexed extent is truncated or was not fully consumed"
+        Damage("Indexed extent is truncated or was not fully consumed")
     );
     Ok(())
 }

@@ -19,7 +19,9 @@ fn cut_allowed(kind: VolumeKind, count: usize) -> bool {
         && ((kind == VolumeKind::ZipChunks
             && cfg!(all(windows, feature = "windows-ntfs-split-zip")))
             || (kind == VolumeKind::ZipDisks
-                && cfg!(all(windows, feature = "windows-ntfs-zip-disks"))))
+                && cfg!(all(windows, feature = "windows-ntfs-zip-disks")))
+            || (kind == VolumeKind::SevenChunks
+                && cfg!(all(windows, feature = "windows-ntfs-split-seven"))))
 }
 
 pub(crate) fn cut_disabled() -> Refusal {
@@ -31,7 +33,7 @@ pub(crate) fn cut_disabled() -> Refusal {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct PartStamp {
-    path: PathBuf,
+    pub(crate) path: PathBuf,
     length: u64,
     modified: SystemTime,
 }
@@ -50,6 +52,10 @@ pub(crate) struct Manifest {
 }
 
 impl Manifest {
+    pub fn paths(&self) -> impl Iterator<Item = &Path> {
+        self.parts.iter().map(|part| part.path.as_path())
+    }
+
     pub fn part_ends(&self) -> impl Iterator<Item = u64> + '_ {
         self.parts.iter().scan(0, |sum, part| {
             *sum += part.length;
@@ -83,9 +89,28 @@ impl Manifest {
                 && self.parts[0].path == first,
             "Invalid split archive manifest"
         );
+        let (family, stem, position) = first
+            .file_name()
+            .and_then(|name| name.to_str())
+            .and_then(parse)
+            .context("Invalid first archive volume name")?;
+        ensure!(
+            position == Position::Number(1) && family.kind() == self.kind,
+            "Archive volume name does not match its manifest"
+        );
         let mut unique = BTreeSet::new();
         let mut length = 0u64;
-        for (part, digest) in self.parts.iter().zip(&self.digests) {
+        for (index, (part, digest)) in self.parts.iter().zip(&self.digests).enumerate() {
+            let position = if family == Naming::ZipDisks && index + 1 == self.parts.len() {
+                Position::ZipTail
+            } else {
+                Position::Number(index + 1)
+            };
+            let name = part
+                .path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .and_then(parse);
             ensure!(
                 part.path.parent() == first.parent()
                     && part.path.is_absolute()
@@ -93,6 +118,9 @@ impl Manifest {
                     && (archive_parent || !part.path.starts_with(output))
                     && part.path != journal
                     && part.length > 0
+                    && name.is_some_and(|(kind, prefix, index)| kind == family
+                        && same_stem(stem, prefix)
+                        && index == position)
                     && blake3::Hash::from_hex(digest).is_ok(),
                 "Invalid split archive part"
             );
@@ -120,7 +148,7 @@ impl Volumes {
         let Some((kind, ordered)) = discover(path)? else {
             return Ok(None);
         };
-        Ok(Some(Self::open_parts(kind, ordered, false, false)?))
+        Ok(Some(Self::open_parts(kind, ordered, false, false, false)?))
     }
 
     pub fn for_extract(path: &Path, max: bool) -> Result<Option<Self>> {
@@ -128,20 +156,53 @@ impl Volumes {
             return Ok(None);
         };
         let writable = max && cut_allowed(kind, ordered.len());
-        Ok(Some(Self::open_parts(kind, ordered, writable, false)?))
+        Ok(Some(Self::open_parts(
+            kind, ordered, writable, false, writable,
+        )?))
     }
 
-    pub fn reopen_cut(recorded: &Manifest, first: &Path, write: bool) -> Result<Self> {
+    pub fn reopen_cut(
+        recorded: &Manifest,
+        first: &Path,
+        write: bool,
+        delete_consumed: bool,
+        retained: u64,
+    ) -> Result<Self> {
         ensure!(
             cut_allowed(recorded.kind, recorded.parts.len()),
             cut_disabled()
         );
-        let (kind, ordered) = discover(first)?.context("The original ZIP part set is missing")?;
+        if delete_consumed {
+            let mut base = 0u64;
+            let mut ordered = Vec::new();
+            let mut missing = false;
+            for (index, part) in recorded.parts.iter().enumerate() {
+                if fsops::metadata(&part.path)?.is_some() {
+                    ensure!(
+                        !missing,
+                        "Archive part exists beyond a missing part: {}",
+                        part.path.display()
+                    );
+                    ordered.push(part.path.clone());
+                } else {
+                    ensure!(
+                        index != 0 && base >= retained,
+                        "Archive part missing without a recorded cut: {}",
+                        part.path.display()
+                    );
+                    missing = true;
+                }
+                base += part.length;
+            }
+            return Self::open_parts(recorded.kind, ordered, write, true, delete_consumed);
+        }
+        let (kind, ordered) =
+            discover(first)?.context("The original archive part set is missing")?;
         ensure!(
             kind == recorded.kind && ordered.iter().eq(recorded.parts.iter().map(|p| &p.path)),
-            "The original ZIP part set has changed"
+            "The original archive part set has changed"
         );
-        Self::open_parts(kind, ordered, write, true)
+        Self::open_parts(kind, ordered, write, true, false)
     }
 
     fn open_parts(
@@ -149,13 +210,14 @@ impl Volumes {
         ordered: Vec<PathBuf>,
         write: bool,
         retained: bool,
+        delete_consumed: bool,
     ) -> Result<Self> {
         let mut files = Vec::new();
         let mut parts = Vec::new();
         let mut bytes = 0u64;
-        for path in ordered {
+        for (index, path) in ordered.into_iter().enumerate() {
             let file = if write {
-                fsops::archive(&path, true)
+                fsops::release_part(&path, delete_consumed && index != 0)
             } else {
                 fsops::volume(&path)
             }
@@ -185,7 +247,7 @@ impl Volumes {
     }
 
     pub fn inspect_cut(&mut self) -> Result<Inspection> {
-        match arcsafe_formats::inspect_zip_volumes_for_cut(self.kind, &mut self.files) {
+        match arcsafe_formats::inspect_volumes_for_cut(self.kind, &mut self.files) {
             Ok(result) => {
                 self.unchanged()?;
                 Ok(result)
@@ -227,8 +289,15 @@ impl Volumes {
         anyhow::bail!("ZIP part release requires local NTFS");
     }
 
-    // Only a contiguous prefix can survive a cut. Keep zero-length names
-    // so the manifest and file IDs remain usable after a reboot.
+    pub fn check_ids(&self, recorded: &[NtfsPartId]) -> Result<()> {
+        ensure!(
+            recorded.starts_with(&self.ids()?),
+            "NTFS archive part identity changed"
+        );
+        Ok(())
+    }
+
+    // Only a contiguous prefix can survive a cut, including retained empty parts.
     pub fn retained_length(&self, manifest: &Manifest) -> Result<u64> {
         let mut total = 0u64;
         let mut shortened = false;
@@ -236,12 +305,46 @@ impl Volumes {
             let length = file.metadata()?.len();
             ensure!(
                 length <= original.length && (!shortened || length == 0),
-                "Archive parts do not form a contiguous retained ZIP prefix"
+                "Archive parts do not form a contiguous retained prefix"
             );
             total += length;
             shortened |= length != original.length;
         }
         Ok(total)
+    }
+
+    #[cfg(windows)]
+    pub fn prune(
+        &mut self,
+        manifest: &Manifest,
+        retained: u64,
+        source: &File,
+        mut deleted: impl FnMut() -> Result<()>,
+    ) -> Result<()> {
+        let ends: Vec<_> = manifest.part_ends().collect();
+        while self.files.len() > 1 && retained <= ends[self.files.len() - 2] {
+            let file = self.files.last().context("Missing part handle")?;
+            let part = self.parts.last().context("Missing part name")?;
+            fsops::identity_matches(file, &part.path)?;
+            fsops::single_link(file)?;
+            ensure!(
+                file.metadata()?.len() == 0 && fsops::allocated_bytes(file)? == Some(0),
+                "Refusing to delete an archive part that still has data or allocation: {}",
+                part.path.display()
+            );
+            arcsafe_ntfs::unlink_empty_part(file)
+                .with_context(|| format!("Cannot delete consumed part {}", part.path.display()))?;
+            let part = self.parts.pop().expect("part name checked above");
+            drop(self.files.pop());
+            fsops::flush_dir(source, part.path.parent().context("Missing part parent")?)?;
+            ensure!(
+                fsops::metadata(&part.path)?.is_none(),
+                "Consumed part name still exists: {}",
+                part.path.display()
+            );
+            deleted()?;
+        }
+        Ok(())
     }
 
     #[cfg(windows)]
@@ -397,6 +500,21 @@ enum Naming {
     RarLegacy,
 }
 
+impl Naming {
+    fn kind(self) -> VolumeKind {
+        match self {
+            Self::ZipChunks => VolumeKind::ZipChunks,
+            Self::SevenChunks => VolumeKind::SevenChunks,
+            Self::ZipDisks => VolumeKind::ZipDisks,
+            Self::RarParts | Self::RarLegacy => VolumeKind::Rar,
+        }
+    }
+}
+
+fn same_stem(a: &str, b: &str) -> bool {
+    a == b || (cfg!(windows) && a.eq_ignore_ascii_case(b))
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Position {
     Number(usize),
@@ -433,9 +551,7 @@ fn discover(path: &Path) -> Result<Option<(VolumeKind, Vec<PathBuf>)>> {
         let Some((candidate, other_stem, position)) = file.to_str().and_then(parse) else {
             continue;
         };
-        if candidate != family
-            || !(other_stem == stem || (cfg!(windows) && other_stem.eq_ignore_ascii_case(stem)))
-        {
+        if candidate != family || !same_stem(stem, other_stem) {
             continue;
         }
         let path = parent.join(file);
@@ -479,13 +595,7 @@ fn discover(path: &Path) -> Result<Option<(VolumeKind, Vec<PathBuf>)>> {
     if family == Naming::ZipDisks {
         paths.push(tail.with_context(|| format!("Missing final ZIP part {stem}.zip"))?);
     }
-    let kind = match family {
-        Naming::ZipChunks => VolumeKind::ZipChunks,
-        Naming::SevenChunks => VolumeKind::SevenChunks,
-        Naming::ZipDisks => VolumeKind::ZipDisks,
-        Naming::RarParts | Naming::RarLegacy => VolumeKind::Rar,
-    };
-    Ok(Some((kind, paths)))
+    Ok(Some((family.kind(), paths)))
 }
 
 pub(crate) fn first_path(path: PathBuf) -> Result<PathBuf> {

@@ -1,4 +1,12 @@
 use super::*;
+use std::io::Take;
+
+const LZMA_DICTIONARY_MAX: u32 = 64 * 1024 * 1024;
+const ZSTD_WINDOW_LOG_MAX: u32 = 27;
+
+pub fn zip_cut_method(method: u16) -> bool {
+    matches!(method, 0 | 8) || (cfg!(windows) && matches!(method, 9 | 12 | 14 | 93))
+}
 
 struct Header {
     local: u64,
@@ -95,6 +103,10 @@ fn index_entries(reader: impl Read + Seek, info: &mut Inspection) -> Result<Vec<
         let method = match item.compression() {
             zip::CompressionMethod::Stored => 0,
             zip::CompressionMethod::Deflated => 8,
+            zip::CompressionMethod::Deflate64 => 9,
+            zip::CompressionMethod::Bzip2 => 12,
+            zip::CompressionMethod::Lzma => 14,
+            zip::CompressionMethod::Zstd => 93,
             _ => u16::MAX,
         };
         let encrypted = item.encrypted();
@@ -199,7 +211,7 @@ fn prove_layout(
     for idx in order {
         let h = &headers[idx];
         ensure!(
-            h.method == 0 || h.method == 8,
+            zip_cut_method(h.method),
             "ZIP compression method {} requires Safe mode",
             h.method
         );
@@ -259,9 +271,117 @@ fn prove_layout(
                 "Stored ZIP entry has unequal sizes"
             );
         }
+        if h.method == 14 {
+            ensure!(
+                flags & 2 != 0,
+                "ZIP LZMA without an end-of-stream marker requires Safe mode"
+            );
+            file.seek(SeekFrom::Start(h.data))?;
+            lzma_properties(&mut file.take(h.compressed))?;
+        }
         previous_end = end;
     }
     Ok(marker.then_some(first))
+}
+
+fn lzma_properties(input: &mut impl Read) -> Result<(u8, u32)> {
+    let mut header = [0; 9];
+    input
+        .read_exact(&mut header)
+        .context("Truncated ZIP LZMA properties")?;
+    ensure!(
+        word(&header, 2) == 5,
+        "ZIP LZMA properties must be five bytes"
+    );
+    let props = header[4];
+    let dict = dword(&header, 5);
+    ensure!(
+        props < 225 && dict <= LZMA_DICTIONARY_MAX,
+        "ZIP LZMA properties are invalid or exceed the 64 MiB dictionary limit"
+    );
+    Ok((props, dict))
+}
+
+pub(crate) fn decode_extent<R: Read>(
+    packed: Take<R>,
+    method: u16,
+    visit: impl FnOnce(&mut dyn Read) -> Result<()>,
+) -> Result<()> {
+    let buffer = BufReader::new(packed);
+    let buffer = match method {
+        9 => {
+            let mut decoder = StrictDeflate64 {
+                input: buffer,
+                inflater: Box::new(deflate64::InflaterManaged::new()),
+            };
+            visit(&mut decoder)?;
+            ensure!(
+                decoder.inflater.finished(),
+                Damage("Deflate64 stream has no final block")
+            );
+            decoder.input
+        }
+        12 => {
+            let mut decoder = bzip2::bufread::BzDecoder::new(buffer);
+            visit(&mut decoder)?;
+            decoder.into_inner()
+        }
+        14 => {
+            let mut buffer = buffer;
+            let (props, dict) = lzma_properties(&mut buffer)?;
+            let mut decoder =
+                lzma_rust2::LzmaReader::new_with_props(buffer, u64::MAX, props, dict, None)?;
+            visit(&mut decoder)?;
+            decoder.into_inner()
+        }
+        93 => {
+            let mut decoder = zstd::Decoder::with_buffer(buffer)?.single_frame();
+            decoder.window_log_max(ZSTD_WINDOW_LOG_MAX)?;
+            visit(&mut decoder)?;
+            decoder.finish()
+        }
+        _ => bail!("No bounded decoder for ZIP method {method}"),
+    };
+    ensure!(
+        buffer.buffer().is_empty() && buffer.get_ref().limit() == 0,
+        Damage("ZIP decoder did not consume the exact indexed range")
+    );
+    Ok(())
+}
+
+// The stock reader can report EOF even when the final block is missing.
+struct StrictDeflate64<R> {
+    input: R,
+    inflater: Box<deflate64::InflaterManaged>,
+}
+
+impl<R: BufRead> Read for StrictDeflate64<R> {
+    fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+        if out.is_empty() {
+            return Ok(0);
+        }
+        while !self.inflater.finished() {
+            let data = self.input.fill_buf()?;
+            let result = self.inflater.inflate(data, out);
+            self.input.consume(result.bytes_consumed);
+            if result.data_error {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "Invalid Deflate64 stream",
+                ));
+            }
+            if result.bytes_written != 0 {
+                return Ok(result.bytes_written);
+            }
+            if result.bytes_consumed == 0 && !self.inflater.finished() {
+                return Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "Incomplete Deflate64 stream",
+                ));
+            }
+        }
+        Ok(0)
+    }
 }
 
 fn word(bytes: &[u8], at: usize) -> u16 {
@@ -304,10 +424,7 @@ pub fn stream(
         }
         let encrypted = zip.by_index_raw(ordinal)?.encrypted();
         let mut item = if encrypted {
-            zip.by_index_decrypt(
-                ordinal,
-                password.context("Encrypted ZIP requires a password")?,
-            )?
+            zip.by_index_decrypt(ordinal, password.context(crate::ZipPassword)?)?
         } else {
             zip.by_index(ordinal)?
         };

@@ -170,7 +170,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-cli"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "anyhow",
  "arcsafe-core",
@@ -181,7 +181,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-core"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "anyhow",
  "arcsafe-formats",
@@ -198,17 +198,20 @@ dependencies = [
  "tempfile",
  "unicode-normalization",
  "uuid",
+ "zip",
 ]
 
 [[package]]
 name = "arcsafe-formats"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "anyhow",
  "blake3",
  "bzip2",
  "crc32fast",
+ "deflate64",
  "flate2",
+ "lzma-rust2",
  "rars",
  "serde",
  "sevenz-rust2",
@@ -220,7 +223,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-gui"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "anyhow",
  "arcsafe-core",
@@ -237,14 +240,14 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-ntfs"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "arcsafe-testsupport"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "anyhow",
  "bzip2",
@@ -788,6 +791,12 @@ name = "cursor-icon"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
+
+[[package]]
+name = "deflate64"
+version = "0.1.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ac6b926516df9c60bfa16e107b21086399f8285a44ca9711344b9e553c5146e2"
 
 [[package]]
 name = "digest"
@@ -3906,6 +3915,7 @@ dependencies = [
  "bzip2",
  "constant_time_eq 0.4.2",
  "crc32fast",
+ "deflate64",
  "flate2",
  "getrandom",
  "hmac",

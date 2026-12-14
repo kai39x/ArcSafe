@@ -180,6 +180,7 @@ pub(super) fn run_max_batch(
     );
     let mut expected = expected;
     for job in decoded {
+        check_seven_space(journal, job.entries.clone())?;
         for (index, bytes) in job.entries.zip(job.members?) {
             publish_input(
                 journal,

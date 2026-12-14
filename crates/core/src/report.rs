@@ -7,6 +7,14 @@ pub struct SpaceEstimate {
     pub peak_required_bytes: Option<u64>,
     pub expected_logical_release: Option<u64>,
     pub expected_allocated_release: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub largest_seven_block: Option<SevenBlockSpace>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SevenBlockSpace {
+    pub unpacked_bytes: u64,
+    pub required_bytes: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,6 +44,68 @@ pub enum RefusalKind {
     OutputSpace { available: u64, required: u64 },
     JournalSpace { available: u64, required: u64 },
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FailureKind {
+    Space,
+    Corrupt,
+    Password,
+    Unavailable,
+    Conflict,
+    Other,
+}
+
+impl FailureKind {
+    pub fn classify(error: &anyhow::Error) -> Self {
+        if let Some(failure) = error.downcast_ref::<JobFailure>() {
+            return failure.kind;
+        }
+        if let Some(refusal) = error.downcast_ref::<Refusal>() {
+            return match refusal.kind {
+                RefusalKind::OutputSpace { .. } | RefusalKind::JournalSpace { .. } => Self::Space,
+                RefusalKind::OutputExists | RefusalKind::JournalExists => Self::Conflict,
+                _ => Self::Unavailable,
+            };
+        }
+        if arcsafe_formats::is_password_error(error) {
+            return Self::Password;
+        }
+        if arcsafe_formats::is_damage(error) {
+            return Self::Corrupt;
+        }
+        if error
+            .downcast_ref::<arcsafe_formats::Unsupported>()
+            .is_some()
+        {
+            return Self::Unavailable;
+        }
+        if error.chain().any(|cause| {
+            cause.downcast_ref::<std::io::Error>().is_some_and(|io| {
+                matches!(
+                    io.kind(),
+                    std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded
+                )
+            })
+        }) {
+            return Self::Space;
+        }
+        Self::Other
+    }
+}
+
+#[derive(Debug)]
+pub struct JobFailure {
+    pub kind: FailureKind,
+    pub detail: String,
+}
+
+impl fmt::Display for JobFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.detail)
+    }
+}
+
+impl std::error::Error for JobFailure {}
 
 #[derive(Debug)]
 pub struct Refusal {

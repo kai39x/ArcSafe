@@ -7,9 +7,35 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import winreg
 import zipfile
 
 from package_windows import BINARY_NAMES, MANIFEST, PACKAGE_NAME, digest
+
+MENU = r"Software\Classes\SystemFileAssociations\.zip\shell\ArcSafe.Archive"
+EXTRACT_VERBS = {
+    "04.Here": ("Extract here", "here-review"),
+    "05.Folder": ("Extract to folder…", "folder"),
+    "06.HereKeepArchive": ("Extract here (keep archive)", "here-keep"),
+}
+
+
+def registry_value(path, name):
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
+            return winreg.QueryValueEx(key, name)[0]
+    except FileNotFoundError:
+        return None
+
+
+def explorer_menu():
+    if registry_value(MENU, "MUIVerb") is None:
+        return None
+    return {
+        verb: (registry_value(rf"{MENU}\shell\{verb}", "MUIVerb"),
+               registry_value(rf"{MENU}\shell\{verb}\command", ""))
+        for verb in ("01.Check", *EXTRACT_VERBS)
+    }
 
 
 def msi_property(api, path, name):
@@ -102,16 +128,25 @@ def verify_release(folder):
         check_safe(portable / "arcsafe.exe", root / "portable sample")
 
         installed = root / "ArcSafe installed"
+        menu_before = explorer_menu()
         try:
             msiexec(root / "install.log", "/i", installer, install_dir=installed)
             for name in BINARY_NAMES:
                 assert digest(installed / name) == manifest[name], name
             check_safe(installed / "arcsafe.exe", root / "installed sample")
+            menu = explorer_menu()
+            if menu_before is None:
+                assert menu is not None, "MSI did not register the ArcSafe menu under HKCU"
+                for verb, (label, action) in EXTRACT_VERBS.items():
+                    assert menu[verb] == (label, f'"{installed / "arcsafe-gui.exe"}" --explorer {action} "%1"')
+            else:
+                assert menu == menu_before, "MSI replaced an existing Explorer registration"
         finally:
             if api.MsiQueryProductStateW(product) == 5:  # INSTALLSTATE_DEFAULT
                 msiexec(root / "uninstall.log", "/x", product)
         assert not any((installed / name).exists() for name in BINARY_NAMES)
-    print("SHA-256, portable Safe extraction, MSI installation and removal passed.")
+        assert explorer_menu() == menu_before, "MSI removal changed the previous Explorer registration"
+    print("SHA-256, portable Safe extraction, per-user MSI and Explorer menu lifecycle passed.")
 
 
 if __name__ == "__main__":

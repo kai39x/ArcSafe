@@ -16,6 +16,9 @@ const VOLUMES_MAGIC: &[u8; 9] = b"ARCSAFE\x03\n";
 const SPLIT_CUT_MAGIC: &[u8; 9] = b"ARCSAFE\x04\n";
 const OPTIONS_MAGIC: &[u8; 9] = b"ARCSAFE\x05\n";
 const SOLID_SEVEN_MAGIC: &[u8; 9] = b"ARCSAFE\x06\n";
+const DESTINATION_MAGIC: &[u8; 9] = b"ARCSAFE\x07\n";
+const DELETED_PARTS_MAGIC: &[u8; 9] = b"ARCSAFE\x08\n";
+const RAR_MAGIC: &[u8; 9] = b"ARCSAFE\x09\n";
 const MAX_FRAME: usize = 192 * 1024 * 1024;
 const FRAME_DIGEST: usize = 32;
 
@@ -168,16 +171,17 @@ impl Journal {
     pub fn create(plan: Plan) -> Result<Self> {
         plan.validate()?;
         let parent = plan.journal.parent().context("Missing journal parent")?;
+        let magic = journal_magic(&plan);
+        let initial = serde_json::to_vec(&plan)?;
+        plan.options.check_keep_free(
+            parent,
+            magic.len() as u64 + frame_size(initial.len()),
+            true,
+        )?;
         let mut temp = tempfile::NamedTempFile::new_in(parent)?;
         fs2::FileExt::try_lock_exclusive(temp.as_file())?;
-        let magic = journal_magic(&plan);
         temp.write_all(magic)?;
-        let previous = write_frame(
-            &mut temp,
-            magic,
-            &[0; FRAME_DIGEST],
-            &serde_json::to_vec(&plan)?,
-        )?;
+        let previous = write_frame(&mut temp, magic, &[0; FRAME_DIGEST], &initial)?;
         temp.as_file().sync_all()?;
         let valid_end = temp.stream_position()?;
         let file = temp
@@ -216,7 +220,10 @@ impl Journal {
                 || &magic == VOLUMES_MAGIC
                 || &magic == SPLIT_CUT_MAGIC
                 || &magic == OPTIONS_MAGIC
-                || &magic == SOLID_SEVEN_MAGIC,
+                || &magic == SOLID_SEVEN_MAGIC
+                || &magic == DESTINATION_MAGIC
+                || &magic == DELETED_PARTS_MAGIC
+                || &magic == RAR_MAGIC,
             "Unknown journal format"
         );
         let file_len = file.metadata()?.len();
@@ -254,6 +261,7 @@ impl Journal {
 
     pub fn append(&mut self, record: Record) -> Result<()> {
         let bytes = serde_json::to_vec(&record)?;
+        self.check_frame_space(bytes.len())?;
         // Repair only a partial trailing frame. A complete bad digest is
         // treated as corruption, even for the last record.
         if self.file.metadata()?.len() != self.valid_end {
@@ -271,10 +279,40 @@ impl Journal {
         self.valid_end = self.file.stream_position()?;
         self.state.apply(record, &self.plan)
     }
+
+    pub fn check_record_space(&self, record: &Record) -> Result<()> {
+        if self.plan.options.extra_reserve_bytes == 0 {
+            return Ok(());
+        }
+        self.check_frame_space(serde_json::to_vec(record)?.len())
+    }
+
+    fn check_frame_space(&self, bytes: usize) -> Result<()> {
+        let parent = self
+            .plan
+            .journal
+            .parent()
+            .context("Missing journal parent")?;
+        self.plan
+            .options
+            .check_keep_free(parent, frame_size(bytes), true)
+    }
+}
+
+fn frame_size(payload: usize) -> u64 {
+    (size_of::<u32>() + payload + FRAME_DIGEST) as u64
 }
 
 fn journal_magic(plan: &Plan) -> &'static [u8; 9] {
-    if plan.solid_seven() {
+    if plan.delete_consumed_split {
+        DELETED_PARTS_MAGIC
+    } else if plan.rar_cut.is_some() {
+        RAR_MAGIC
+    } else if plan.options.existing_files != crate::ExistingFiles::Refuse
+        || plan.options.verify_first
+    {
+        DESTINATION_MAGIC
+    } else if plan.solid_seven() {
         SOLID_SEVEN_MAGIC
     } else if !plan.options.is_default() {
         OPTIONS_MAGIC

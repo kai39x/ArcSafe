@@ -23,6 +23,368 @@ fn verify_two(request: &Request) -> Result<()> {
     Ok(())
 }
 
+#[cfg(all(windows, feature = "windows-ntfs-rar"))]
+#[test]
+fn windows_rar_recovers_after_truncation_without_a_cut_record() -> Result<()> {
+    for version in [rars::ArchiveVersion::Rar40, rars::ArchiveVersion::Rar50] {
+        for stored in [true, false] {
+            let root = tempfile::tempdir()?;
+            let mut request = zip_job(root.path(), Mode::MaxSpace);
+            request.archive.set_extension("rar");
+            let mut archive = rars::Builder::new(version).store(stored);
+            for &(name, data) in ITEMS {
+                archive.add_bytes(name.as_bytes().to_vec(), data.repeat(512), None, None)?;
+            }
+            archive.write_to_path(&request.archive, None)?;
+            // Remove the builder's advisory producer block to exercise standard member framing.
+            let parsed = rars::ArchiveReader::read_path(&request.archive)?;
+            let producer = match &parsed {
+                rars::Archive::Rar15To40(archive) => archive.new_subs().find_map(|sub| {
+                    (sub.file.name == b"RARS")
+                        .then_some(sub.file.block.offset..sub.file.packed_range.end)
+                }),
+                rars::Archive::Rar50Plus(archive) => archive.blocks.iter().find_map(|block| {
+                    if let rars::rar50::Block::Service(service) = block
+                        && service.name == b"RARS"
+                    {
+                        return Some(service.block.offset..service.block.data_range.end);
+                    }
+                    None
+                }),
+                _ => None,
+            };
+            drop(parsed);
+            if let Some(producer) = producer {
+                let mut bytes = fs::read(&request.archive)?;
+                bytes.drain(producer);
+                fs::write(&request.archive, bytes)?;
+            }
+            let original = fs::read(&request.archive)?;
+            let reviewed = plan::plan_with_options(
+                &request,
+                plan::ExtractionOptions {
+                    verify_first: true,
+                    ..Default::default()
+                },
+            )?;
+            assert!(
+                reviewed.refusal.is_none(),
+                "{version:?} {stored}: {:?}",
+                reviewed.refusal
+            );
+            let journal = request.journal.as_deref().unwrap();
+            assert!(extract_checked(&request, &reviewed, false, None, |_| Ok(())).is_err());
+            assert_eq!(fs::read(&request.archive)?, original);
+            assert!(!journal.exists());
+            let stop = extract_checked_with_checkpoints(
+                &request,
+                &reviewed,
+                true,
+                None,
+                |_| Ok(()),
+                |point| {
+                    ensure!(point != Boundary::CutSynced, "Simulated interruption");
+                    Ok(())
+                },
+            )
+            .unwrap_err();
+            assert!(
+                stop.to_string().contains("Simulated interruption"),
+                "{stop:#}"
+            );
+            let remaining = fs::read(&request.archive)?;
+            assert!(remaining.len() < original.len() && original.starts_with(&remaining));
+            assert_eq!(&fs::read(journal)?[..9], b"ARCSAFE\x09\n");
+            let state = verified_checkpoint(journal)?;
+            assert_eq!(state["pending"], "Published");
+            assert_eq!(state["completed"], 0);
+            resume(journal, true, None, |_| Ok(()))?;
+            assert_eq!(verified_checkpoint(journal)?["done"], true);
+            for &(name, data) in ITEMS {
+                assert_eq!(fs::read(request.output.join(name))?, data.repeat(512));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn windows_zip64_admits_bzip2_and_zstandard_and_recovers_between_cuts() -> Result<()> {
+    for method in [zip::CompressionMethod::Bzip2, zip::CompressionMethod::Zstd] {
+        let root = tempfile::tempdir()?;
+        let request = zip_job(root.path(), Mode::MaxSpace);
+        let mut zip = zip::ZipWriter::new(File::create(&request.archive)?);
+        for &(path, bytes) in ITEMS {
+            zip.start_file(
+                path,
+                zip::write::SimpleFileOptions::default()
+                    .compression_method(method)
+                    .large_file(true),
+            )?;
+            zip.write_all(bytes)?;
+        }
+        zip.finish()?.sync_all()?;
+        let reviewed = plan::plan_with_options(
+            &request,
+            plan::ExtractionOptions {
+                verify_first: true,
+                ..Default::default()
+            },
+        )?;
+        assert!(
+            reviewed.refusal.is_none(),
+            "{method:?}: {:?}",
+            reviewed.refusal
+        );
+        let error = extract_checked_with_checkpoints(
+            &request,
+            &reviewed,
+            true,
+            None,
+            |_| Ok(()),
+            |point| {
+                ensure!(point != Boundary::CutRecorded, "Simulated interruption");
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(
+            error.to_string().contains("Simulated interruption"),
+            "{error:#}"
+        );
+        let journal = request.journal.as_deref().unwrap();
+        assert_eq!(verified_checkpoint(journal)?["completed"], 1);
+        resume(journal, true, None, |_| Ok(()))?;
+        verify_two(&request)?;
+    }
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs-seven-zip"))]
+#[test]
+fn windows_7z_reports_largest_solid_block_and_releases_non_solid_files() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let mut request = zip_job(root.path(), Mode::MaxSpace);
+    request.archive.set_extension("7z");
+    fixture::seven_zip(&request.archive, ITEMS, false)?;
+    let before = fs::metadata(&request.archive)?.len();
+    let report = plan::plan(&request)?;
+    assert!(report.refusal.is_none(), "{:?}", report.refusal);
+    assert!(report.largest_seven_block.is_none());
+    assert!(report.cut_target(0).is_some() && report.cut_target(1).is_some());
+    extract(&request, true, None, |_| Ok(()))?;
+    assert!(fs::metadata(&request.archive)?.len() < before);
+    verify_two(&request)?;
+
+    request.archive = root.path().join("solid.7z");
+    request.output = root.path().join("solid-output");
+    request.journal = Some(root.path().join("solid.journal"));
+    let small = [11u8; 2300];
+    let large = [42u8; 9500];
+    let tiny: &[(&str, &[u8])] = &[("a.bin", &small), ("b.bin", &small)];
+    let big: &[(&str, &[u8])] = &[("c.bin", &large), ("d.bin", &large)];
+    fixture::seven_zip_blocks(&request.archive, &[tiny, big])?;
+    let reviewed = plan::plan(&request)?;
+    assert!(reviewed.refusal.is_none(), "{:?}", reviewed.refusal);
+    let block = reviewed
+        .largest_seven_block
+        .context("Missing largest block")?;
+    let unit = fs2::statvfs(root.path())?.allocation_granularity().max(512);
+    let expected = plan::MARGIN + 2 * (9500u64.div_ceil(unit) + 5) * unit;
+    assert_eq!(block.unpacked_bytes, 19_000);
+    assert_eq!(block.required_bytes, expected);
+    assert!(reviewed.peak_extra_bytes.unwrap() >= block.required_bytes);
+    assert!(reviewed.cut_target(0).is_none() && reviewed.cut_target(1).is_some());
+    Ok(())
+}
+
+#[test]
+fn safe_existing_policies_survive_interruption_and_preserve_source() -> Result<()> {
+    use crate::ExistingFiles;
+    for (policy, boundary) in [
+        (ExistingFiles::Skip, Boundary::JournalCreated),
+        (ExistingFiles::KeepBoth, Boundary::Staged),
+        (ExistingFiles::Replace, Boundary::Staged),
+        (ExistingFiles::Replace, Boundary::Renamed),
+    ] {
+        let root = tempfile::tempdir()?;
+        let request = zip_job(root.path(), Mode::Safe);
+        let items: &[(&str, &[u8])] = &[
+            ("ملف.txt", b"new"),
+            ("ملف (2).txt", b"separate member"),
+            ("nested/a", b"standalone"),
+        ];
+        fixture::zip(&request.archive, items, false, false, None)?;
+        let original = fs::read(&request.archive)?;
+        fs::create_dir(&request.output)?;
+        let existing = request.output.join("ملف.txt");
+        fs::write(&existing, b"old")?;
+        let reviewed = plan::plan_with_options(
+            &request,
+            plan::ExtractionOptions {
+                existing_files: policy,
+                ..Default::default()
+            },
+        )?;
+        assert!(reviewed.refusal.is_none(), "{:?}", reviewed.refusal);
+        assert!(
+            extract_checked_with_checkpoints(
+                &request,
+                &reviewed,
+                false,
+                None,
+                |_| Ok(()),
+                |point| {
+                    ensure!(point != boundary, "Simulated interruption");
+                    Ok(())
+                }
+            )
+            .is_err()
+        );
+        let journal = request.journal.as_deref().unwrap();
+        verified_checkpoint(journal)?;
+        resume(journal, false, None, |_| Ok(()))?;
+        assert_eq!(fs::read(&request.archive)?, original);
+        assert_eq!(
+            fs::read(&existing)?,
+            if policy == ExistingFiles::Replace {
+                b"new"
+            } else {
+                b"old"
+            }
+        );
+        assert_eq!(
+            fs::read(request.output.join("ملف (2).txt"))?,
+            b"separate member"
+        );
+        assert_eq!(fs::read(request.output.join("nested/a"))?, b"standalone");
+        if policy == ExistingFiles::KeepBoth {
+            assert_eq!(fs::read(request.output.join("ملف (3).txt"))?, b"new");
+        }
+        assert!(journal_status(journal)?.done);
+    }
+    Ok(())
+}
+
+#[test]
+fn replacement_refuses_edits_after_preflight_or_staging() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let request = zip_job(root.path(), Mode::Safe);
+    fixture::zip(
+        &request.archive,
+        &[("file.txt", b"new")],
+        false,
+        false,
+        None,
+    )?;
+    fs::create_dir(&request.output)?;
+    let output = request.output.join("file.txt");
+    fs::write(&output, b"old")?;
+    let options = plan::ExtractionOptions {
+        existing_files: crate::ExistingFiles::Replace,
+        ..Default::default()
+    };
+    let reviewed = plan::plan_with_options(&request, options)?;
+    fs::write(&output, b"edit")?;
+    assert!(extract_checked(&request, &reviewed, false, None, |_| Ok(())).is_err());
+    assert!(!request.journal.as_ref().unwrap().exists());
+    assert_eq!(fs::read(&output)?, b"edit");
+    let reviewed = plan::plan_with_options(&request, options)?;
+    let error = extract_checked_with_checkpoints(
+        &request,
+        &reviewed,
+        false,
+        None,
+        |_| Ok(()),
+        |point| {
+            if point == Boundary::Staged {
+                fs::write(&output, b"later edit")?;
+            }
+            Ok(())
+        },
+    )
+    .unwrap_err();
+    assert_eq!(
+        crate::FailureKind::classify(&error),
+        crate::FailureKind::Conflict
+    );
+    assert!(resume(request.journal.as_deref().unwrap(), false, None, |_| Ok(())).is_err());
+    assert_eq!(fs::read(&output)?, b"later edit");
+    Ok(())
+}
+
+#[cfg(any(target_os = "linux", all(windows, feature = "windows-ntfs")))]
+#[test]
+fn verify_first_detects_damage_ahead_of_the_first_cut_and_restore_rebuilds_the_prefix() -> Result<()>
+{
+    for zip64 in [false, true] {
+        let root = tempfile::tempdir()?;
+        let request = zip_job(root.path(), Mode::MaxSpace);
+        fixture::zip(&request.archive, ITEMS, false, zip64, None)?;
+        let original = fs::read(&request.archive)?;
+        let options = plan::ExtractionOptions {
+            verify_first: true,
+            ..Default::default()
+        };
+        let pristine = plan::plan_with_options(&request, options)?;
+        let earliest = pristine
+            .inspection
+            .entries
+            .iter()
+            .find(|entry| entry.ordinal == 0)
+            .unwrap();
+        let mut damaged = original.clone();
+        damaged[earliest.extent.as_ref().unwrap().data as usize] ^= 0x80;
+        fs::write(&request.archive, &damaged)?;
+        let reviewed = plan::plan_with_options(&request, options)?;
+        let err = extract_checked(&request, &reviewed, true, None, |_| Ok(())).unwrap_err();
+        assert_eq!(
+            crate::FailureKind::classify(&err),
+            crate::FailureKind::Corrupt,
+            "{err:#}"
+        );
+        let journal = request.journal.as_deref().unwrap();
+        assert_eq!(fs::read(&request.archive)?, damaged);
+        assert!(!journal.exists() && !request.output.exists());
+
+        fs::write(&request.archive, &original)?;
+        let reviewed = plan::plan_with_options(&request, options)?;
+        let err = extract_checked_with_checkpoints(
+            &request,
+            &reviewed,
+            true,
+            None,
+            |_| Ok(()),
+            |boundary| {
+                ensure!(
+                    boundary != Boundary::Truncated,
+                    "Simulated stop after the first physical cut"
+                );
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("Simulated stop"));
+        let prefix = fs::read(&request.archive)?;
+        assert!(prefix.len() < original.len());
+        let recorded = fs::read(journal)?;
+        let restored = root.path().join("restored.zip");
+        assert_eq!(restore(journal, &restored)?, 1);
+        let mut archive = zip::ZipArchive::new(File::open(&restored)?)?;
+        assert_eq!(archive.len(), 1);
+        let mut payload = Vec::new();
+        archive.by_name(ITEMS[0].0)?.read_to_end(&mut payload)?;
+        assert_eq!(payload, ITEMS[0].1);
+        assert!(restore(journal, &restored).is_err());
+        assert_eq!(fs::read(&request.archive)?, prefix);
+        assert_eq!(fs::read(journal)?, recorded);
+        resume(journal, true, None, |_| Ok(()))?;
+        verify_two(&request)?;
+    }
+    Ok(())
+}
+
 #[test]
 fn buffered_decoders_match_the_serial_reference() -> Result<()> {
     let root = tempfile::tempdir()?;
@@ -391,19 +753,17 @@ fn validate_pending_zip_checkpoint_before_and_after_simulated_cut() -> Result<()
         hash: blake3::hash(bytes).to_hex().to_string(),
     })?;
     journal.append(Record::Published { index: 0 })?;
-    validate_resume(&mut journal, &mut File::open(&job.archive)?, None)?;
+    validate_resume(&journal, &mut File::open(&job.archive)?, None)?;
     let mut prefix = original[..end].to_vec();
     fs::write(&job.archive, &prefix)?;
-    validate_resume(&mut journal, &mut File::open(&job.archive)?, None)?;
+    validate_resume(&journal, &mut File::open(&job.archive)?, None)?;
     fs::write(&output, b"change")?;
-    let bad_output =
-        validate_resume(&mut journal, &mut File::open(&job.archive)?, None).unwrap_err();
+    let bad_output = validate_resume(&journal, &mut File::open(&job.archive)?, None).unwrap_err();
     assert!(format!("{bad_output:#}").contains("Output checksum differs"));
     fs::write(&output, bytes)?;
     prefix[0] ^= 1;
     fs::write(&job.archive, &prefix)?;
-    let bad_source =
-        validate_resume(&mut journal, &mut File::open(&job.archive)?, None).unwrap_err();
+    let bad_source = validate_resume(&journal, &mut File::open(&job.archive)?, None).unwrap_err();
     assert!(format!("{bad_source:#}").contains("Retained archive bytes changed"));
     #[cfg(windows)]
     {

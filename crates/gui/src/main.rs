@@ -14,8 +14,8 @@ mod space;
 mod text_input;
 
 use arcsafe_core::{
-    Event, ExtractionOptions, IntegrityReport, JournalStatus, MaxSpaceReport, Mode, Preflight,
-    Refusal, RefusalKind, Request, SOLE_COPY_WARNING,
+    Event, ExistingFiles, ExtractionOptions, IntegrityReport, JournalStatus, MaxSpaceReport, Mode,
+    Preflight, Refusal, RefusalKind, Request, SOLE_COPY_WARNING, SPLIT_DELETE_WARNING,
 };
 use eframe::egui;
 use locale::Language;
@@ -37,17 +37,25 @@ const STOPPED_MESSAGE: &str = "Stopped safely. Use Resume to continue.";
 
 fn main() -> eframe::Result {
     #[cfg(windows)]
-    if std::env::args_os()
-        .skip(1)
-        .eq([std::ffi::OsString::from("--unregister-installed-explorer")])
     {
-        if let Some(dir) = recent::state_dir()
-            && let Err(error) = explorer::unregister_installed(&dir)
-        {
-            eprintln!("Could not unregister the installed Explorer menu: {error:#}");
-            std::process::exit(1);
+        let mut args = std::env::args_os().skip(1);
+        if let (Some(action), None) = (args.next(), args.next()) {
+            let registration: Option<fn(&Path) -> anyhow::Result<()>> = match action.to_str() {
+                Some("--register-installed-explorer") => Some(explorer::register_installed),
+                Some("--unregister-installed-explorer") => Some(explorer::unregister_installed),
+                _ => None,
+            };
+            if let Some(apply) = registration {
+                let result = recent::state_dir()
+                    .ok_or_else(|| anyhow::anyhow!("Missing per-user settings directory"))
+                    .and_then(|dir| apply(&dir));
+                if let Err(error) = result {
+                    eprintln!("Could not update the installed Explorer menu: {error:#}");
+                    std::process::exit(1);
+                }
+                return Ok(());
+            }
         }
-        return Ok(());
     }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -70,6 +78,7 @@ fn main() -> eframe::Result {
                 logo: Some(appearance::setup(&cc.egui_ctx, settings.theme)),
                 recent_dir,
                 language: settings.language,
+                mode: settings.default_mode,
                 settings,
                 draft_settings: settings,
                 settings_error,
@@ -137,6 +146,7 @@ struct App {
     preflight: Option<Box<Preflight>>,
     recovery: Option<JournalStatus>,
     checked: bool,
+    verify_first: bool,
     messages: Option<Receiver<Message>>,
     control: Option<Arc<AtomicU8>>,
     status: String,
@@ -151,6 +161,8 @@ struct App {
     speed: f64,
     last_progress: Option<Instant>,
     explorer_launch: Option<explorer::Launch>,
+    #[cfg(windows)]
+    explorer_picker_at: Option<Instant>,
     auto_extract: bool,
     #[cfg(windows)]
     explorer_status: Option<explorer::Status>,
@@ -161,15 +173,35 @@ struct App {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         self.receive(ctx);
+        #[cfg(windows)]
+        if self.explorer_picker_at.is_some_and(|at| {
+            let remaining = at.saturating_duration_since(Instant::now());
+            ctx.request_repaint_after(remaining);
+            remaining.is_zero()
+        }) {
+            self.explorer_picker_at = None;
+            if let Some(output) = paths::pick_output(frame, self.language, &self.output) {
+                self.output = output.display().to_string();
+                self.preflight(ctx, false);
+            }
+        }
         if self.messages.is_none()
             && let Some(launch) = self.explorer_launch.take()
         {
             self.archive = launch.archive.display().to_string();
             self.output = default_output(&launch.archive);
-            self.mode = launch.action.mode();
-            let here = launch.action == explorer::Action::Here;
-            self.auto_extract = here || launch.action == explorer::Action::Safe;
-            self.preflight(ctx, here);
+            self.mode = launch.action.mode(self.settings.default_mode);
+            #[cfg(windows)]
+            if launch.action == explorer::Action::Folder {
+                // The native picker needs a visible owner window.
+                let delay = Duration::from_millis(150);
+                self.explorer_picker_at = Some(Instant::now() + delay);
+                ctx.request_repaint_after(delay);
+            } else {
+                self.start_explorer_review(ctx, launch.action);
+            }
+            #[cfg(not(windows))]
+            self.start_explorer_review(ctx, launch.action);
         }
         let busy = self.messages.is_some();
         if !busy {
@@ -243,6 +275,21 @@ impl eframe::App for App {
 }
 
 impl App {
+    fn start_explorer_review(&mut self, ctx: &egui::Context, action: explorer::Action) {
+        let here = matches!(
+            action,
+            explorer::Action::Here | explorer::Action::HereKeepArchive
+        );
+        if here && let Some(parent) = Path::new(&self.archive).parent() {
+            self.output = parent.display().to_string();
+        }
+        self.auto_extract = matches!(
+            action,
+            explorer::Action::HereKeepArchive | explorer::Action::Safe
+        );
+        self.preflight(ctx, here);
+    }
+
     fn header(&mut self, ui: &mut egui::Ui, busy: bool) {
         let lang = self.language;
         ui.horizontal(|ui| {
@@ -317,10 +364,24 @@ impl App {
         if self.settings_error.is_some() {
             return false;
         }
+        if settings.options(false) != self.settings.options(false)
+            || settings.collision != self.settings.collision
+        {
+            self.preflight = None;
+            self.prepared_plan_changed();
+        }
         self.settings = settings;
         self.language = settings.language;
         appearance::apply_theme(ctx, settings.theme);
         true
+    }
+
+    fn prepared_plan_changed(&mut self) {
+        self.checked = false;
+        #[cfg(windows)]
+        {
+            self.prepared_drag = None;
+        }
     }
 
     fn preferences(&mut self, ui: &mut egui::Ui) {
@@ -349,10 +410,16 @@ impl App {
             });
             ui.separator();
             ui.horizontal_wrapped(|ui| {
-                ui.label(lang.text(
-                    "Additional free space to reserve",
-                    "المساحة الحرة الإضافية المحجوزة",
-                ));
+                ui.label(lang.text("Default extraction mode", "وضع الاستخراج الافتراضي"));
+                ui.radio_value(&mut draft.default_mode, Mode::Safe, "Safe");
+                ui.radio_value(&mut draft.default_mode, Mode::MaxSpace, "Max-Space");
+            });
+            ui.weak(lang.text(
+                "Max-Space always asks before changing the archive.",
+                "يتطلب Max-Space تأكيدك قبل تعديل الأرشيف في كل مرة.",
+            ));
+            ui.horizontal_wrapped(|ui| {
+                ui.label(lang.text("Keep free space", "اترك مساحة حرة"));
                 ui.add(
                     egui::DragValue::new(&mut draft.reserve_mib)
                         .range(0..=ExtractionOptions::MAX_RESERVE_MIB)
@@ -360,8 +427,8 @@ impl App {
                 );
             });
             ui.weak(lang.text(
-                "ArcSafe also keeps its standard 8 MiB margin on the output drive.",
-                "يحتفظ ArcSafe أيضًا بهامش 8 MiB على وحدة الإخراج.",
+                "Applies to the output and journal volumes. The output also has an 8 MiB margin.",
+                "ينطبق على وحدتَي الإخراج والسجل، مع هامش إضافي 8 MiB على وحدة الإخراج.",
             ));
             ui.label(lang.text(
                 "If output paths already exist",
@@ -378,10 +445,13 @@ impl App {
                     Collision::NewFolder,
                     lang.text("Use a new folder", "استخدم مجلدًا جديدًا"),
                 );
+                ui.radio_value(&mut draft.collision, Collision::Replace, lang.text("Replace", "استبدال"));
+                ui.radio_value(&mut draft.collision, Collision::Skip, lang.text("Skip", "تخطي"));
+                ui.radio_value(&mut draft.collision, Collision::KeepBoth, lang.text("Keep both", "الاحتفاظ بالاثنين"));
             });
             ui.weak(lang.text(
-                "Existing files are always kept. Extract here can reuse existing directories.",
-                "تُحفظ الملفات الموجودة دائمًا. يمكن لاستخراج هنا استخدام المجلدات الموجودة.",
+                "Replace, Skip and Keep both apply to Safe. Keep both adds a number, as in name (2).ext.",
+                "يُطبّق الاستبدال والتخطي والاحتفاظ بالاثنين في Safe. يُضاف رقم للاسم عند الاحتفاظ بالاثنين، مثل name (2).ext.",
             ));
             ui.checkbox(
                 &mut draft.close_progress,
@@ -541,20 +611,33 @@ impl App {
                     if changed && self.output.is_empty() {
                         self.output = default_output(Path::new(&self.archive));
                     }
+                    let reuse = self.mode == Mode::Safe
+                        && self.settings.collision.existing_files() != ExistingFiles::Refuse;
                     changed |= paths::field(
                         ui,
                         frame,
                         lang,
                         lang.text("Output", "مجلد الإخراج"),
                         &mut self.output,
-                        Picker::Output,
+                        if reuse {
+                            Picker::ExistingOutput
+                        } else {
+                            Picker::Output
+                        },
                     );
                     #[cfg(windows)]
                     ui.label(
-                        egui::RichText::new(lang.text(
-                            "Browse selects the parent of the new output folder.",
-                            "اختر المجلد الأب لمجلد الإخراج الجديد.",
-                        ))
+                        egui::RichText::new(if reuse {
+                            lang.text(
+                                "Browse selects an existing output folder.",
+                                "استعرض لاختيار مجلد إخراج موجود.",
+                            )
+                        } else {
+                            lang.text(
+                                "Browse selects the parent of the new output folder.",
+                                "اختر المجلد الأب لمجلد الإخراج الجديد.",
+                            )
+                        })
                         .weak()
                         .small(),
                     );
@@ -573,6 +656,17 @@ impl App {
                         )
                     };
                     ui.label(egui::RichText::new(help).weak().small());
+                    if self.mode == Mode::MaxSpace {
+                        changed |= ui
+                            .checkbox(
+                                &mut self.verify_first,
+                                lang.text(
+                                    "Verify all checksums before cutting",
+                                    "تحقّق من جميع البصمات قبل القص",
+                                ),
+                            )
+                            .changed();
+                    }
                 }
                 changed |= paths::field(
                     ui,
@@ -849,11 +943,7 @@ impl App {
         self.integrity = None;
         self.preflight = None;
         self.recovery = None;
-        self.checked = false;
-        #[cfg(windows)]
-        {
-            self.prepared_drag = None;
-        }
+        self.prepared_plan_changed();
     }
 
     fn reset_progress(&mut self) {
@@ -880,15 +970,23 @@ impl App {
         self.status = "Reading archive metadata and checking free space…".into();
         let job = self.request();
         let settings = self.settings;
+        let verify_first = self.verify_first;
         self.spawn(ctx, move |sender, ctx| {
-            let review = |job: &Request, here| match &selection {
-                Some((preview, ordinals)) => arcsafe_core::plan_selected_with_options(
-                    job,
-                    Arc::clone(preview),
-                    ordinals.clone(),
-                    settings.options(here),
-                ),
-                None => arcsafe_core::plan_with_options(job, settings.options(here)),
+            let review = |job: &Request, here| {
+                let mut options = settings.options(here);
+                if job.mode == Mode::MaxSpace {
+                    options.existing_files = ExistingFiles::Refuse;
+                    options.verify_first = verify_first;
+                }
+                match &selection {
+                    Some((preview, ordinals)) => arcsafe_core::plan_selected_with_options(
+                        job,
+                        Arc::clone(preview),
+                        ordinals.clone(),
+                        options,
+                    ),
+                    None => arcsafe_core::plan_with_options(job, options),
+                }
             };
             let result = review_output(job, here, settings.collision, review);
             send(
@@ -953,11 +1051,12 @@ impl App {
             && let Some((preview, ordinals)) = tree.selection()
         {
             let archive = PathBuf::from(self.archive.trim());
+            let options = self.settings.options(false);
             let password = std::mem::take(&mut self.password).into_bytes();
             self.status = "Preparing selection to drag…".into();
             self.spawn(ctx, move |sender, ctx| {
                 let secret = (!password.is_empty()).then_some(password.as_slice());
-                let result = drag::Prepared::extract(archive, preview, ordinals, secret)
+                let result = drag::Prepared::extract(archive, preview, ordinals, secret, options)
                     .map_err(|error| format!("{error:#}"));
                 send(&sender, &ctx, Message::DragPrepared(result));
             });
@@ -1138,6 +1237,14 @@ impl App {
             .recovery
             .as_ref()
             .map_or(self.mode, |status| status.mode);
+        let replaces_files = self
+            .recovery
+            .as_ref()
+            .is_some_and(|status| status.replaces_files)
+            || self
+                .preflight
+                .as_ref()
+                .is_some_and(|report| report.replaces_files());
         if mode == Mode::Safe {
             ui.horizontal(|ui| {
                 ui.label(lang.text("ZIP password", "كلمة مرور ZIP"));
@@ -1147,8 +1254,24 @@ impl App {
                         .hint_text(lang.text("When required", "عند الحاجة")),
                 );
             });
+            if replaces_files {
+                ui.checkbox(
+                    &mut self.checked,
+                    lang.text(
+                        "I confirm replacement of the existing files identified by the check",
+                        "أؤكد استبدال الملفات الموجودة التي حددها الفحص",
+                    ),
+                );
+            }
         } else {
             ui.colored_label(ui.visuals().warn_fg_color, lang.text(SOLE_COPY_WARNING, "سيقص البرنامج الأرشيف الأصلي نهائيا.\nلا يمكن استرجاع الأرشيف إن كان نسختك الوحيدة."));
+            if self
+                .recovery
+                .as_ref()
+                .is_some_and(|status| status.deletes_consumed_parts)
+            {
+                ui.colored_label(ui.visuals().warn_fg_color, split_delete_warning(lang));
+            }
             ui.checkbox(
                 &mut self.checked,
                 lang.text(
@@ -1157,7 +1280,7 @@ impl App {
                 ),
             );
         }
-        let confirmed = mode == Mode::Safe || self.checked;
+        let confirmed = (mode == Mode::Safe && !replaces_files) || self.checked;
         let extract_label = if self
             .preflight
             .as_ref()
@@ -1390,6 +1513,7 @@ impl App {
                                 let start = auto_extract
                                     && report.mode == Mode::Safe
                                     && report.refusal.is_none()
+                                    && !report.replaces_files()
                                     && report.inspection.encrypted != Some(true);
                                 if report.journal.exists() {
                                     self.journal =
@@ -1417,8 +1541,10 @@ impl App {
                                         op.journal != status.journal || !op.matches(&status)
                                     });
                                 }
-                                let quick_resume =
-                                    from_recent && status.mode == Mode::Safe && !status.done;
+                                let quick_resume = from_recent
+                                    && status.mode == Mode::Safe
+                                    && !status.done
+                                    && !status.replaces_files;
                                 self.recovery = Some(status);
                                 if quick_resume {
                                     self.start(ctx, true);
@@ -1433,6 +1559,13 @@ impl App {
                     }
                     Message::UpdatedRecent(result) => self.set_recent(result),
                     Message::Progress(event) => match event {
+                        Event::Verifying => {
+                            self.status =
+                                "Verifying archive payload checksums before cutting…".into()
+                        }
+                        Event::Verified => {
+                            self.status = "Validating the source and journal…".into()
+                        }
                         Event::Journal(path) => {
                             self.journal = paths::display_path(&path).display().to_string();
                             self.status = "Extracting…".into();
@@ -1731,6 +1864,27 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
         lang.text("Output", "حجم الإخراج"),
         bytes(report.output_bytes),
     );
+    if report.keep_free_bytes() != 0 {
+        metric(
+            ui,
+            lang.text("Keep free", "المساحة الحرة المحجوزة"),
+            bytes(report.keep_free_bytes()),
+        );
+    }
+    if report.skipped_count() != 0 {
+        metric(
+            ui,
+            lang.text("Existing files to skip", "ملفات موجودة ستُتخطى"),
+            report.skipped_count(),
+        );
+    }
+    if report.replaces_files() {
+        metric(
+            ui,
+            lang.text("Existing files to replace", "ملفات موجودة ستُستبدل"),
+            report.replacement_count(),
+        );
+    }
     if report.mode == Mode::MaxSpace {
         if let Some(reason) = &report.refusal {
             space::refusal(ui, lang, report.refusal_kind, reason);
@@ -1754,6 +1908,8 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
     for warning in &report.warnings {
         let text = if warning == SOLE_COPY_WARNING {
             lang.text(warning, "سيقص البرنامج الأرشيف الأصلي نهائيا.")
+        } else if warning == SPLIT_DELETE_WARNING {
+            split_delete_warning(lang)
         } else if warning
             == "The estimate gives no credit for released blocks on this filesystem or allocation layout."
         {
@@ -1818,4 +1974,11 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
         };
         ui.colored_label(ui.visuals().hyperlink_color, status);
     }
+}
+
+fn split_delete_warning(lang: Language) -> std::borrow::Cow<'static, str> {
+    lang.text(
+        SPLIT_DELETE_WARNING,
+        "يحذف Max-Space الأجزاء المستهلكة بعد تسجيل القص. يحتفظ بالجزء الأول ويقصّه.",
+    )
 }

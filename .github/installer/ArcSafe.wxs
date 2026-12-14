@@ -42,10 +42,15 @@
       </Component>
     </StandardDirectory>
 
+    <CustomAction Id="RegisterInstalledExplorerMenu" FileRef="ArcSafeGui"
+                  ExeCommand="--register-installed-explorer" Execute="commit"
+                  Impersonate="yes" Return="ignore" />
     <CustomAction Id="RemoveInstalledExplorerMenu" FileRef="ArcSafeGui"
                   ExeCommand="--unregister-installed-explorer" Execute="deferred"
                   Impersonate="yes" Return="ignore" />
     <InstallExecuteSequence>
+      <Custom Action="RegisterInstalledExplorerMenu" Before="InstallFinalize"
+              Condition="NOT Installed" />
       <Custom Action="RemoveInstalledExplorerMenu" Before="RemoveFiles"
               Condition='Installed AND REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE' />
     </InstallExecuteSequence>

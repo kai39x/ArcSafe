@@ -4,7 +4,7 @@ use std::{ffi::OsString, path::PathBuf};
 #[cfg(windows)]
 mod registry;
 #[cfg(windows)]
-pub use registry::{Status, set_enabled, status, unregister_installed};
+pub use registry::{Status, register_installed, set_enabled, status, unregister_installed};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Action {
@@ -12,13 +12,16 @@ pub enum Action {
     MaxSpace,
     Check,
     Here,
+    HereKeepArchive,
+    Folder,
 }
 
 impl Action {
-    pub fn mode(self) -> Mode {
+    pub fn mode(self, preferred: Mode) -> Mode {
         match self {
             Self::MaxSpace => Mode::MaxSpace,
-            Self::Safe | Self::Check | Self::Here => Mode::Safe,
+            Self::Folder => preferred,
+            Self::Safe | Self::Check | Self::Here | Self::HereKeepArchive => Mode::Safe,
         }
     }
 }
@@ -47,7 +50,9 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Launch>,
         Some("safe") => Action::Safe,
         Some("max-space") => Action::MaxSpace,
         Some("check") => Action::Check,
-        Some("here") => Action::Here,
+        Some("here-review") => Action::Here,
+        Some("here" | "here-keep") => Action::HereKeepArchive,
+        Some("folder") => Action::Folder,
         _ => return Err(INVALID_SELECTION),
     };
     let archive = args.next().map(PathBuf::from).ok_or(INVALID_SELECTION)?;
@@ -71,7 +76,10 @@ mod tests {
             ("safe", Action::Safe),
             ("max-space", Action::MaxSpace),
             ("check", Action::Check),
-            ("here", Action::Here),
+            ("here-review", Action::Here),
+            ("here", Action::HereKeepArchive),
+            ("here-keep", Action::HereKeepArchive),
+            ("folder", Action::Folder),
         ] {
             let args = [
                 "--explorer".into(),
@@ -92,5 +100,12 @@ mod tests {
             .is_err()
         );
         assert!(parse(std::iter::empty()).unwrap().is_none());
+    }
+
+    #[test]
+    fn here_always_keeps_the_archive_and_folder_uses_the_preference() {
+        assert_eq!(Action::Here.mode(Mode::MaxSpace), Mode::Safe);
+        assert_eq!(Action::HereKeepArchive.mode(Mode::MaxSpace), Mode::Safe);
+        assert_eq!(Action::Folder.mode(Mode::MaxSpace), Mode::MaxSpace);
     }
 }

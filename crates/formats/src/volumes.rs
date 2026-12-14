@@ -38,15 +38,16 @@ pub fn inspect(kind: VolumeKind, files: &mut [File]) -> Result<Inspection> {
     Ok(info)
 }
 
-pub fn inspect_zip_volumes_for_cut(kind: VolumeKind, files: &mut [File]) -> Result<Inspection> {
-    let mut info = Inspection::new(Format::Zip, true);
+pub fn inspect_volumes_for_cut(kind: VolumeKind, files: &mut [File]) -> Result<Inspection> {
+    let mut info = Inspection::new(kind.format(), true);
     info.volume_count = Some(files.len());
     match kind {
         VolumeKind::ZipChunks => zip_format::index_for_cut(Joined::new(files)?, &mut info)?,
         VolumeKind::ZipDisks => {
             zip_format::index_disk_zip_for_cut(DiskZip::new(files, true)?, &mut info)?
         }
-        _ => anyhow::bail!("Split release requires ZIP volumes"),
+        VolumeKind::SevenChunks => seven::index(&mut Joined::new(files)?, &mut info)?,
+        VolumeKind::Rar => anyhow::bail!("RAR volumes do not have a verified cut layout"),
     }
     Ok(info)
 }
@@ -90,7 +91,7 @@ impl<'a> Joined<'a> {
         Self::open(files, false)
     }
 
-    /// A validated retained ZIP prefix may end in empty numbered volumes.
+    /// A validated retained prefix may end in empty volumes.
     pub fn retained(files: &'a mut [File]) -> Result<Self> {
         Self::open(files, true)
     }

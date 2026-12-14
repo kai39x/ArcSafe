@@ -34,7 +34,7 @@ fn check_header(file: &mut (impl Read + Seek)) -> Result<()> {
     Ok(())
 }
 
-pub fn index(file: &mut File, info: &mut Inspection) -> Result<()> {
+pub fn index(file: &mut (impl Read + Seek), info: &mut Inspection) -> Result<()> {
     if let Some(archive) = index_members(file, info)?
         && info.max_refusal.is_none()
         && !archive.files.is_empty()
@@ -126,7 +126,7 @@ fn index_members(file: &mut (impl Read + Seek), info: &mut Inspection) -> Result
 }
 
 fn prove_cut(
-    file: &mut File,
+    file: &mut (impl Read + Seek),
     archive: &Archive,
     entries: &mut [Entry],
 ) -> Result<Option<SevenTail>> {
@@ -210,7 +210,7 @@ fn prove_cut(
                 && map.file_block_index.get(entry.ordinal) == Some(&None))),
         "Unmapped 7z data member"
     );
-    let len = file.metadata()?.len();
+    let len = file.seek(SeekFrom::End(0))?;
     let count = len
         .checked_sub(next)
         .context("7z packed streams extend beyond source")?;
@@ -270,8 +270,8 @@ pub fn stream(
 }
 
 impl SevenCut {
-    pub fn new(file: &mut File, tail: &SevenTail) -> Result<Self> {
-        let remaining = file.metadata()?.len();
+    pub fn new(file: &mut (impl Read + Seek), tail: &SevenTail) -> Result<Self> {
+        let remaining = file.seek(SeekFrom::End(0))?;
         let archive = Archive::read(
             &mut VirtualSource::new(file, remaining, tail)?,
             &Password::empty(),
@@ -410,16 +410,16 @@ impl Seek for PackedBlock<'_> {
     }
 }
 
-struct VirtualSource<'a> {
-    file: &'a mut File,
+struct VirtualSource<'a, R> {
+    file: &'a mut R,
     kept: u64,
     tail: &'a SevenTail,
     pos: u64,
     len: u64,
 }
 
-impl<'a> VirtualSource<'a> {
-    fn new(file: &'a mut File, current: u64, tail: &'a SevenTail) -> Result<Self> {
+impl<'a, R> VirtualSource<'a, R> {
+    fn new(file: &'a mut R, current: u64, tail: &'a SevenTail) -> Result<Self> {
         let len = tail
             .start
             .checked_add(tail.bytes.len() as u64)
@@ -438,7 +438,7 @@ impl<'a> VirtualSource<'a> {
     }
 }
 
-impl Read for VirtualSource<'_> {
+impl<R: Read + Seek> Read for VirtualSource<'_, R> {
     fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
         if bytes.is_empty() || self.pos >= self.len {
             return Ok(0);
@@ -463,7 +463,7 @@ impl Read for VirtualSource<'_> {
         Ok(n)
     }
 }
-impl Seek for VirtualSource<'_> {
+impl<R> Seek for VirtualSource<'_, R> {
     fn seek(&mut self, position: SeekFrom) -> io::Result<u64> {
         self.pos = match position {
             SeekFrom::Start(n) => Some(n),

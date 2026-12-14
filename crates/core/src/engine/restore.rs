@@ -1,0 +1,150 @@
+use super::{
+    copy_payload, decode_member, open_recorded_source, seven_decoder, validate_retained_source,
+};
+use crate::{Mode, Refusal, RefusalKind, fsops, journal::Journal};
+use anyhow::{Context, Result, ensure};
+use arcsafe_formats::Entry;
+use std::{
+    io::{self, Read, Write},
+    path::Path,
+};
+use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
+
+/// Rebuild a standard ZIP from verified ranges still present in a shortened archive.
+pub fn restore(journal: &Path, destination: &Path) -> Result<usize> {
+    let journal = Journal::open(&fsops::target(journal)?, false)?;
+    let plan = &journal.plan;
+    ensure!(
+        plan.mode == Mode::MaxSpace,
+        "Restore requires a Max-Space journal"
+    );
+    let destination = fsops::target(destination)?;
+    ensure!(
+        fsops::metadata(&destination)?.is_none(),
+        Refusal::new(
+            RefusalKind::OutputExists,
+            format!("Restore destination exists: {}", destination.display())
+        )
+    );
+    let (mut source, mut volumes) = open_recorded_source(&journal, false)?;
+    #[cfg(windows)]
+    if let Some(identity) = &plan.ntfs_source {
+        ensure!(
+            *identity == fsops::ntfs_id(&source)?,
+            "NTFS source identity changed"
+        );
+    }
+    let retained = validate_retained_source(&journal, &mut source, volumes.as_mut())?;
+    ensure!(
+        retained < plan.original,
+        "The archive has not been shortened"
+    );
+    let stays = |index: usize| {
+        let entry = &plan.entries[index];
+        !entry.path.is_empty()
+            && entry.extent.as_ref().map_or_else(
+                || journal.state.completed[index].is_none(),
+                |extent| {
+                    extent
+                        .data
+                        .checked_add(extent.packed)
+                        .is_some_and(|end| end <= retained)
+                },
+            )
+    };
+    let mut members = 0;
+    let mut required = crate::plan::MARGIN;
+    for (_, member) in plan.entries.iter().enumerate().filter(|(i, _)| stays(*i)) {
+        members += 1;
+        required = required
+            .checked_add(member.size)
+            .and_then(|n| n.checked_add(512 + 2 * member.path.len() as u64))
+            .context("Restored archive size overflow")?;
+    }
+    ensure!(
+        members != 0,
+        "No complete archive members remain to restore"
+    );
+    let parent = destination
+        .parent()
+        .context("Missing restore destination folder")?;
+    let available = fs2::available_space(parent)?;
+    ensure!(
+        available >= required,
+        Refusal::new(
+            RefusalKind::OutputSpace {
+                available,
+                required
+            },
+            format!(
+                "Insufficient free space to restore: {available} bytes available, {required} needed"
+            )
+        )
+    );
+    let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
+    let mut zip = ZipWriter::new(temporary.as_file_mut());
+    let seven = plan
+        .seven_tail
+        .as_ref()
+        .map(|tail| seven_decoder(&mut source, volumes.as_mut(), tail))
+        .transpose()?;
+    let mut index = 0;
+    while index < plan.entries.len() {
+        let entry = &plan.entries[index];
+        if !stays(index) {
+            index += 1;
+            continue;
+        }
+        if let Some(extent) = &entry.extent {
+            if extent.method == 7 {
+                let group = plan.seven_group(index);
+                let entries = &plan.entries[group.clone()];
+                let decoder = seven.as_ref().context("Missing 7z directory")?;
+                let visit = |offset: usize, input: &mut dyn Read| {
+                    add_member(&mut zip, &entries[offset], input)
+                };
+                if let Some(parts) = volumes.as_mut() {
+                    decoder.decode_block(&mut parts.reader()?, entries, visit)?;
+                } else {
+                    decoder.decode_block(&mut source, entries, visit)?;
+                }
+                index = group.end;
+                continue;
+            }
+            decode_member(&mut source, volumes.as_mut(), plan, entry, |input| {
+                add_member(&mut zip, entry, input)
+            })?;
+        } else {
+            add_member(&mut zip, entry, &mut io::empty())?;
+        }
+        index += 1;
+    }
+    zip.finish()?.sync_all()?;
+    ensure!(
+        validate_retained_source(&journal, &mut source, volumes.as_mut())? == retained,
+        "The retained archive changed during restore"
+    );
+    temporary
+        .persist_noclobber(&destination)
+        .map_err(|err| err.error)?;
+    fsops::sync_dir(parent)?;
+    Ok(members)
+}
+
+fn add_member(
+    zip: &mut ZipWriter<&mut std::fs::File>,
+    entry: &Entry,
+    input: &mut dyn Read,
+) -> Result<()> {
+    let options = SimpleFileOptions::default()
+        .compression_method(CompressionMethod::Stored)
+        .large_file(entry.size >= u64::from(u32::MAX));
+    if entry.directory {
+        zip.add_directory(&entry.path, options)?;
+    } else {
+        zip.start_file(&entry.path, options)?;
+    }
+    copy_payload(entry, input, |bytes| Ok(zip.write_all(bytes)?))
+        .with_context(|| format!("Cannot restore {:?}", entry.path))?;
+    Ok(())
+}

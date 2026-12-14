@@ -58,14 +58,18 @@ pub fn metadata(path: &Path) -> Result<Option<Metadata>> {
 const WINDOWS_MAX_REFUSAL: &str = "Windows NTFS Max-Space is disabled in this build. Choose Safe.";
 
 pub fn archive(path: &Path, write: bool) -> Result<File> {
-    open_archive(path, write, false)
+    open_archive(path, write, false, false)
 }
 
 pub fn volume(path: &Path) -> Result<File> {
-    open_archive(path, false, true)
+    open_archive(path, false, true, false)
 }
 
-fn open_archive(path: &Path, write: bool, stable_read: bool) -> Result<File> {
+pub fn release_part(path: &Path, deletable: bool) -> Result<File> {
+    open_archive(path, true, false, deletable)
+}
+
+fn open_archive(path: &Path, write: bool, stable_read: bool, deletable: bool) -> Result<File> {
     #[cfg(windows)]
     ensure!(
         !write || cfg!(feature = "windows-ntfs"),
@@ -81,9 +85,13 @@ fn open_archive(path: &Path, write: bool, stable_read: bool) -> Result<File> {
     if write || stable_read {
         use std::os::windows::fs::OpenOptionsExt;
         options.share_mode(1).custom_flags(0x0020_0000); // FILE_SHARE_READ, OPEN_REPARSE_POINT
+        if deletable {
+            // GENERIC_READ | GENERIC_WRITE | DELETE on the original handle.
+            options.access_mode(0xc001_0000);
+        }
     }
     #[cfg(not(windows))]
-    let _ = stable_read;
+    let _ = (stable_read, deletable);
     let file = options
         .open(path)
         .with_context(|| format!("Cannot open {}", path.display()))?;

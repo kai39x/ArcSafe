@@ -6,12 +6,15 @@ rust-version.workspace = true
 license.workspace = true
 
 [features]
-default = ["windows-ntfs", "windows-ntfs-split-zip", "windows-ntfs-zip-disks", "windows-ntfs-seven-zip"]
+default = ["windows-ntfs", "windows-ntfs-split-zip", "windows-ntfs-zip-disks", "windows-ntfs-seven-zip", "windows-ntfs-split-seven", "windows-ntfs-tar", "windows-ntfs-rar"]
 windows-ntfs = []
 # Independent capability for Windows NTFS raw ZIP parts.
 windows-ntfs-split-zip = ["windows-ntfs"]
 windows-ntfs-zip-disks = ["windows-ntfs"]
 windows-ntfs-seven-zip = ["windows-ntfs"]
+windows-ntfs-split-seven = ["windows-ntfs-seven-zip"]
+windows-ntfs-tar = ["windows-ntfs"]
+windows-ntfs-rar = ["windows-ntfs"]
 lab-ntfs-zip-disks = ["windows-ntfs-zip-disks"]
 
 [dependencies]
@@ -23,6 +26,7 @@ serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 uuid.workspace = true
+zip.workspace = true
 unicode-normalization.workspace = true
 arcsafe-formats = { path = "../formats" }
 

@@ -23,6 +23,22 @@ pub fn report(
         "ذروة المساحة الإضافية المطلوبة (تقدير)",
         estimate.and_then(|value| value.peak_required_bytes),
     );
+    if let Some(block) = estimate.and_then(|value| value.largest_seven_block) {
+        amount(
+            ui,
+            lang,
+            "Unpacked size of the 7z block that needs the most space",
+            "حجم كتلة 7z الأعلى احتياجًا للمساحة بعد فك الضغط",
+            Some(block.unpacked_bytes),
+        );
+        amount(
+            ui,
+            lang,
+            "Free space needed before this block can release space (estimate)",
+            "المساحة الحرة المقدّرة قبل أن تتمكن هذه الكتلة من تحرير مساحة",
+            Some(block.required_bytes),
+        );
+    }
     amount(
         ui,
         lang,
@@ -67,12 +83,12 @@ pub fn refusal(ui: &mut egui::Ui, lang: Language, kind: Option<RefusalKind>, det
             "يتطلب Max-Space أرشيفًا غير مشفّر.",
         ),
         Some(UnsupportedFormat) if cfg!(windows) => (
-            "Windows Max-Space needs a supported unencrypted ZIP, ZIP64 or 7z layout.",
-            "يتطلب Max-Space على ويندوز بنية مدعومة من ZIP أو ZIP64 أو 7z غير المشفّرة.",
+            "Windows Max-Space needs a supported unencrypted ZIP, ZIP64, 7z, RAR or plain TAR layout.",
+            "يتطلب Max-Space على ويندوز بنية مدعومة من ZIP أو ZIP64 أو 7z أو RAR غير المشفّرة أو TAR عادي.",
         ),
         Some(UnsupportedCompression) => (
-            "Max-Space needs ZIP entries using Stored or Deflate.",
-            "يتطلب Max-Space إدخالات ZIP بطريقة Stored أو Deflate.",
+            "This ZIP compression method is unavailable for Max-Space on this platform.",
+            "طريقة ضغط ZIP هذه غير متاحة لوضع Max-Space على هذه المنصة.",
         ),
         Some(UnsupportedFormat | UnsupportedLayout) => (
             "The archive layout could not be verified for safe truncation.",

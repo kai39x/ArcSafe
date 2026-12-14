@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import stat
 import subprocess
 import sys
@@ -158,20 +159,42 @@ def check_split_zip(cli, root, kind):
     assert int(released.split(": ", 1)[1].split()[0]) > 0, released
     assert json.loads(run(cli, "status", journal, "--verify-json"))["done"]
     run(cli, "resume", journal, "--yes")
-    assert all(path.stat().st_size == 0 for path in parts)
+    assert parts[0].stat().st_size == 0
+    assert not any(path.exists() for path in parts[1:])
     for out in (safe, cut):
         for member in expected:
             assert hashlib.sha256((out / member["path"]).read_bytes()).hexdigest() == member["sha256"]
     print(f"{kind}: Safe, confirmation, NTFS release and verified journal passed")
 
 
-def check_tar_refusal(cli, root):
+def check_tar(cli, root):
     data = io.BytesIO()
-    with tarfile.open(fileobj=data, mode="w") as tar:
-        entry = tarfile.TarInfo("entry")
-        entry.size = 1
-        tar.addfile(entry, io.BytesIO(b"x"))
-    check_refusal(cli, root, "ordinary.tar", data.getvalue())
+    files = {"first.txt": b"first" * 4096, "nested/second.txt": b"second" * 4096}
+    with tarfile.open(fileobj=data, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+        for name, payload in files.items():
+            entry = tarfile.TarInfo(name)
+            entry.size = len(payload)
+            tar.addfile(entry, io.BytesIO(payload))
+    archive = root / "ordinary.tar"
+    archive.write_bytes(data.getvalue())
+    output = root / "tar-out"
+    flags = (archive, "-o", output, "--mode", "max-space")
+    assert "Accepted:" in run(cli, "plan", *flags)
+    run(cli, "extract", *flags, success=False)
+    run(cli, "extract", *flags, "--verify-first", "--yes", success=False)
+    assert archive.read_bytes() == data.getvalue() and not output.exists()
+    run(cli, "extract", *flags, "--yes")
+    assert archive.stat().st_size == 0
+    for name, expected in files.items():
+        assert (output / name).read_bytes() == expected
+
+    extended = io.BytesIO()
+    with tarfile.open(fileobj=extended, mode="w", format=tarfile.PAX_FORMAT) as tar:
+        entry = tarfile.TarInfo("pax.txt")
+        entry.pax_headers = {"comment": "extended header"}
+        tar.addfile(entry)
+    check_refusal(cli, root, "extended.tar", extended.getvalue())
+    print("Plain TAR on NTFS, payload fingerprints and extended header refusal passed")
 
 
 def check_max_space_shortfall(cli, root):
@@ -205,6 +228,28 @@ def check_max_space_shortfall(cli, root):
     print("ZIP64 Max-Space shortfall rejected before creating output or journal")
 
 
+def check_keep_free(cli, root):
+    archive = root / "keep-free.zip"
+    output = root / "keep-free.out"
+    payload = b"ArcSafe keep-free smoke test"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("file.txt", payload)
+    original = archive.read_bytes()
+    flags = (archive, "-o", output)
+    required = shutil.disk_usage(root).free + 64 * 1024**2
+    if required <= 1024**4:
+        report = run(cli, "plan", *flags, "--keep-free", str(required))
+        assert f"Keep free: {required} bytes" in report, report
+        assert "Refused: Insufficient free space:" in report, report
+        run(cli, "extract", *flags, "--keep-free", str(required), success=False)
+        assert not output.exists() and not output.with_suffix(".out.arcsafe-journal").exists()
+        assert archive.read_bytes() == original
+    run(cli, "extract", *flags, "--keep-free", "32MiB")
+    assert (output / "file.txt").read_bytes() == payload
+    assert archive.read_bytes() == original
+    print("Safe keep-free budgeting and source preservation passed")
+
+
 if __name__ == "__main__":
     cli = Path(sys.argv[1]).resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix="arcsafe-cli-") as tmp:
@@ -212,5 +257,6 @@ if __name__ == "__main__":
             check_zip(cli, Path(tmp), zip64)
         for kind in ("split-zip", "split-zip64", "disk-zip", "disk-zip64"):
             check_split_zip(cli, Path(tmp), kind)
-        check_tar_refusal(cli, Path(tmp))
+        check_tar(cli, Path(tmp))
         check_max_space_shortfall(cli, Path(tmp))
+        check_keep_free(cli, Path(tmp))

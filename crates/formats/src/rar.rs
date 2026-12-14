@@ -1,5 +1,6 @@
 use super::*;
-use std::io::Write;
+use std::io::{SeekFrom, Write};
+use std::ops::Range;
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 
 fn open(file: &mut File) -> Result<rars::Archive> {
@@ -19,7 +20,7 @@ fn open_bounded(file: &mut File, header_budget: u64) -> Result<rars::Archive> {
 
 fn options() -> rars::ArchiveReadOptions<'static> {
     rars::ArchiveReadOptions::default()
-        .with_rar50_dictionary_size_limit(256 * 1024 * 1024)
+        .with_rar50_dictionary_size_limit(RAR_DICTIONARY_LIMIT)
         .with_rar50_decode_workers(1)
 }
 
@@ -32,7 +33,383 @@ pub fn index(file: &mut File, info: &mut Inspection) -> Result<()> {
     if info.split {
         info.safe_refusal = Some("Choose a complete, named RAR volume set".into());
     }
+    if cfg!(windows) && info.safe_refusal.is_none() {
+        if archive.is_solid() {
+            info.solid = Some(true);
+        }
+        match prove_cut(file, &archive, &mut info.entries) {
+            Ok(cut) => {
+                info.rar_cut = Some(cut);
+                info.max_refusal = None;
+            }
+            Err(error) => info.max_refusal = Some(format!("{error:#}")),
+        }
+    }
     Ok(())
+}
+
+pub const RAR_MEMBER_METHOD: u16 = 0x100;
+const RAR_DICTIONARY_LIMIT: u64 = 256 * 1024 * 1024;
+const MAX_RAR_CUT_HEADER: u64 = 256 * 1024;
+const MAX_RAR_CUT_FOOTER: usize = 1024;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RarCut {
+    prefix_len: u64,
+    pub member_end: u64,
+    footer: Vec<u8>,
+}
+
+impl RarCut {
+    pub fn validate(&self, original: u64) -> Result<()> {
+        ensure!(
+            (8..=MAX_RAR_CUT_HEADER).contains(&self.prefix_len)
+                && (1..=MAX_RAR_CUT_FOOTER).contains(&self.footer.len())
+                && self.prefix_len < self.member_end
+                && self.member_end <= original.saturating_sub(self.footer.len() as u64),
+            "Invalid RAR journal framing"
+        );
+        Ok(())
+    }
+
+    pub fn first_member_offset(&self) -> u64 {
+        self.prefix_len
+    }
+
+    pub fn journal_bytes(&self) -> u64 {
+        self.footer.len() as u64 * 4 + 128
+    }
+}
+
+struct Framing {
+    start: usize,
+    end: usize,
+    cursor: usize,
+    quick_open: bool,
+    members: Vec<(Extent, Option<u32>)>,
+}
+
+impl Framing {
+    fn new(start: usize, end: usize) -> Self {
+        Self {
+            start,
+            end,
+            cursor: start,
+            quick_open: false,
+            members: Vec::new(),
+        }
+    }
+
+    fn member(&mut self, header: usize, data: &Range<usize>, crc: Option<u32>) -> Result<()> {
+        ensure!(
+            !self.quick_open
+                && self.cursor == header
+                && header < data.start
+                && (data.start - header) as u64 <= MAX_RAR_CUT_HEADER
+                && data.start <= data.end
+                && data.end <= self.end,
+            "RAR Max-Space requires contiguous member records with independent byte ranges"
+        );
+        self.members.push((
+            Extent {
+                header: header as u64,
+                data: data.start as u64,
+                packed: (data.end - data.start) as u64,
+                method: RAR_MEMBER_METHOD,
+            },
+            crc,
+        ));
+        self.cursor = data.end;
+        Ok(())
+    }
+
+    fn quick_open(&mut self, service: &rars::rar50::FileHeader) -> Result<()> {
+        ensure!(
+            !self.quick_open
+                && !self.members.is_empty()
+                && service.name == b"QO"
+                && !service.encrypted
+                && !service.is_split_before()
+                && !service.is_split_after()
+                && service.block.offset == self.cursor
+                && service.block.data_range.end == self.end,
+            "RAR5/7 auxiliary blocks require Safe mode"
+        );
+        self.quick_open = true;
+        Ok(())
+    }
+
+    fn finish(self, file: &mut File, entries: &mut [Entry]) -> Result<RarCut> {
+        ensure!(
+            (self.cursor == self.end || self.quick_open)
+                && self.members.len() == entries.len()
+                && !entries.is_empty(),
+            "RAR directory does not cover the complete member area"
+        );
+        let length = file.metadata()?.len();
+        let end = self.end as u64;
+        let footer_size = length
+            .checked_sub(end)
+            .context("RAR footer lies outside the archive")?;
+        ensure!(
+            (1..=MAX_RAR_CUT_FOOTER as u64).contains(&footer_size),
+            "Invalid RAR footer length"
+        );
+        file.seek(SeekFrom::Start(end))?;
+        let mut footer = vec![0; footer_size as usize];
+        file.read_exact(&mut footer)?;
+        let cut = RarCut {
+            prefix_len: self.start as u64,
+            member_end: self.cursor as u64,
+            footer,
+        };
+        cut.validate(length)?;
+        let mut ranges = Vec::with_capacity(entries.len());
+        for ((extent, crc), entry) in self.members.into_iter().zip(entries.iter()) {
+            let check = if entry.directory {
+                ensure!(extent.packed == 0, "RAR directory contains packed data");
+                Check::Directory
+            } else {
+                Check::Crc32(crc.context("RAR Max-Space requires a CRC32 for every file")?)
+            };
+            ranges.push((extent, check));
+        }
+        for (entry, (extent, check)) in entries.iter_mut().zip(ranges) {
+            entry.extent = Some(extent);
+            entry.check = check;
+        }
+        Ok(cut)
+    }
+}
+
+fn prove_cut(file: &mut File, archive: &rars::Archive, entries: &mut [Entry]) -> Result<RarCut> {
+    ensure!(
+        !archive.is_volume() && !archive.is_solid(),
+        "RAR Max-Space requires a non-solid, single-volume archive"
+    );
+    ensure!(
+        archive.truncation().is_none()
+            && archive.header_damage().is_empty()
+            && archive.skipped_blocks().is_empty(),
+        "RAR has truncated, damaged or skipped headers"
+    );
+    let len = file.metadata()?.len();
+    let framing = match archive {
+        rars::Archive::Rar15To40(archive) => {
+            use rars::rar15_40::Block;
+            let Some((Block::End(end), blocks)) = archive.blocks.split_last() else {
+                bail!("RAR Max-Space requires a complete end record");
+            };
+            ensure!(
+                archive.sfx_offset == 0
+                    && !archive.main.has_encrypted_headers()
+                    && !archive.main.has_recovery_record()
+                    && end.data_crc.is_none()
+                    && end.volume_number.is_none()
+                    && !end.has_next_volume()
+                    && (end.block.offset as u64).checked_add(u64::from(end.block.head_size))
+                        == Some(len),
+                "RAR4 framing requires Safe mode"
+            );
+            let mut framing =
+                Framing::new(7 + usize::from(archive.main.head_size), end.block.offset);
+            for block in blocks {
+                let Block::File(member) = block else {
+                    bail!("RAR4 auxiliary blocks require Safe mode");
+                };
+                ensure!(
+                    !member.is_solid()
+                        && !member.is_encrypted()
+                        && !member.is_split_before()
+                        && !member.is_split_after(),
+                    "RAR member is not independent and unencrypted"
+                );
+                ensure!(
+                    (0x30..=0x35).contains(&member.method)
+                        && (member.is_stored() || matches!(member.unp_ver, 29 | 36)),
+                    "RAR4 compression version requires Safe mode"
+                );
+                ensure!(
+                    member
+                        .block
+                        .offset
+                        .checked_add(usize::from(member.block.head_size))
+                        == Some(member.packed_range.start)
+                        && member.packed_range.len() as u64 == member.pack_size
+                        && (!member.is_stored() || member.pack_size == member.unp_size),
+                    "RAR4 header and packed range disagree"
+                );
+                framing.member(
+                    member.block.offset,
+                    &member.packed_range,
+                    Some(member.file_crc),
+                )?;
+            }
+            framing
+        }
+        rars::Archive::Rar50Plus(archive) => {
+            use rars::rar50::Block;
+            let Some((Block::End(end), blocks)) = archive.blocks.split_last() else {
+                bail!("RAR Max-Space requires a complete end record");
+            };
+            ensure!(
+                archive.sfx_offset == 0
+                    && !archive.main.encrypted_headers
+                    && !archive.main.has_recovery_record()
+                    && archive.main.block.data_range.is_empty()
+                    && !end.has_next_volume()
+                    && end.block.data_range.is_empty()
+                    && end.block.data_range.end as u64 == len,
+                "RAR5/7 framing requires Safe mode"
+            );
+            let mut framing = Framing::new(archive.main.block.data_range.end, end.block.offset);
+            for block in blocks {
+                let member = match block {
+                    Block::File(member) => member,
+                    Block::Service(service) => {
+                        framing.quick_open(service)?;
+                        continue;
+                    }
+                    _ => bail!("RAR5/7 auxiliary blocks require Safe mode"),
+                };
+                ensure!(
+                    !member.encrypted
+                        && !member.is_split_before()
+                        && !member.is_split_after()
+                        && !member.is_redirection()
+                        && member.compression_info & 0x40 == 0,
+                    "RAR member is not independent and unencrypted"
+                );
+                ensure!(
+                    member.block.data_range.len() as u64 == member.packed_size()
+                        && (!member.is_stored() || member.packed_size() == member.unpacked_size),
+                    "RAR5 header and packed range disagree"
+                );
+                let compression = member.decoded_compression_info()?;
+                ensure!(
+                    compression.method <= 5,
+                    "Unsupported RAR compression method"
+                );
+                ensure!(
+                    member.is_stored() || compression.dictionary_size <= RAR_DICTIONARY_LIMIT,
+                    "RAR dictionary exceeds the supported 256 MiB limit"
+                );
+                framing.member(
+                    member.block.offset,
+                    &member.block.data_range,
+                    member.data_crc32,
+                )?;
+            }
+            framing
+        }
+        _ => bail!("This RAR version requires Safe mode"),
+    };
+    framing.finish(file, entries)
+}
+
+/// Give the decoder exactly one original header and packed range, with the archive framing around it.
+pub fn decode_rar_range(
+    file: &File,
+    entry: &Entry,
+    cut: &RarCut,
+    visit: impl FnOnce(&mut dyn Read) -> Result<()>,
+) -> Result<()> {
+    let extent = entry.extent.as_ref().context("Missing RAR extent")?;
+    let end = extent
+        .data
+        .checked_add(extent.packed)
+        .context("RAR range overflow")?;
+    ensure!(
+        extent.method == RAR_MEMBER_METHOD
+            && cut.prefix_len <= extent.header
+            && extent.header < extent.data
+            && end <= file.metadata()?.len(),
+        "Invalid retained RAR member range"
+    );
+    let archive = rars::ArchiveReader::read_reader_with_options(
+        MemberSource {
+            file: file.try_clone()?,
+            prefix: cut.prefix_len,
+            member: extent.header..end,
+            footer: cut.footer.clone(),
+            pos: 0,
+        },
+        options()
+            .with_max_header_count(4)
+            .with_max_header_bytes(2 * MAX_RAR_CUT_HEADER)
+            .with_max_member_output_bytes(entry.size),
+    )?;
+    let mut members = archive.members();
+    let member = members.next().context("RAR member view is empty")?;
+    ensure!(
+        members.next().is_none()
+            && !archive.is_solid()
+            && archive.truncation().is_none()
+            && !member.meta.is_encrypted
+            && !member.meta.is_split_before
+            && !member.meta.is_split_after
+            && member.meta.is_directory == entry.directory
+            && member.meta.unpacked_size == entry.size
+            && member.meta.packed_size == extent.packed,
+        "Decoded RAR header differs from the journal"
+    );
+    if entry.directory {
+        visit(&mut io::empty())
+    } else {
+        visit(&mut archive.open_member(0, options().with_max_member_output_bytes(entry.size))?)
+    }
+}
+
+struct MemberSource {
+    file: File,
+    prefix: u64,
+    member: Range<u64>,
+    footer: Vec<u8>,
+    pos: u64,
+}
+
+impl MemberSource {
+    fn footer_start(&self) -> u64 {
+        self.prefix + (self.member.end - self.member.start)
+    }
+}
+
+impl Read for MemberSource {
+    fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+        let footer_start = self.footer_start();
+        let n = if self.pos >= footer_start {
+            let offset = usize::try_from(self.pos - footer_start).unwrap_or(usize::MAX);
+            self.footer.get(offset..).unwrap_or_default().read(out)?
+        } else {
+            let (absolute, remaining) = if self.pos < self.prefix {
+                (self.pos, self.prefix - self.pos)
+            } else {
+                (
+                    self.member.start + (self.pos - self.prefix),
+                    footer_start - self.pos,
+                )
+            };
+            self.file.seek(SeekFrom::Start(absolute))?;
+            let limit = remaining.min(out.len() as u64) as usize;
+            self.file.read(&mut out[..limit])?
+        };
+        self.pos += n as u64;
+        Ok(n)
+    }
+}
+
+impl Seek for MemberSource {
+    fn seek(&mut self, position: SeekFrom) -> io::Result<u64> {
+        self.pos = match position {
+            SeekFrom::Start(n) => Some(n),
+            SeekFrom::Current(n) => self.pos.checked_add_signed(n),
+            SeekFrom::End(n) => {
+                (self.footer_start() + self.footer.len() as u64).checked_add_signed(n)
+            }
+        }
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Invalid RAR member seek"))?;
+        Ok(self.pos)
+    }
 }
 
 fn index_members(

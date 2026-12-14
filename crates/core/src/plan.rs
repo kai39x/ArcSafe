@@ -1,9 +1,9 @@
 use crate::{
-    Refusal, RefusalKind, SpaceEstimate, fsops,
+    Refusal, RefusalKind, SevenBlockSpace, SpaceEstimate, fsops,
     split::{Manifest, NtfsPartId, PartStamp, Volumes, cut_disabled},
 };
 use anyhow::{Context, Result, bail, ensure};
-use arcsafe_formats::{Check, Entry, Extent, Inspection};
+use arcsafe_formats::{Check, Entry, Extent, Format, Inspection};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -43,6 +43,28 @@ pub struct Request {
     pub mode: Mode,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ExistingFiles {
+    #[default]
+    Refuse,
+    Replace,
+    Skip,
+    KeepBoth,
+}
+
+impl ExistingFiles {
+    fn is_default(&self) -> bool {
+        *self == Self::Refuse
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) enum Destination {
+    Skip,
+    Rename(String),
+    Replace { size: u64, hash: String },
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ExtractionOptions {
@@ -51,6 +73,10 @@ pub struct ExtractionOptions {
     #[serde(skip_serializing_if = "one_worker")]
     pub workers: u32,
     pub archive_parent: bool,
+    #[serde(skip_serializing_if = "ExistingFiles::is_default")]
+    pub existing_files: ExistingFiles,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub verify_first: bool,
 }
 
 impl Default for ExtractionOptions {
@@ -60,6 +86,8 @@ impl Default for ExtractionOptions {
             decoder_threads: 1,
             workers: 1,
             archive_parent: false,
+            existing_files: ExistingFiles::Refuse,
+            verify_first: false,
         }
     }
 }
@@ -84,11 +112,57 @@ impl ExtractionOptions {
             !self.archive_parent || mode == Mode::Safe,
             "Extract here requires Safe mode"
         );
+        ensure!(
+            self.existing_files == ExistingFiles::Refuse || mode == Mode::Safe,
+            "Existing-file policies require Safe mode"
+        );
+        ensure!(
+            !self.verify_first || mode == Mode::MaxSpace,
+            "Verify first requires Max-Space mode"
+        );
         Ok(())
     }
 
     pub(crate) fn reserve(self) -> u64 {
         MARGIN + self.extra_reserve_bytes
+    }
+
+    pub fn check_output_reserve(self, directory: &Path) -> Result<()> {
+        self.check_keep_free(directory, 0, false)
+    }
+
+    pub(crate) fn check_keep_free(self, directory: &Path, bytes: u64, journal: bool) -> Result<()> {
+        if self.extra_reserve_bytes == 0 {
+            return Ok(());
+        }
+        let stats = fs2::statvfs(directory)?;
+        let unit = stats.allocation_granularity().max(512);
+        let required = round_up(bytes, unit)?
+            .checked_add(unit)
+            .and_then(|allocation| allocation.checked_add(self.extra_reserve_bytes))
+            .context("Keep-free requirement overflow")?;
+        let available = stats.available_space();
+        ensure!(
+            available >= required,
+            Refusal::new(
+                if journal {
+                    RefusalKind::JournalSpace {
+                        available,
+                        required,
+                    }
+                } else {
+                    RefusalKind::OutputSpace {
+                        available,
+                        required,
+                    }
+                },
+                format!(
+                    "Cannot keep {} bytes free: {available} available, {required} required",
+                    self.extra_reserve_bytes
+                ),
+            )
+        );
+        Ok(())
     }
 }
 
@@ -109,6 +183,7 @@ pub struct Preflight {
     pub free_bytes: u64,
     pub estimated_reclaimed_bytes: u64,
     pub estimated_allocated_release: Option<u64>,
+    pub largest_seven_block: Option<SevenBlockSpace>,
     pub refusal: Option<String>,
     pub refusal_kind: Option<RefusalKind>,
     pub warnings: Vec<String>,
@@ -116,9 +191,14 @@ pub struct Preflight {
     pub(crate) selection: Option<Selection>,
     pub(crate) volume_stamps: Vec<PartStamp>,
     pub(crate) options: ExtractionOptions,
+    pub(crate) destinations: BTreeMap<usize, Destination>,
 }
 
 impl Preflight {
+    pub fn keep_free_bytes(&self) -> u64 {
+        self.options.extra_reserve_bytes
+    }
+
     pub fn cut_target(&self, index: usize) -> Option<u64> {
         if self.mode != Mode::MaxSpace {
             return None;
@@ -135,6 +215,7 @@ impl Preflight {
                 && self.peak_extra_bytes.is_some())
             .then_some(self.estimated_reclaimed_bytes),
             expected_allocated_release: self.estimated_allocated_release,
+            largest_seven_block: self.largest_seven_block,
         }
     }
 
@@ -144,10 +225,31 @@ impl Preflight {
             .map_or(self.inspection.entries.len(), |selection| {
                 selection.ordinals.len()
             })
+            - self.skipped_count()
+    }
+
+    pub fn skipped_count(&self) -> usize {
+        self.destinations
+            .values()
+            .filter(|action| **action == Destination::Skip)
+            .count()
+    }
+
+    pub fn replaces_files(&self) -> bool {
+        self.replacement_count() != 0
+    }
+
+    pub fn replacement_count(&self) -> usize {
+        self.destinations
+            .values()
+            .filter(|action| matches!(action, Destination::Replace { .. }))
+            .count()
     }
 
     pub fn is_selective(&self) -> bool {
-        self.entry_count() != self.inspection.entries.len()
+        self.selection
+            .as_ref()
+            .is_some_and(|selection| selection.ordinals.len() != self.inspection.entries.len())
     }
 }
 
@@ -226,11 +328,15 @@ pub(crate) struct Plan {
     pub entries: Vec<Entry>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selection: Option<BTreeSet<usize>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub destinations: BTreeMap<usize, Destination>,
     pub original: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub volumes: Option<Manifest>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub split_cut_ids: Option<Vec<NtfsPartId>>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub delete_consumed_split: bool,
     pub original_allocated: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub space_estimate: Option<SpaceEstimate>,
@@ -238,6 +344,8 @@ pub(crate) struct Plan {
     pub ntfs_source: Option<(String, u64)>,
     pub mtime: SystemTime,
     pub seven_tail: Option<arcsafe_formats::SevenTail>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rar_cut: Option<arcsafe_formats::RarCut>,
     pub fingerprint: String,
     pub extents: Vec<Fingerprint>,
     pub warnings: Vec<String>,
@@ -503,7 +611,7 @@ pub(crate) fn preflight(
                 } else if inspection.encrypted == Some(true) {
                     RefusalKind::EncryptedArchive
                 } else if cfg!(windows)
-                    && !matches!(inspection.format, arcsafe_formats::Format::Zip | arcsafe_formats::Format::SevenZip)
+                    && !matches!(inspection.format, Format::Zip | Format::SevenZip | Format::Tar | Format::Rar)
                 {
                     RefusalKind::UnsupportedFormat
                 } else if inspection.format == arcsafe_formats::Format::Zip
@@ -511,7 +619,7 @@ pub(crate) fn preflight(
                         entry
                             .extent
                             .as_ref()
-                            .is_some_and(|extent| !matches!(extent.method, 0 | 8))
+                            .is_some_and(|extent| !arcsafe_formats::zip_cut_method(extent.method))
                     })
                 {
                     RefusalKind::UnsupportedCompression
@@ -528,14 +636,13 @@ pub(crate) fn preflight(
                     ));
                 }
                 #[cfg(windows)]
-                if !(inspection.format == arcsafe_formats::Format::Zip
-                    || (cfg!(feature = "windows-ntfs-seven-zip") && inspection.seven_tail.is_some()))
+                if !windows_cut_format(inspection.format, inspection.seven_tail.is_some())
                     || inspection.encrypted != Some(false)
                     || (inspection.split && !split_candidate)
                 {
                     return Some(Refusal::new(
                         RefusalKind::UnsupportedFormat,
-                        "Windows Max-Space requires a supported unencrypted ZIP, ZIP64 or 7z layout",
+                        "Windows Max-Space requires a supported ZIP, ZIP64, 7z, RAR or plain TAR layout",
                     ));
                 }
                 let probe = if let Some(volumes) = &volumes {
@@ -575,13 +682,19 @@ pub(crate) fn preflight(
             "The archive changed since preview. Preview its contents again"
         );
     }
-    let included = |entry: &&Entry| {
+    let selected = |entry: &&Entry| {
         selection
             .as_ref()
             .is_none_or(|selection| selection.ordinals.contains(&entry.ordinal))
     };
+    let mut destinations = BTreeMap::new();
     if refusal.is_none() {
-        if !options.archive_parent && fsops::metadata(&output)?.is_some() {
+        let existing_output = fsops::metadata(&output)?;
+        if !options.archive_parent
+            && existing_output.as_ref().is_some_and(|meta| {
+                options.existing_files == ExistingFiles::Refuse || !meta.is_dir()
+            })
+        {
             refusal = Some(Refusal::new(
                 RefusalKind::OutputExists,
                 "Output directory already exists. Choose a new output or resume its journal",
@@ -591,13 +704,43 @@ pub(crate) fn preflight(
                 RefusalKind::JournalExists,
                 "Journal already exists. Resume it or choose another journal and output",
             ));
-        } else if options.archive_parent {
-            refusal = here_conflict(&output, inspection.entries.iter().filter(included))?;
+        } else if existing_output.is_some() {
+            let mut reserved = BTreeSet::new();
+            if options.archive_parent {
+                for source in
+                    std::iter::once(&archive).chain(volume_stamps.iter().map(|part| &part.path))
+                {
+                    if let Some(leaf) = source.file_name().and_then(|leaf| leaf.to_str()) {
+                        reserved.insert(path_key(leaf));
+                    }
+                }
+            }
+            match destinations_for(
+                &output,
+                &inspection.entries,
+                selected,
+                options.existing_files,
+                &reserved,
+            ) {
+                Ok(actions) => destinations = actions,
+                Err(error) => {
+                    refusal = Some(Refusal::new(
+                        RefusalKind::OutputExists,
+                        format!("{error:#}"),
+                    ))
+                }
+            }
         }
     }
+    let included = |entry: &&Entry| {
+        selected(entry) && destinations.get(&entry.ordinal) != Some(&Destination::Skip)
+    };
     let mut warnings = Vec::new();
     if mode == Mode::MaxSpace {
         warnings.push(crate::SOLE_COPY_WARNING.into());
+        if split_candidate {
+            warnings.push(crate::SPLIT_DELETE_WARNING.into());
+        }
     }
     if inspection.format == arcsafe_formats::Format::Tar {
         warnings.push("TAR contains no payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight cannot be detected.".into());
@@ -611,14 +754,25 @@ pub(crate) fn preflight(
     let mut peak_extra_bytes = None;
     let mut estimated_reclaimed_bytes = 0;
     let mut estimated_allocated_release = None;
+    let mut largest_seven_block = None;
     if refusal.is_none() {
         order(&mut inspection.entries, mode)?;
         let unit = fs.allocation_granularity().max(512);
+        if mode == Mode::MaxSpace
+            && inspection.format == Format::SevenZip
+            && inspection.solid == Some(true)
+        {
+            largest_seven_block = seven_block_space(&inspection.entries, unit, options.reserve())?;
+        }
         let index_bytes = if mode == Mode::MaxSpace {
             inspection
                 .seven_tail
                 .as_ref()
                 .map_or(0, |t| t.bytes.len() as u64 * 4)
+                + inspection
+                    .rar_cut
+                    .as_ref()
+                    .map_or(0, arcsafe_formats::RarCut::journal_bytes)
         } else {
             0
         };
@@ -626,9 +780,22 @@ pub(crate) fn preflight(
             .iter()
             .map(PartStamp::journal_bytes)
             .sum::<u64>();
+        let destination_budget =
+            destinations
+                .iter()
+                .try_fold(0u64, |bytes, (_, destination)| {
+                    bytes
+                        .checked_add(match destination {
+                            Destination::Rename(name) => name.len() as u64 * 6 + 64,
+                            Destination::Replace { .. } => 180,
+                            Destination::Skip => 32,
+                        })
+                        .context("Destination journal estimate overflow")
+                })?;
         let journal_bytes = journal_budget(&inspection.entries, unit)?
             .checked_add(index_bytes)
             .and_then(|bytes| bytes.checked_add(volume_budget))
+            .and_then(|bytes| bytes.checked_add(destination_budget))
             .context("Journal estimate overflow")?;
         let original_allocated = if mode == Mode::MaxSpace {
             if let Some(volumes) = &volumes {
@@ -695,13 +862,16 @@ pub(crate) fn preflight(
             ));
         } else if mode == Mode::Safe {
             let available = fs2::available_space(journal_parent)?;
-            if available < journal_bytes {
+            let required = journal_bytes
+                .checked_add(options.extra_reserve_bytes)
+                .context("Journal reservation overflow")?;
+            if available < required {
                 refusal = Some(Refusal::new(
                     RefusalKind::JournalSpace {
                         available,
-                        required: journal_bytes,
+                        required,
                     },
-                    format!("Journal volume requires {journal_bytes} bytes of free space"),
+                    format!("Journal volume requires {required} bytes of free space"),
                 ));
             }
         }
@@ -718,6 +888,7 @@ pub(crate) fn preflight(
         free_bytes,
         estimated_reclaimed_bytes,
         estimated_allocated_release,
+        largest_seven_block,
         refusal_kind: refusal.as_ref().map(|refusal| refusal.kind),
         refusal: refusal.map(|refusal| refusal.to_string()),
         warnings,
@@ -725,15 +896,37 @@ pub(crate) fn preflight(
         selection,
         volume_stamps,
         options,
+        destinations,
     })
 }
 
-fn here_conflict<'a>(
+fn destinations_for(
     output: &Path,
-    entries: impl Iterator<Item = &'a Entry>,
-) -> Result<Option<Refusal>> {
+    entries: &[Entry],
+    selected: impl Fn(&&Entry) -> bool,
+    policy: ExistingFiles,
+    reserved: &BTreeSet<String>,
+) -> Result<BTreeMap<usize, Destination>> {
     let mut dirs = BTreeSet::new();
-    for entry in entries.filter(|entry| !entry.path.is_empty()) {
+    let mut names = BTreeSet::new();
+    for entry in entries {
+        let mut name = entry.path.as_str();
+        loop {
+            if !names.insert(path_key(name)) {
+                break;
+            }
+            let Some((parent, _)) = name.rsplit_once('/') else {
+                break;
+            };
+            name = parent;
+        }
+    }
+    let mut actions = BTreeMap::new();
+    for entry in entries
+        .iter()
+        .filter(selected)
+        .filter(|entry| !entry.path.is_empty())
+    {
         let mut path = output.to_owned();
         let mut components = entry.path.split('/').peekable();
         while let Some(component) = components.next() {
@@ -742,18 +935,82 @@ fn here_conflict<'a>(
             if directory && !dirs.insert(path.clone()) {
                 continue;
             }
-            if fsops::metadata(&path)?.is_some_and(|meta| !directory || !meta.is_dir()) {
-                return Ok(Some(Refusal::new(
-                    RefusalKind::OutputExists,
-                    format!(
-                        "An archive member conflicts with an existing path: {}",
-                        path.display()
-                    ),
-                )));
+            let Some(meta) = fsops::metadata(&path)? else {
+                continue;
+            };
+            if directory && meta.is_dir() {
+                continue;
             }
+            ensure!(
+                !directory && meta.is_file() && !reserved.contains(&path_key(&entry.path)),
+                "An archive member conflicts with an existing path: {}",
+                path.display()
+            );
+            let action = match policy {
+                ExistingFiles::Refuse => bail!(
+                    "An archive member conflicts with an existing path: {}",
+                    path.display()
+                ),
+                ExistingFiles::Skip => Destination::Skip,
+                ExistingFiles::Replace => {
+                    let mut file = fsops::volume(&path)?;
+                    fsops::single_link(&file)?;
+                    let (hash, size) = arcsafe_formats::hash_reader(&mut file)?;
+                    ensure!(
+                        size == meta.len(),
+                        "Existing file changed during preflight: {}",
+                        path.display()
+                    );
+                    Destination::Replace { size, hash }
+                }
+                ExistingFiles::KeepBoth => Destination::Rename(numbered_destination(
+                    output,
+                    &entry.path,
+                    &mut names,
+                    reserved,
+                )?),
+            };
+            actions.insert(entry.ordinal, action);
         }
     }
-    Ok(None)
+    Ok(actions)
+}
+
+fn numbered_destination(
+    output: &Path,
+    name: &str,
+    names: &mut BTreeSet<String>,
+    reserved: &BTreeSet<String>,
+) -> Result<String> {
+    let (parent, leaf) = name
+        .rsplit_once('/')
+        .map_or(("", name), |(parent, leaf)| (parent, leaf));
+    let (stem, extension) = leaf
+        .rfind('.')
+        .filter(|&index| index > 0)
+        .map_or((leaf, ""), |index| leaf.split_at(index));
+    for number in 2..=100_000 {
+        let leaf = format!("{stem} ({number}){extension}");
+        let candidate = if parent.is_empty() {
+            leaf
+        } else {
+            format!("{parent}/{leaf}")
+        };
+        normalized_name(&candidate, false)?;
+        let key = path_key(&candidate);
+        if !names.contains(&key)
+            && !reserved.contains(&key)
+            && fsops::metadata(&output.join(&candidate))?.is_none()
+        {
+            names.insert(key);
+            return Ok(candidate);
+        }
+    }
+    bail!("No unused name for {name:?}")
+}
+
+fn path_key(path: &str) -> String {
+    path.to_uppercase().to_lowercase().nfc().collect()
 }
 
 pub(crate) fn order(entries: &mut [Entry], mode: Mode) -> Result<()> {
@@ -782,6 +1039,45 @@ pub(crate) fn allocation(entry: &Entry, unit: u64) -> Result<u64> {
     round_up(entry.size, unit)?
         .checked_add(unit * (depth + FILE_OVERHEAD_BLOCKS))
         .context("Allocation overflow")
+}
+
+pub(crate) fn allocation_for<'a>(
+    entries: impl IntoIterator<Item = &'a Entry>,
+    unit: u64,
+    reserve: u64,
+) -> Result<u64> {
+    entries.into_iter().try_fold(reserve, |total, entry| {
+        total
+            .checked_add(allocation(entry, unit)?)
+            .context("Output allocation overflow")
+    })
+}
+
+fn seven_block_space(
+    entries: &[Entry],
+    unit: u64,
+    reserve: u64,
+) -> Result<Option<SevenBlockSpace>> {
+    let mut largest: Option<SevenBlockSpace> = None;
+    for group in entries.chunk_by(same_seven_block).filter(|group| {
+        group[0]
+            .extent
+            .as_ref()
+            .is_some_and(|extent| extent.method == 7)
+    }) {
+        let required_bytes = allocation_for(group, unit, reserve)?;
+        if largest.is_none_or(|largest| required_bytes > largest.required_bytes) {
+            let unpacked_bytes = group
+                .iter()
+                .try_fold(0u64, |total, entry| total.checked_add(entry.size))
+                .context("7z block output size overflow")?;
+            largest = Some(SevenBlockSpace {
+                unpacked_bytes,
+                required_bytes,
+            });
+        }
+    }
+    Ok(largest)
 }
 
 fn estimate<'a>(
@@ -887,7 +1183,7 @@ fn normalize_entries(entries: &mut [Entry]) -> Result<()> {
         let parts: Vec<_> = name.split('/').collect();
         for end in 1..=parts.len() {
             let prefix = parts[..end].join("/");
-            let key: String = prefix.to_uppercase().to_lowercase().nfc().collect();
+            let key = path_key(&prefix);
             let kind = if end != parts.len() {
                 Kind::Implicit
             } else if entry.directory {
@@ -988,8 +1284,10 @@ pub(crate) fn prepare(
         format: report.inspection.format,
         entries: report.inspection.entries,
         selection: selection.map(|selection| selection.ordinals),
+        destinations: report.destinations,
         original: report.original_bytes,
         volumes: manifest,
+        delete_consumed_split: split_cut_ids.is_some(),
         split_cut_ids,
         original_allocated: if split_allocation.is_some() {
             split_allocation
@@ -1019,6 +1317,11 @@ pub(crate) fn prepare(
         warnings: report.warnings,
         seven_tail: if report.mode == Mode::MaxSpace {
             report.inspection.seven_tail
+        } else {
+            None
+        },
+        rar_cut: if report.mode == Mode::MaxSpace {
+            report.inspection.rar_cut
         } else {
             None
         },
@@ -1070,6 +1373,17 @@ fn same_seven_block(entry: &Entry, next: &Entry) -> bool {
         .is_some_and(|extent| extent.method == 7 && next.extent.as_ref() == Some(extent))
 }
 
+#[cfg(windows)]
+pub(crate) fn windows_cut_format(format: Format, has_seven_tail: bool) -> bool {
+    match format {
+        Format::Zip => true,
+        Format::SevenZip => cfg!(feature = "windows-ntfs-seven-zip") && has_seven_tail,
+        Format::Tar => cfg!(feature = "windows-ntfs-tar"),
+        Format::Rar => cfg!(feature = "windows-ntfs-rar"),
+        _ => false,
+    }
+}
+
 fn cut_extent<'a>(entry: &'a Entry, next: Option<&Entry>) -> Option<&'a Extent> {
     entry
         .extent
@@ -1108,12 +1422,58 @@ impl Plan {
         self.selection
             .as_ref()
             .is_none_or(|selection| selection.contains(&index))
+            && self.destinations.get(&index) != Some(&Destination::Skip)
     }
 
     pub fn entry_count(&self) -> usize {
         self.selection
             .as_ref()
             .map_or(self.entries.len(), BTreeSet::len)
+            - self
+                .destinations
+                .values()
+                .filter(|action| **action == Destination::Skip)
+                .count()
+    }
+
+    fn validate_destinations(&self) -> Result<()> {
+        if self.destinations.is_empty() {
+            return Ok(());
+        }
+        let mut entries = self.entries.clone();
+        for (&index, action) in &self.destinations {
+            let entry = entries
+                .get_mut(index)
+                .context("Unknown destination entry")?;
+            ensure!(
+                entry.ordinal == index
+                    && !entry.directory
+                    && self
+                        .selection
+                        .as_ref()
+                        .is_none_or(|selection| selection.contains(&index)),
+                "Invalid destination entry"
+            );
+            match (self.options.existing_files, action) {
+                (ExistingFiles::Skip, Destination::Skip) => {}
+                (ExistingFiles::Replace, Destination::Replace { hash, .. }) => {
+                    blake3::Hash::from_hex(hash).context("Invalid replacement fingerprint")?;
+                }
+                (ExistingFiles::KeepBoth, Destination::Rename(name)) => {
+                    ensure!(
+                        Path::new(name).parent() == Path::new(&entry.path).parent()
+                            && normalized_name(name, false)? == *name,
+                        "Invalid alternate destination name"
+                    );
+                    entry.path.clone_from(name);
+                }
+                _ => bail!("Destination does not match its existing-file policy"),
+            }
+        }
+        if let Some(root) = entries.iter_mut().find(|entry| entry.path.is_empty()) {
+            root.path = ".".into();
+        }
+        normalize_entries(&mut entries)
     }
 
     pub fn validate(&self) -> Result<()> {
@@ -1147,6 +1507,22 @@ impl Plan {
                 "Invalid selection in journal plan"
             );
         }
+        self.validate_destinations()?;
+        if let Some(cut) = &self.rar_cut {
+            ensure!(
+                self.format == Format::Rar && self.mode == Mode::MaxSpace && self.volumes.is_none(),
+                "Invalid RAR cut journal format"
+            );
+            cut.validate(self.original)?;
+        }
+        ensure!(
+            self.mode != Mode::MaxSpace || self.format != Format::Rar || self.rar_cut.is_some(),
+            "RAR cut journal is missing its framing"
+        );
+        ensure!(
+            !self.delete_consumed_split || self.split_cut_ids.is_some(),
+            "Split-part deletion requires recorded NTFS identities"
+        );
         if let Some(volumes) = &self.volumes {
             volumes.validate(
                 &self.archive,
@@ -1158,8 +1534,14 @@ impl Plan {
             )?;
             if let Some(ids) = &self.split_cut_ids {
                 ensure!(
-                    self.mode == Mode::MaxSpace && self.seven_tail.is_none(),
-                    "Invalid NTFS split ZIP plan"
+                    self.mode == Mode::MaxSpace
+                        && match self.format {
+                            Format::Zip => self.seven_tail.is_none(),
+                            Format::SevenZip =>
+                                self.delete_consumed_split && self.seven_tail.is_some(),
+                            _ => false,
+                        },
+                    "Invalid NTFS split archive plan"
                 );
                 volumes.validate_cut_ids(ids)?;
             } else {
@@ -1195,21 +1577,61 @@ impl Plan {
                     packed,
                     method,
                 } = *extent;
+                let supported = match self.format {
+                    Format::Zip => {
+                        arcsafe_formats::zip_cut_method(method)
+                            && (method != 0 || packed == entry.size)
+                            && matches!(entry.check, Check::Crc32(_) | Check::Directory)
+                    }
+                    Format::Tar => {
+                        method == 0
+                            && packed == entry.size
+                            && header % 512 == 0
+                            && header.checked_add(512) == Some(data)
+                            && round_up(packed, 512)?.checked_add(data).is_some_and(|end| {
+                                if index == 0 {
+                                    end <= remaining
+                                } else {
+                                    end == remaining
+                                }
+                            })
+                            && match &entry.check {
+                                Check::Blake3(hash) => {
+                                    !entry.directory && blake3::Hash::from_hex(hash).is_ok()
+                                }
+                                Check::Directory => entry.directory && packed == 0,
+                                _ => false,
+                            }
+                    }
+                    Format::SevenZip => {
+                        method == 7
+                            && self.seven_tail.is_some()
+                            && header == data
+                            && packed > 0
+                            && matches!(entry.check, Check::Crc32(_))
+                    }
+                    Format::Rar => self.rar_cut.as_ref().is_some_and(|cut| {
+                        let expected_end = if index == 0 {
+                            cut.member_end
+                        } else {
+                            remaining
+                        };
+                        method == arcsafe_formats::RAR_MEMBER_METHOD
+                            && header < data
+                            && data.checked_add(packed) == Some(expected_end)
+                            && (if entry.directory {
+                                packed == 0 && matches!(entry.check, Check::Directory)
+                            } else {
+                                matches!(entry.check, Check::Crc32(_))
+                            })
+                    }),
+                    _ => false,
+                };
                 ensure!(
                     header <= data
                         && header < remaining
                         && data.checked_add(packed).is_some_and(|end| end <= remaining)
-                        && ((matches!(method, 0 | 8) && (method != 0 || packed == entry.size))
-                            || (method == 7
-                                && self.format == arcsafe_formats::Format::SevenZip
-                                && self.seven_tail.is_some()
-                                && header == data
-                                && packed > 0
-                                && matches!(entry.check, Check::Crc32(_))))
-                        && matches!(
-                            entry.check,
-                            Check::Crc32(_) | Check::Blake3(_) | Check::Directory
-                        ),
+                        && supported,
                     "Journal has an invalid cut extent"
                 );
                 if let Some(next) = self
@@ -1224,6 +1646,16 @@ impl Plan {
                 } else {
                     remaining = header;
                 }
+            }
+            ensure!(
+                self.format != Format::Tar || self.entries.is_empty() || remaining == 0,
+                "TAR journal does not cover the complete contiguous source layout"
+            );
+            if let Some(cut) = &self.rar_cut {
+                ensure!(
+                    !self.entries.is_empty() && remaining == cut.first_member_offset(),
+                    "RAR cut journal must preserve the archive header"
+                );
             }
         }
         let mut expected_ends =

@@ -5,6 +5,7 @@ use std::path::Path;
 pub enum Picker {
     Archive,
     Output,
+    ExistingOutput,
     OpenJournal,
     SaveJournal,
 }
@@ -64,6 +65,7 @@ fn pick(
             "Choose a parent folder for extraction",
             "اختر المجلد الذي سيحتوي مجلد الإخراج",
         ),
+        Picker::ExistingOutput => ("Choose an output folder", "اختر مجلد الإخراج"),
         Picker::OpenJournal => ("Open an ArcSafe journal", "افتح سجل الاستئناف"),
         Picker::SaveJournal => (
             "Choose a new journal path",
@@ -74,11 +76,14 @@ fn pick(
     let mut dialog = rfd::FileDialog::new()
         .set_parent(frame)
         .set_title(if language.arabic() { ar } else { en });
-    if let Some(parent) = existing.parent().filter(|p| p.is_dir()) {
+    if matches!(picker, Picker::ExistingOutput) && existing.is_dir() {
+        dialog = dialog.set_directory(existing);
+    } else if let Some(parent) = existing.parent().filter(|p| p.is_dir()) {
         dialog = dialog.set_directory(parent);
     }
     match picker {
         Picker::Archive => dialog.pick_file(),
+        Picker::ExistingOutput => dialog.pick_folder(),
         Picker::Output => {
             // The engine requires a new output directory. The picker selects
             // its existing parent and keeps the proposed leaf name.
@@ -98,6 +103,15 @@ fn pick(
             )
             .save_file(),
     }
+}
+
+#[cfg(windows)]
+pub fn pick_output(
+    frame: &eframe::Frame,
+    language: Language,
+    value: &str,
+) -> Option<std::path::PathBuf> {
+    pick(frame, language, value, Picker::Output)
 }
 
 pub fn open_output(path: &Path) -> anyhow::Result<()> {

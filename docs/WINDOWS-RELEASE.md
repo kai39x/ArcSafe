@@ -10,7 +10,7 @@ $bin = 'target/x86_64-pc-windows-msvc/release'
 python .github/scripts/package_windows.py $bin target/windows-release --installer --wix target/wix/wix.exe
 ```
 
-The MSI installs for the current user under `%LOCALAPPDATA%\Programs\ArcSafe` and adds an ArcSafe entry to Start. Its version comes from the Cargo workspace. Enable Explorer commands from the installed app if desired. Uninstalling preserves preferences and journals. The portable ZIP includes both executables, licenses, the Windows guide and a checksum file for the executables.
+The MSI installs for the current user under `%LOCALAPPDATA%\Programs\ArcSafe` and adds ArcSafe to Start and the archive context menu without administrator permissions. Its version comes from the Cargo workspace. Uninstalling removes the installer's menu and preserves preferences, journals and any active portable integration. The portable ZIP includes both executables, licenses, the Windows guide and a checksum file for the executables. [Windows Installer contexts](https://learn.microsoft.com/en-us/windows/win32/msi/installation-context)
 
 ## Sign a release
 
@@ -26,11 +26,31 @@ Add `--signtool` with the full path to SignTool if it is outside `PATH`. The scr
 
 ## Verify and publish
 
-1. On a Windows account with no ArcSafe MSI installed, run `python .github/scripts/windows_distribution_smoke.py target/windows-release-signed`. The smoke test verifies the checksums, exercises Safe extraction from both distributions, and removes its test installation. Open the GUI from each distribution and confirm Safe is selected on a fresh launch.
+1. On a Windows account with no ArcSafe MSI installed, run `python .github/scripts/windows_distribution_smoke.py target/windows-release-signed`. The smoke test verifies the checksums, exercises Safe extraction from both distributions, and checks per-user Explorer registration and removal. Open the GUI from each distribution with factory settings and confirm Safe is selected.
 2. For a signed release, run `signtool verify /pa /tw` on each executable and the MSI. Compare the actual downloads with `SHA256SUMS.txt`.
 3. Publish the MSI, ZIP, `arcsafe-gui.exe`, `arcsafe.exe` and `SHA256SUMS.txt` from the same output directory. Use the tested source revision for the release tag.
 
-The output directory must be new for a complete release. Both the MSI and ZIP embed the same executable bytes supplied for standalone downloads. Building without `--installer` still produces the portable ZIP alone.
+The output directory must be new for a complete release. Both the MSI and ZIP embed the same executable bytes supplied for standalone downloads. `SHA256SUMS.txt` covers the MSI, portable ZIP, GUI and CLI. Building without `--installer` produces only the portable ZIP, with checksums for the embedded executables.
+
+## Build provenance
+
+Push a version tag such as `vX.Y.Z` on the release commit after the version in `Cargo.toml` matches it. The `release-provenance` job waits for the Ubuntu, Windows and macOS matrix. It checks the checksum manifest against the Windows files from the same CI run and records GitHub build attestations for the MSI, ZIP, both executables and checksum manifest. The CI run supplies the exact files under `ArcSafe-Windows-x64` and the Sigstore bundle under `ArcSafe-build-provenance`. [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
+
+Use those exact files for the GitHub release. Changing a file, including Authenticode signing or rebuilding the package, changes the digest. Sign an edition before generating attestations for its final bytes. The current CI job attests the unsigned build from the Windows matrix. Publishing the release remains a maintainer step.
+
+Verify a downloaded file with GitHub CLI. Set `$tag` to the published release tag and use the same command for the other files. With the GitHub bundle downloaded, add `--bundle <path>` to verify against that bundle.
+
+```powershell
+$tag = 'vX.Y.Z'
+gh attestation verify .\ArcSafe-Windows-x64.zip --repo kai39x/ArcSafe `
+  --signer-workflow kai39x/ArcSafe/.github/workflows/ci.yml --source-ref "refs/tags/$tag"
+```
+
+## PowerShell, WinGet and Scoop
+
+- Run `.\install.ps1` from the repository on Windows x64 to download, verify and install the current stable MSI for your account. Use `-Version 0.2.3` to select that version, or `-WhatIf` to download and verify without launching Windows Installer.
+- The [WinGet manifests](../packaging/winget/k/Kai39x/ArcSafe/0.2.3) install the MSI at user scope. For a new version, copy the manifest directory to the new version, update all `PackageVersion` fields, the MSI URL and `InstallerSha256`, and run `winget validate --manifest <directory>`. A submission to the WinGet community repository is a separate publication step. [Microsoft manifest documentation](https://learn.microsoft.com/en-us/windows/package-manager/package/manifest)
+- The [Scoop manifest](../bucket/arcsafe.json) installs the x64 portable ZIP and adds a CLI shim and a GUI shortcut. Update its version, asset URL and SHA-256 with the release. Scoop's update definition reads the hash for the ZIP from `SHA256SUMS.txt`. [Scoop manifest documentation](https://github.com/ScoopInstaller/Scoop/wiki/App-Manifests)
 
 ## Verification
 

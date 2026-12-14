@@ -1,5 +1,5 @@
 use crate::{Check, Format, Inspection, VolumeKind, stream, stream_volumes};
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use std::{
     error::Error,
     fmt,
@@ -8,7 +8,7 @@ use std::{
 };
 
 #[derive(Debug)]
-pub(crate) struct Damage(pub &'static str);
+pub struct Damage(pub &'static str);
 
 impl fmt::Display for Damage {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -17,6 +17,38 @@ impl fmt::Display for Damage {
 }
 
 impl Error for Damage {}
+
+#[derive(Debug)]
+pub struct Unsupported(pub String);
+
+impl fmt::Display for Unsupported {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl Error for Unsupported {}
+
+#[derive(Debug)]
+pub struct ZipPassword;
+
+impl fmt::Display for ZipPassword {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("The encrypted ZIP requires a valid password")
+    }
+}
+
+impl Error for ZipPassword {}
+
+pub fn is_password_error(error: &anyhow::Error) -> bool {
+    error.chain().any(|cause| {
+        cause.is::<ZipPassword>()
+            || matches!(
+                cause.downcast_ref::<zip::result::ZipError>(),
+                Some(zip::result::ZipError::InvalidPassword)
+            )
+    })
+}
 
 pub enum DataCheck {
     Verified(usize),
@@ -52,10 +84,10 @@ fn verify_with(
     decode: impl FnOnce(&mut Visitor<'_>) -> Result<()>,
 ) -> Result<DataCheck> {
     if let Some(reason) = &info.safe_refusal {
-        bail!("{reason}");
+        return Err(Unsupported(reason.clone()).into());
     }
     if info.format == Format::Zip && info.encrypted == Some(true) {
-        ensure!(password.is_some(), "The ZIP requires a password");
+        ensure!(password.is_some(), ZipPassword);
     }
     let count = info.entries.len();
     match info.format {
@@ -111,7 +143,8 @@ fn verify_with(
     if let Err(error) = result {
         if info.format == Format::Zip && info.encrypted == Some(true) && is_damage(&error) {
             // An incorrect password can also cause a decode failure in a legacy encrypted ZIP.
-            bail!("Could not verify the encrypted ZIP. Check the password. {error:#}");
+            return Err(anyhow::Error::new(ZipPassword)
+                .context(format!("Encrypted ZIP could not be verified: {error:#}")));
         }
         return Err(error);
     }

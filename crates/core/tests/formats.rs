@@ -180,7 +180,7 @@ fn safe_streams_preserve_source() -> Result<()> {
 }
 
 #[test]
-fn rar_is_safe_only() -> Result<()> {
+fn rar_safe_preserves_original_and_supports_selection() -> Result<()> {
     let base = tempfile::tempdir()?;
     let req = request(base.path(), "data.bin", Mode::Safe);
     let mut rar = rars::Builder::new(rars::ArchiveVersion::Rar40).store(true);
@@ -190,7 +190,9 @@ fn rar_is_safe_only() -> Result<()> {
     rar.write_to_path(&req.archive, None)?;
     let inspection = inspect(&req.archive)?;
     assert_eq!(inspection.format, Format::Rar);
-    assert!(inspection.max_refusal.unwrap().contains("RAR"));
+    if !cfg!(windows) {
+        assert!(inspection.max_refusal.unwrap().contains("RAR"));
+    }
     let original = fs::read(&req.archive)?;
     extract(&req, false, None, |_| Ok(()))?;
     assert_eq!(fs::read(req.output.join("hello.txt"))?, b"hello");
@@ -400,7 +402,12 @@ fn refusal_reasons_and_split_signature() -> Result<()> {
     fixture::tar(&single, ITEMS)?;
     let req = request(base.path(), "compressed.tar.gz", Mode::MaxSpace);
     fixture::gzip(&single, &req.archive)?;
-    assert!(plan(&req)?.refusal.unwrap().contains("single stream"));
+    assert!(
+        plan(&req)?
+            .refusal
+            .unwrap()
+            .contains("no verified boundaries")
+    );
     let req = request(base.path(), "solid.7z", Mode::MaxSpace);
     fixture::seven_zip(&req.archive, ITEMS, true)?;
     assert_eq!(inspect(&req.archive)?.solid, Some(true));

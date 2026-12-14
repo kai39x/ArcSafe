@@ -16,6 +16,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Rust toolchain
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Linux GUI build dependencies
@@ -68,4 +70,52 @@ jobs:
             target/windows-release/arcsafe.exe
             target/windows-release/arcsafe-gui.exe
             target/windows-release/SHA256SUMS.txt
+          if-no-files-found: error
+
+  release-provenance:
+    if: github.repository == 'kai39x/ArcSafe' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ArcSafe-Windows-x64
+          path: release
+      - name: Check the tag and candidate release bytes
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import tomllib
+
+          info = tomllib.loads(Path('Cargo.toml').read_text(encoding='utf-8'))
+          if os.environ['RELEASE_TAG'] != 'v' + info['workspace']['package']['version']:
+              raise SystemExit('The tag must match the Cargo workspace version.')
+          PY
+          cd release
+          sha256sum --check --strict SHA256SUMS.txt
+      - name: Attest the checked Windows build
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            release/ArcSafe-Windows-x64.msi
+            release/ArcSafe-Windows-x64.zip
+            release/arcsafe.exe
+            release/arcsafe-gui.exe
+            release/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArcSafe-build-provenance
+          path: ${{ steps.attest.outputs.bundle-path }}
           if-no-files-found: error

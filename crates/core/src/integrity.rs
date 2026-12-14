@@ -1,4 +1,4 @@
-use crate::{fsops, plan, split::Volumes};
+use crate::{FailureKind, JobFailure, fsops, plan, split::Volumes};
 use anyhow::{Result, ensure};
 use arcsafe_formats::DataCheck;
 use std::{fs::File, path::Path, time::SystemTime};
@@ -11,13 +11,31 @@ pub enum IntegrityReport {
 }
 
 pub fn check_integrity(path: &Path, password: Option<&[u8]>) -> IntegrityReport {
-    match check(path, password) {
-        Ok(Ok(DataCheck::Verified(entries))) => IntegrityReport::Healthy { entries },
-        Ok(Ok(DataCheck::MissingChecksums)) => IntegrityReport::Unverified {
-            reason: "The archive was readable, but independent checksums could not cover all payload data".into(),
+    match verify_integrity(path, password) {
+        Ok(entries) => IntegrityReport::Healthy { entries },
+        Err(error) if FailureKind::classify(&error) == FailureKind::Corrupt => {
+            IntegrityReport::Corrupt {
+                reason: format!("{error:#}"),
+            }
+        }
+        Err(error) => IntegrityReport::Unverified {
+            reason: format!("{error:#}"),
         },
-        Ok(Err(error)) if arcsafe_formats::is_damage(&error) => IntegrityReport::Corrupt { reason: format!("{error:#}") },
-        Ok(Err(error)) | Err(error) => IntegrityReport::Unverified { reason: format!("{error:#}") },
+    }
+}
+
+pub fn verify_integrity(path: &Path, password: Option<&[u8]>) -> Result<usize> {
+    require_checksums(check(path, password)??)
+}
+
+pub(crate) fn require_checksums(check: DataCheck) -> Result<usize> {
+    match check {
+        DataCheck::Verified(entries) => Ok(entries),
+        DataCheck::MissingChecksums => Err(JobFailure {
+            kind: FailureKind::Unavailable,
+            detail: "Independent checksums could not cover all archive payload data".into(),
+        }
+        .into()),
     }
 }
 

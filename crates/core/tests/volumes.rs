@@ -52,8 +52,9 @@ fn parts(root: &Path, profile: &str, entries: &[(&str, &[u8])]) -> Result<Vec<Pa
         });
     }
     let original = root.join("reference");
-    if profile == "7z" {
-        fixture::seven_zip(&original, entries, true)?;
+    let seven = matches!(profile, "7z" | "7z-independent");
+    if seven {
+        fixture::seven_zip(&original, entries, profile == "7z")?;
     } else {
         fixture::zip(
             &original,
@@ -77,7 +78,7 @@ fn parts(root: &Path, profile: &str, entries: &[(&str, &[u8])]) -> Result<Vec<Pa
             },
         );
     }
-    let ext = if profile == "7z" { "7z" } else { "zip" };
+    let ext = if seven { "7z" } else { "zip" };
     numbered(
         bytes.chunks(VOLUME).map(<[u8]>::to_vec).collect(),
         &|index, _| format!("sample.{ext}.{:03}", index + 1),
@@ -214,6 +215,7 @@ fn split_profiles_resume_without_modifying_any_part() -> Result<()> {
             && matches!(profile, "zip" | "zip64"))
             || (cfg!(all(windows, feature = "windows-ntfs-zip-disks"))
                 && matches!(profile, "z01" | "z64"))
+            || (cfg!(all(windows, feature = "windows-ntfs-split-seven")) && profile == "7z")
         {
             assert!(
                 extract(&max, false, None, |_| panic!(
@@ -408,6 +410,105 @@ fn ntfs_zip_resumes_from_an_intermediate_part_boundary() -> Result<()> {
     Ok(())
 }
 
+#[cfg(all(windows, feature = "windows-ntfs-split-seven"))]
+#[test]
+fn ntfs_split_7z_resumes_after_a_consumed_part_name_disappears() -> Result<()> {
+    use arcsafe_core::{Boundary, extract_checked_with_checkpoints};
+    use std::io::Read;
+
+    let root = tempfile::tempdir()?;
+    let mut head = vec![0; VOLUME * 2 + 31];
+    let mut tail = vec![0; VOLUME * 3 + 79];
+    let mut data = blake3::hash(b"split 7z release");
+    blake3::Hasher::new()
+        .update(data.as_bytes())
+        .finalize_xof()
+        .fill(&mut head);
+    data = blake3::hash(data.as_bytes());
+    blake3::Hasher::new()
+        .update(data.as_bytes())
+        .finalize_xof()
+        .fill(&mut tail);
+    let volumes = parts(
+        root.path(),
+        "7z-independent",
+        &[("head.bin", &head), ("tail.bin", &tail)],
+    )?;
+    let output = root.path().join("out");
+    let request = Request {
+        archive: volumes[1].clone(),
+        output: output.clone(),
+        journal: None,
+        mode: Mode::MaxSpace,
+    };
+    let report = arcsafe_core::plan_with_options(
+        &request,
+        arcsafe_core::ExtractionOptions {
+            verify_first: true,
+            ..Default::default()
+        },
+    )?;
+    assert!(report.refusal.is_none(), "{:?}", report.refusal);
+    let before = volumes
+        .iter()
+        .map(fs::read)
+        .collect::<std::io::Result<Vec<_>>>()?
+        .concat();
+    let cut = report.cut_target(0).unwrap() as usize;
+    let err = extract_checked_with_checkpoints(
+        &request,
+        &report,
+        true,
+        None,
+        |_| Ok(()),
+        |point| {
+            ensure!(
+                point != Boundary::PartDeleted,
+                "Stop after a durable part unlink"
+            );
+            Ok(())
+        },
+    )
+    .unwrap_err();
+    assert!(format!("{err:#}").contains("Stop after a durable part unlink"));
+    let journal = journal_path(&request)?;
+    assert!(!volumes.last().unwrap().exists());
+    assert!(arcsafe_core::journal_contains_source(
+        &journal,
+        volumes.last().unwrap()
+    )?);
+    let retained = volumes
+        .iter()
+        .take_while(|part| part.exists())
+        .map(fs::read)
+        .collect::<std::io::Result<Vec<_>>>()?
+        .concat();
+    assert_eq!(retained, before[..cut]);
+    assert_eq!(verified_checkpoint(&journal)?["completed"], 1);
+
+    // A newly created file at a released name is never treated as the deleted part.
+    let deleted_name = volumes.last().unwrap();
+    fs::write(deleted_name, b"new unrelated file")?;
+    assert!(resume(&journal, true, None, |_| Ok(())).is_err());
+    assert_eq!(fs::read(deleted_name)?, b"new unrelated file");
+    fs::remove_file(deleted_name)?;
+
+    let restored = root.path().join("restored.zip");
+    assert_eq!(arcsafe_core::restore(&journal, &restored)?, 1);
+    let mut zip = zip::ZipArchive::new(fs::File::open(&restored)?)?;
+    let mut restored_bytes = Vec::new();
+    zip.by_name("head.bin")?.read_to_end(&mut restored_bytes)?;
+    assert_eq!(restored_bytes, head);
+    assert!(resume(&journal, false, None, |_| Ok(())).is_err());
+    resume(&journal, true, None, |_| Ok(()))?;
+    assert_eq!(fs::read(output.join("head.bin"))?, head);
+    assert_eq!(fs::read(output.join("tail.bin"))?, tail);
+    assert_eq!(fs::read(&volumes[0])?, before[..32]);
+    assert!(volumes[1..].iter().all(|part| !part.exists()));
+    assert_eq!(verified_checkpoint(&journal)?["done"], true);
+    Ok(())
+}
+
 #[cfg(all(windows, feature = "windows-ntfs-zip-disks"))]
 #[test]
 fn ntfs_disk_zip_resumes_from_an_intermediate_part_boundary() -> Result<()> {
@@ -507,10 +608,18 @@ fn check_ntfs_split_recovery(profile: &str) -> Result<()> {
     assert_eq!(fs::read(parts.last().unwrap())?, b"");
     assert_eq!(fs::read(&parts[1])?, before[1]);
     assert_eq!(fs::read(archive.output.join("tail.bin"))?, tail);
-    assert!(fs::read(&journal)?.starts_with(b"ARCSAFE\x04\n"));
+    assert!(fs::read(&journal)?.starts_with(b"ARCSAFE\x08\n"));
     let state = verified_checkpoint(&journal)?;
     assert_eq!(state["pending"], "Published");
     assert_eq!(state["completed"], 0);
+
+    // A zero-length part from an in-progress cut is still required until Cut is durable.
+    let empty = parts.last().unwrap();
+    let moved = root.join("empty-part-away");
+    fs::rename(empty, &moved)?;
+    let failure = verified_checkpoint(&journal).unwrap_err();
+    assert!(format!("{failure:#}").contains("missing without a recorded cut"));
+    fs::rename(&moved, empty)?;
 
     let mut part = fs::OpenOptions::new().write(true).open(&parts[0])?;
     part.seek(SeekFrom::Start(0))?;
@@ -534,8 +643,7 @@ fn check_ntfs_split_recovery(profile: &str) -> Result<()> {
     assert_eq!(fs::read(archive.output.join("head.bin"))?, head);
     assert_eq!(fs::read(archive.output.join("tail.bin"))?, tail);
     assert!(verified_checkpoint(&journal)?["done"].as_bool().unwrap());
-    for part in parts {
-        assert_eq!(part.metadata()?.len(), 0);
-    }
+    assert_eq!(parts[0].metadata()?.len(), 0);
+    assert!(parts[1..].iter().all(|part| !part.exists()));
     Ok(())
 }

@@ -95,3 +95,23 @@ pub fn trim_to_eof(file: &File, end: u64) -> io::Result<()> {
         )
     })
 }
+
+pub fn unlink_empty_part(file: &File) -> io::Result<()> {
+    if file.metadata()?.len() != 0 {
+        return Err(io::Error::other(
+            "Refusing to unlink a nonempty archive part",
+        ));
+    }
+    let info = FILE_DISPOSITION_INFO_EX {
+        Flags: FILE_DISPOSITION_FLAG_DELETE | FILE_DISPOSITION_FLAG_POSIX_SEMANTICS,
+    };
+    // SAFETY: the file is open with DELETE access and the info buffer lives through the call.
+    checked(unsafe {
+        SetFileInformationByHandle(
+            file.as_raw_handle(),
+            FileDispositionInfoEx,
+            (&raw const info).cast(),
+            size_of::<FILE_DISPOSITION_INFO_EX>() as u32,
+        )
+    })
+}

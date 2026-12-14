@@ -6,7 +6,7 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{self, Write},
     os::windows::ffi::{OsStrExt, OsStringExt},
-    path::Path,
+    path::{Path, PathBuf},
     ptr::{null, null_mut},
 };
 use windows_sys::Win32::{
@@ -34,6 +34,13 @@ const VERBS: &[(&str, &str, &str)] = &[
     ("01.Check", "Check archive and disk space", "check"),
     ("02.MaxSpace", "Extract (Max-Space)", "max-space"),
     ("03.Safe", "Extract (Safe)", "safe"),
+    ("04.Here", "Extract here", "here-review"),
+    ("05.Folder", "Extract to folder…", "folder"),
+    (
+        "06.HereKeepArchive",
+        "Extract here (keep archive)",
+        "here-keep",
+    ),
 ];
 const LEGACY_VERBS: &[&str] = &["Safe", "Here", "MaxSpace", "Check"];
 
@@ -153,11 +160,8 @@ pub fn set_enabled(enabled: bool, state_dir: &Path) -> Result<()> {
 pub fn unregister_installed(state_dir: &Path) -> Result<()> {
     let _lock = lock_registration(state_dir)?;
     let exe = std::env::current_exe()?.canonicalize()?;
-    let exe = dunce::simplified(&exe)
-        .to_str()
-        .context("Explorer requires a Unicode application path")?;
     for menu in menu_keys() {
-        if key_is_owned(&menu)? && commands_target_executable(&menu, exe)? {
+        if key_is_owned(&menu)? && installed_target(&menu)?.as_deref() == Some(&exe) {
             Key::remove(&menu)?;
         }
     }
@@ -165,28 +169,44 @@ pub fn unregister_installed(state_dir: &Path) -> Result<()> {
     Ok(())
 }
 
-fn commands_target_executable(menu: &str, exe: &str) -> Result<bool> {
-    for verb in verbs(menu, exe) {
-        let Some(command) = Key::open(&format!(r"{}\command", verb.key))? else {
-            return Ok(false);
-        };
-        let Some(value) = command.value("")? else {
-            return Ok(false);
-        };
-        // The registered paths may differ in case. Compare their resolved files.
-        let value = value.to_string_lossy();
-        let Some((target, args)) = value.strip_prefix('"').and_then(|s| s.split_once('"')) else {
-            return Ok(false);
-        };
-        let expected_args = &verb.command[exe.len() + 2..];
-        let same_path = Path::new(target)
-            .canonicalize()
-            .is_ok_and(|target| dunce::simplified(&target) == Path::new(exe));
-        if !same_path || args != expected_args {
-            return Ok(false);
+pub fn register_installed(state_dir: &Path) -> Result<()> {
+    let _lock = lock_registration(state_dir)?;
+    let exe = std::env::current_exe()?.canonicalize()?;
+    for menu in menu_keys() {
+        if let Some(key) = Key::open(&menu)?
+            && (!key.owns_verb()? || installed_target(&menu)?.is_some_and(|target| target != exe))
+        {
+            // An existing portable registration takes precedence until the user switches it.
+            return Ok(());
         }
     }
-    Ok(true)
+    let result = change(true, state_dir);
+    notify_explorer();
+    result
+}
+
+fn installed_target(menu: &str) -> Result<Option<PathBuf>> {
+    // This command also exists in installations that predate the new commands.
+    let Some(key) = Key::open(&format!(r"{menu}\shell\01.Check\command"))? else {
+        return Ok(None);
+    };
+    let Some(value) = key.value("")? else {
+        return Ok(None);
+    };
+    let Some(value) = value.to_str() else {
+        return Ok(None);
+    };
+    let Some(target) = value
+        .strip_prefix('"')
+        .and_then(|s| s.strip_suffix(r#"" --explorer check "%1""#))
+    else {
+        return Ok(None);
+    };
+    match Path::new(target).canonicalize() {
+        Ok(path) => Ok(Some(path)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error.into()),
+    }
 }
 
 fn lock_registration(state_dir: &Path) -> Result<File> {

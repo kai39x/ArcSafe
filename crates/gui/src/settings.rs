@@ -1,6 +1,6 @@
 use crate::locale::Language;
 use anyhow::{Context, Result, ensure};
-use arcsafe_core::ExtractionOptions;
+use arcsafe_core::{ExistingFiles, ExtractionOptions, Mode};
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File},
@@ -16,6 +16,20 @@ pub enum Collision {
     #[default]
     Stop,
     NewFolder,
+    Replace,
+    Skip,
+    KeepBoth,
+}
+
+impl Collision {
+    pub fn existing_files(self) -> ExistingFiles {
+        match self {
+            Self::Stop | Self::NewFolder => ExistingFiles::Refuse,
+            Self::Replace => ExistingFiles::Replace,
+            Self::Skip => ExistingFiles::Skip,
+            Self::KeepBoth => ExistingFiles::KeepBoth,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
@@ -32,6 +46,7 @@ pub struct Settings {
     pub reserve_mib: u64,
     pub collision: Collision,
     pub close_progress: bool,
+    pub default_mode: Mode,
     pub language: Language,
     pub theme: Theme,
     pub decoder_threads: u32,
@@ -44,6 +59,7 @@ impl Default for Settings {
             reserve_mib: 0,
             collision: Collision::Stop,
             close_progress: false,
+            default_mode: Mode::Safe,
             language: Language::English,
             theme: Theme::Obsidian,
             decoder_threads: 1,
@@ -59,6 +75,8 @@ impl Settings {
             decoder_threads: self.decoder_threads,
             workers: self.workers,
             archive_parent,
+            existing_files: self.collision.existing_files(),
+            ..Default::default()
         }
     }
 
@@ -110,6 +128,7 @@ mod tests {
             reserve_mib: 137,
             collision: Collision::NewFolder,
             close_progress: true,
+            default_mode: Mode::MaxSpace,
             language: Language::Arabic,
             theme: Theme::Light,
             decoder_threads: 4,
