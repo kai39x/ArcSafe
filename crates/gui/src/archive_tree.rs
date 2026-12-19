@@ -81,11 +81,6 @@ impl Tree {
         !self.selected.is_empty()
     }
 
-    #[cfg(windows)]
-    pub fn encrypted(&self) -> bool {
-        self.preview.encrypted()
-    }
-
     pub fn selection(&self) -> Option<(Arc<ArchivePreview>, BTreeSet<usize>)> {
         if self.all.is_empty() {
             return None;

@@ -1,0 +1,378 @@
+//! Deflate restart index. A point is the compressed byte count, unused high
+//! bits of its preceding byte, and the decoded byte count at a block boundary.
+//! The dictionary is recovered from the verified durable output prefix.
+use anyhow::{Context, Result, ensure};
+use arcsafe_deflate::Decoder;
+use arcsafe_formats::{Check, Damage, Entry};
+use serde::{Deserialize, Serialize};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
+
+pub const MIB: u64 = 1024 * 1024;
+
+pub(crate) fn batch_target(requested: u32, usable: u64, member: u64) -> u64 {
+    if requested != 0 {
+        return u64::from(requested) * MIB;
+    }
+    let target = (usable / 4).min(member / 2);
+    if target >= 256 * MIB {
+        256 * MIB
+    } else if target >= 128 * MIB {
+        128 * MIB
+    } else {
+        64 * MIB
+    }
+}
+
+/// Coalesce verified micro-checkpoints using the current free-space budget.
+/// The last checkpoint is reserved for the ordinary final publication protocol.
+#[cfg(any(windows, test))]
+pub(crate) fn adaptive_batch_end(chunks: &[Chunk], start: usize, usable: u64) -> usize {
+    if start + 1 == chunks.len() {
+        return chunks.len();
+    }
+    let prior = start.checked_sub(1).map_or(0, |i| chunks[i].output);
+    let desired = usable / 4;
+    let target = if desired >= 256 * MIB {
+        256 * MIB
+    } else if desired >= 128 * MIB {
+        128 * MIB
+    } else if desired >= 64 * MIB {
+        64 * MIB
+    } else {
+        16 * MIB
+    };
+    let budget = target.min(usable);
+    let mut end = start + 1;
+    while end < chunks.len() - 1 && chunks[end].output - prior <= budget {
+        end += 1;
+    }
+    end
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Chunk {
+    pub input: u64,
+    pub output: u64,
+    pub bits: u8,
+    pub hash: String,
+}
+
+/// Scan the original member before any destructive permission is recorded.
+pub(crate) fn index(
+    source: &mut (impl Read + Seek),
+    entry: &Entry,
+    target: u64,
+) -> Result<Vec<Chunk>> {
+    let extent = entry.extent.as_ref().context("Missing Deflate extent")?;
+    if extent.method == 0 {
+        return index_stored(source, entry, target);
+    }
+    ensure!(extent.method == 8 && target > 0, "Invalid streaming member");
+    source.seek(SeekFrom::Start(extent.data))?;
+    let mut reader = BufReader::with_capacity(128 * 1024, source.take(extent.packed));
+    let mut decoder = Decoder::new(&[], 0, 0)?;
+    let mut buffer = vec![0; 128 * 1024];
+    let mut chunks = Vec::new();
+    let mut input = 0u64;
+    let mut output = 0u64;
+    let mut last_output = 0;
+    let mut crc = crc32fast::Hasher::new();
+    let mut hash = blake3::Hasher::new();
+    let mut stalled = false;
+    loop {
+        let step = decoder.step(reader.fill_buf()?, &mut buffer)?;
+        reader.consume(step.consumed);
+        input += step.consumed as u64;
+        output += step.produced as u64;
+        ensure!(
+            output <= entry.size && input <= extent.packed,
+            Damage("Deflate exceeded planned bounds")
+        );
+        let bytes = &buffer[..step.produced];
+        crc.update(bytes);
+        hash.update(bytes);
+        if step.finished || (step.boundary && output - last_output >= target) {
+            ensure!(
+                step.finished || step.unused_bits <= 7,
+                Damage("Invalid Deflate block restart bits")
+            );
+            chunks.push(Chunk {
+                input,
+                output,
+                bits: if step.finished { 0 } else { step.unused_bits },
+                hash: hash.finalize().to_hex().to_string(),
+            });
+            last_output = output;
+            hash = blake3::Hasher::new();
+            ensure!(chunks.len() <= 1_000_000, "Too many streaming checkpoints");
+        }
+        if step.finished {
+            break;
+        }
+        let idle = step.consumed == 0 && step.produced == 0;
+        ensure!(!idle || !stalled, Damage("Incomplete Deflate stream"));
+        stalled = idle;
+    }
+    ensure!(
+        input == extent.packed && output == entry.size,
+        Damage("Deflate stream length differs")
+    );
+    ensure!(
+        matches!(entry.check, Check::Crc32(expected) if expected == crc.finalize()),
+        Damage("Archive payload CRC mismatch")
+    );
+    Ok(chunks)
+}
+
+fn index_stored(source: &mut (impl Read + Seek), entry: &Entry, target: u64) -> Result<Vec<Chunk>> {
+    let extent = entry.extent.as_ref().context("Missing stored extent")?;
+    ensure!(
+        extent.packed == entry.size && target > 0,
+        "Invalid stored stream extent"
+    );
+    source.seek(SeekFrom::Start(extent.data))?;
+    let mut output = 0u64;
+    let mut chunks = Vec::new();
+    let mut total = blake3::Hasher::new();
+    let mut crc = crc32fast::Hasher::new();
+    let mut buffer = vec![0; 128 * 1024];
+    loop {
+        let end = output.saturating_add(target).min(entry.size);
+        let mut hash = blake3::Hasher::new();
+        while output < end {
+            let n = (end - output).min(buffer.len() as u64) as usize;
+            source.read_exact(&mut buffer[..n])?;
+            hash.update(&buffer[..n]);
+            total.update(&buffer[..n]);
+            crc.update(&buffer[..n]);
+            output += n as u64;
+        }
+        chunks.push(Chunk {
+            input: output,
+            output,
+            bits: 0,
+            hash: hash.finalize().to_hex().to_string(),
+        });
+        if output == entry.size {
+            break;
+        }
+        ensure!(chunks.len() <= 1_000_000, "Too many streaming checkpoints");
+    }
+    ensure!(
+        match &entry.check {
+            Check::Crc32(expected) => *expected == crc.finalize(),
+            Check::Blake3(expected) => expected == total.finalize().to_hex().as_str(),
+            _ => false,
+        },
+        Damage("Stored payload checksum differs")
+    );
+    Ok(chunks)
+}
+
+/// Decode only the next indexed interval; prior compressed bytes are unnecessary.
+#[cfg(any(windows, test))]
+pub(crate) fn decode(
+    source: &mut (impl Read + Seek),
+    entry: &Entry,
+    chunks: &[Chunk],
+    index: usize,
+    dictionary: &[u8],
+    mut write: impl FnMut(&[u8]) -> Result<()>,
+) -> Result<()> {
+    let extent = entry.extent.as_ref().context("Missing Deflate extent")?;
+    let previous = index.checked_sub(1).map(|i| &chunks[i]);
+    let start_in = previous.map_or(0, |p| p.input);
+    let start_out = previous.map_or(0, |p| p.output);
+    let bits = previous.map_or(0, |p| p.bits);
+    if extent.method == 0 {
+        let target = &chunks[index];
+        source.seek(SeekFrom::Start(extent.data + start_in))?;
+        let mut left = target.input - start_in;
+        let mut buffer = vec![0; 128 * 1024];
+        let mut hash = blake3::Hasher::new();
+        while left > 0 {
+            let n = left.min(buffer.len() as u64) as usize;
+            source.read_exact(&mut buffer[..n])?;
+            hash.update(&buffer[..n]);
+            write(&buffer[..n])?;
+            left -= n as u64;
+        }
+        ensure!(
+            hash.finalize().to_hex().as_str() == target.hash,
+            Damage("Stored stream checkpoint digest differs")
+        );
+        return Ok(());
+    }
+    ensure!(
+        dictionary.len() as u64 == start_out.min(32768),
+        "Incorrect Deflate restart dictionary size"
+    );
+    let preceding = if bits != 0 {
+        source.seek(SeekFrom::Start(extent.data + start_in - 1))?;
+        let mut byte = [0];
+        source.read_exact(&mut byte)?;
+        byte[0]
+    } else {
+        0
+    };
+    let target = &chunks[index];
+    let final_chunk = index + 1 == chunks.len();
+    source.seek(SeekFrom::Start(extent.data + start_in))?;
+    let mut reader = BufReader::with_capacity(128 * 1024, source.take(target.input - start_in));
+    let mut decoder = Decoder::new(dictionary, bits, preceding)?;
+    let mut buffer = vec![0; 128 * 1024];
+    let mut input = start_in;
+    let mut output = start_out;
+    let mut hash = blake3::Hasher::new();
+    let mut stalled = false;
+    loop {
+        let step = decoder.step(reader.fill_buf()?, &mut buffer)?;
+        reader.consume(step.consumed);
+        input += step.consumed as u64;
+        output += step.produced as u64;
+        ensure!(
+            input <= target.input && output <= target.output,
+            Damage("Deflate checkpoint bounds exceeded")
+        );
+        let bytes = &buffer[..step.produced];
+        hash.update(bytes);
+        write(bytes)?;
+        if final_chunk && step.finished
+            || !final_chunk
+                && step.boundary
+                && input == target.input
+                && output == target.output
+                && step.unused_bits == target.bits
+        {
+            break;
+        }
+        ensure!(!step.finished, Damage("Deflate ended before checkpoint"));
+        let idle = step.consumed == 0 && step.produced == 0;
+        ensure!(
+            !idle || !stalled,
+            Damage("Deflate checkpoint cannot be reached")
+        );
+        stalled = idle;
+    }
+    ensure!(
+        input == target.input
+            && output == target.output
+            && hash.finalize().to_hex().as_str() == target.hash,
+        Damage("Deflate checkpoint digest differs")
+    );
+    Ok(())
+}
+
+pub(crate) fn validate(entry: &Entry, chunks: &[Chunk]) -> Result<()> {
+    let extent = entry.extent.as_ref().context("Missing Deflate extent")?;
+    ensure!(
+        matches!(extent.method, 0 | 8) && !chunks.is_empty(),
+        "Invalid streaming index"
+    );
+    let mut input = 0;
+    let mut output = 0;
+    let mut previous_bit = 0u128;
+    for (i, c) in chunks.iter().enumerate() {
+        let final_chunk = i + 1 == chunks.len();
+        ensure!(
+            c.input >= input
+                && c.input <= extent.packed
+                && c.output >= output
+                && c.output <= entry.size
+                && c.bits <= 7
+                && (c.bits == 0 || c.input > 0)
+                && (final_chunk || c.output > output)
+                && blake3::Hash::from_hex(&c.hash).is_ok(),
+            "Invalid Deflate chunk checkpoint"
+        );
+        ensure!(
+            extent.method != 0 || (c.input == c.output && c.bits == 0),
+            "Invalid stored checkpoint"
+        );
+        let bit_position = u128::from(c.input) * 8 - u128::from(c.bits);
+        ensure!(
+            bit_position >= previous_bit,
+            "Out-of-order Deflate bit checkpoint"
+        );
+        previous_bit = bit_position;
+        input = c.input;
+        output = c.output;
+    }
+    ensure!(
+        input == extent.packed && output == entry.size && chunks.last().unwrap().bits == 0,
+        "Incomplete Deflate checkpoint index"
+    );
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs::File;
+
+    #[test]
+    fn adaptive_batch_respects_available_headroom_and_member_size() {
+        assert_eq!(batch_target(0, 128 * MIB, 1024 * MIB), 64 * MIB);
+        assert_eq!(batch_target(0, 2048 * MIB, 300 * MIB), 128 * MIB);
+        assert_eq!(batch_target(0, 2048 * MIB, 600 * MIB), 256 * MIB);
+        assert_eq!(batch_target(128, 100 * MIB, 80 * MIB), 128 * MIB);
+    }
+
+    #[test]
+    fn adaptive_groups_verified_points_as_space_changes() {
+        let chunks: Vec<_> = (1..=25)
+            .map(|i| Chunk {
+                input: i * 16 * MIB,
+                output: i * 16 * MIB,
+                bits: 0,
+                hash: String::new(),
+            })
+            .collect();
+        assert_eq!(adaptive_batch_end(&chunks, 0, 48 * MIB), 1);
+        assert_eq!(adaptive_batch_end(&chunks, 0, 300 * MIB), 4);
+        assert_eq!(adaptive_batch_end(&chunks, 0, 1024 * MIB), 16);
+        assert_eq!(adaptive_batch_end(&chunks, 23, 1024 * MIB), 24);
+        assert_eq!(adaptive_batch_end(&chunks, 24, 1024 * MIB), 25);
+    }
+
+    #[test]
+    fn restarts_deflate_at_bit_boundaries_with_dictionary() -> Result<()> {
+        let root = tempfile::tempdir()?;
+        let archive = root.path().join("data.zip");
+        let mut payload = Vec::new();
+        let mut seed = 13u64;
+        for _ in 0..64 {
+            let block: Vec<u8> = (0..24000)
+                .map(|_| {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 7;
+                    seed ^= seed << 17;
+                    seed as u8
+                })
+                .collect();
+            payload.extend(&block);
+            payload.extend(&block);
+            payload.extend(b"restart dictionary test");
+        }
+        arcsafe_testsupport::zip(&archive, &[("data.bin", &payload)], true, false, None)?;
+        let mut file = File::open(archive)?;
+        let entry = arcsafe_formats::inspect(&mut file, false)?
+            .entries
+            .remove(0);
+        let chunks = index(&mut file, &entry, 128 * 1024)?;
+        assert!(chunks.len() > 3);
+        assert!(chunks.iter().any(|c| c.bits != 0));
+        validate(&entry, &chunks)?;
+        let mut output = Vec::new();
+        for i in 0..chunks.len() {
+            let start = output.len().saturating_sub(32768);
+            let dictionary = output[start..].to_vec();
+            decode(&mut file, &entry, &chunks, i, &dictionary, |data| {
+                output.extend_from_slice(data);
+                Ok(())
+            })?;
+        }
+        assert_eq!(output, payload);
+        Ok(())
+    }
+}

@@ -50,10 +50,10 @@ impl Language {
                 "جار فحص نقطة التوقف وتنظيف الملفات المؤقتة…"
             }
             "Validating the source and journal…" => "جار التحقق من المصدر والسجل…",
-            "Verifying archive payload checksums before cutting…" => {
-                "جار التحقق من بصمات بيانات الأرشيف قبل القص…"
-            }
+            "Verifying archive checksums…" => "جار التحقق من بصمات الأرشيف…",
+            "Source checksum mismatch" => "بصمة الأرشيف لا تطابق البصمة المتوقعة",
             "Extracting…" => "جار الاستخراج…",
+            "Waiting for disk space…" => "في انتظار توفر مساحة القرص…",
             crate::STOPPED_MESSAGE => "توقفت العملية بأمان. اضغط استئناف للمتابعة.",
             "The journal does not match this recent extraction" => {
                 "السجل لا يطابق عملية الاستخراج المحددة."

@@ -1,0 +1,66 @@
+{
+  "os": "Windows-11-10.0.26200-SP0",
+  "processor": "Intel64 Family 6 Model 151 Stepping 5, GenuineIntel",
+  "logical_cpus": 12,
+  "worker_sha256": "2c8c31a21674aef0bbe83669979c9ee4e81e698b25f33ed7aad8a6fe9980edeb",
+  "repetitions": 5,
+  "uncompressed_bytes": 75497472,
+  "archives": {
+    "zip64-deflate": {
+      "bytes": 75522402,
+      "sha256": "ab5c37a8c8f1d498e95ef22f3047aa71a6760660c863dc00c3a0f6ce103f21e9"
+    },
+    "7z-solid-lzma2": {
+      "bytes": 19493087,
+      "sha256": "5e0d24586238ed86377b4c6af0175828347844570c6e96984f4619d1f8ec50ba"
+    }
+  },
+  "output_sha256": {
+    "sample-00.bin": "9d946bf247d3855b7f7056030d296617a5d8ad09ac554bbbb9f24806eb4b5c81",
+    "sample-01.bin": "706be443320b25b9c2dc3df8df296f5e5351b450f307605476403bf6f4ffb581",
+    "sample-02.bin": "f0997ed7a3d7fd884bc1fcb8e72f77f30eb16c06770f25db3aa1f4247ecf0a28",
+    "sample-03.bin": "7cc2740eb02b2ee6b5816a70abacc1976cbfa066b87a041b086f6b0828a78bd8",
+    "sample-04.bin": "21280a2f872d7c16c9933b5f45973cb74da895b7a3ba376057e9af94a2f4a93e",
+    "sample-05.bin": "f46bef3a9e693bc26a2e86c0e829cc358463dd8e73e139ea52a920bd2287f477",
+    "sample-06.bin": "917b65470b1a6b1f869ca6d4223930e57bc58bc15b251f9fc9855a7d5101f5e3",
+    "sample-07.bin": "29b070d87d388ae6310f264fd70768e03dfa820396f5928be52a918feb2f59c5",
+    "sample-08.bin": "e094a2f070ce32c5b53b1b462900ca240fb46fb252cdffd10605a790013a8c9d",
+    "sample-09.bin": "07e595e699f08616e9f30c752609f562baa3842b60018be6d037f2ab3d1016e4",
+    "sample-10.bin": "85a085835e3a316b5545bbabbd3c26ddfd7a7ca4cc9323e67b17ce2c4b06921a",
+    "sample-11.bin": "269c1f7ed202fb099642b26d7027bf3451c929f4b3a484dc456d31e153954645"
+  },
+  "summary": [
+    {
+      "format": "zip64-deflate",
+      "mode": "safe",
+      "workers": 4,
+      "serial_seconds": 0.42551,
+      "parallel_seconds": 0.390319,
+      "speedup": 1.0902
+    },
+    {
+      "format": "zip64-deflate",
+      "mode": "max-space",
+      "workers": 4,
+      "serial_seconds": 0.740646,
+      "parallel_seconds": 0.717437,
+      "speedup": 1.0323
+    },
+    {
+      "format": "7z-solid-lzma2",
+      "mode": "safe",
+      "workers": 2,
+      "serial_seconds": 0.981243,
+      "parallel_seconds": 0.689413,
+      "speedup": 1.4233
+    },
+    {
+      "format": "7z-solid-lzma2",
+      "mode": "max-space",
+      "workers": 2,
+      "serial_seconds": 1.246551,
+      "parallel_seconds": 0.92058,
+      "speedup": 1.3541
+    }
+  ]
+}

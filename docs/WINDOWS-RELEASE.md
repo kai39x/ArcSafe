@@ -34,7 +34,7 @@ The output directory must be new for a complete release. Both the MSI and ZIP em
 
 ## Build provenance
 
-Push a version tag such as `vX.Y.Z` on the release commit after the version in `Cargo.toml` matches it. The `release-provenance` job waits for the Ubuntu, Windows and macOS matrix. It checks the checksum manifest against the Windows files from the same CI run and records GitHub build attestations for the MSI, ZIP, both executables and checksum manifest. The CI run supplies the exact files under `ArcSafe-Windows-x64` and the Sigstore bundle under `ArcSafe-build-provenance`. [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
+Push a version tag such as `vX.Y.Z` on the release commit after the version in `Cargo.toml` matches it. The `release-provenance` job waits for the Ubuntu, Windows and macOS matrix and the dependency audit. It checks the checksum manifest against the Windows files from the same CI run and records GitHub build attestations for the MSI, ZIP, both executables and checksum manifest. The CI run supplies the exact files under `ArcSafe-Windows-x64` and the Sigstore bundle under `ArcSafe-build-provenance`. [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
 
 Use those exact files for the GitHub release. Changing a file, including Authenticode signing or rebuilding the package, changes the digest. Sign an edition before generating attestations for its final bytes. The current CI job attests the unsigned build from the Windows matrix. Publishing the release remains a maintainer step.
 

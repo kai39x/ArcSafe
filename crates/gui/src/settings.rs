@@ -51,6 +51,8 @@ pub struct Settings {
     pub theme: Theme,
     pub decoder_threads: u32,
     pub workers: u32,
+    pub adaptive_space: bool,
+    pub wait_for_space: bool,
 }
 
 impl Default for Settings {
@@ -64,6 +66,8 @@ impl Default for Settings {
             theme: Theme::Obsidian,
             decoder_threads: 1,
             workers: 1,
+            adaptive_space: false,
+            wait_for_space: false,
         }
     }
 }
@@ -76,6 +80,8 @@ impl Settings {
             workers: self.workers,
             archive_parent,
             existing_files: self.collision.existing_files(),
+            adaptive: self.adaptive_space,
+            wait_for_space: self.wait_for_space,
             ..Default::default()
         }
     }
@@ -133,6 +139,8 @@ mod tests {
             theme: Theme::Light,
             decoder_threads: 4,
             workers: 3,
+            adaptive_space: true,
+            wait_for_space: true,
         };
         assert_eq!(Settings::load(dir.path())?, Settings::default());
         fs::write(dir.path().join("recent.json"), b"[]")?;

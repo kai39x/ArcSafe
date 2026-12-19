@@ -9,6 +9,33 @@ pub fn report(
     measured: Option<MaxSpaceReport>,
 ) {
     ui.label(egui::RichText::new(lang.text("Max-Space report", "تقرير مساحة Max-Space")).strong());
+    if let Some(choice) = estimate.and_then(|value| value.adaptive) {
+        ui.label(if choice.sparse_selected {
+            lang.text(
+                "Adaptive strategy: Hole Punching",
+                "الآلية التلقائية: تحرير النطاقات الداخلية",
+            )
+        } else {
+            lang.text(
+                "Adaptive strategy: Truncation",
+                "الآلية التلقائية: قص نهاية الأرشيف",
+            )
+        });
+        amount(
+            ui,
+            lang,
+            "Truncation estimate",
+            "تقدير القص",
+            choice.truncation_required,
+        );
+        amount(
+            ui,
+            lang,
+            "Sparse streaming estimate",
+            "تقدير البث وتحرير النطاقات",
+            choice.sparse_required,
+        );
+    }
     amount(
         ui,
         lang,
@@ -49,8 +76,8 @@ pub fn report(
     amount(
         ui,
         lang,
-        "Expected logical shortening",
-        "النقص المتوقع في طول الأرشيف",
+        "Expected logical bytes released",
+        "البايتات المنطقية المتوقع تحريرها",
         estimate.and_then(|value| value.expected_logical_release),
     );
     amount(
@@ -64,8 +91,8 @@ pub fn report(
         amount(
             ui,
             lang,
-            "Recorded logical shortening",
-            "النقص المسجل في طول الأرشيف",
+            "Recorded logical bytes released",
+            "البايتات المنطقية المحررة المسجلة",
             Some(measured.logical_released_bytes),
         );
     }

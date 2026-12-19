@@ -1,8 +1,14 @@
 //! Narrow Win32 adapter. All operations borrow an already-open file.
 #![cfg(windows)]
 
+pub mod credentials;
+
 use std::{fs::File, io, mem::size_of, os::windows::io::AsRawHandle, ptr::null_mut};
 use windows_sys::Win32::Storage::FileSystem::*;
+use windows_sys::Win32::System::{
+    IO::DeviceIoControl,
+    Ioctl::{FILE_ZERO_DATA_INFORMATION, FSCTL_SET_SPARSE, FSCTL_SET_ZERO_DATA},
+};
 
 fn checked(ok: i32) -> io::Result<()> {
     if ok == 0 {
@@ -92,6 +98,55 @@ pub fn trim_to_eof(file: &File, end: u64) -> io::Result<()> {
             FileAllocationInfo,
             (&raw const info).cast(),
             size_of::<FILE_ALLOCATION_INFO>() as u32,
+        )
+    })
+}
+
+/// Mark the borrowed file sparse after a durable publication authorization.
+pub fn mark_sparse(file: &File) -> io::Result<()> {
+    let mut returned = 0;
+    // SAFETY: synchronous request on the live handle with documented null input.
+    checked(unsafe {
+        DeviceIoControl(
+            file.as_raw_handle(),
+            FSCTL_SET_SPARSE,
+            null_mut(),
+            0,
+            null_mut(),
+            0,
+            &mut returned,
+            null_mut(),
+        )
+    })
+}
+
+/// Release a payload range without changing EOF. The caller synchronizes the
+/// publication authorization beforehand and the file afterward.
+pub fn punch(file: &File, start: u64, end: u64) -> io::Result<()> {
+    if start >= end
+        || end > file.metadata()?.len()
+        || file_info(file)?.dwFileAttributes & 0x200 == 0
+    {
+        return Err(io::Error::other(
+            "Invalid sparse release range or file attributes",
+        ));
+    }
+    let range = FILE_ZERO_DATA_INFORMATION {
+        FileOffset: i64::try_from(start).map_err(io::Error::other)?,
+        BeyondFinalZero: i64::try_from(end).map_err(io::Error::other)?,
+    };
+    let mut returned = 0;
+    // SAFETY: synchronous request on the live handle with the in-bounds input range.
+    checked(unsafe {
+        DeviceIoControl(
+            file.as_raw_handle(),
+            FSCTL_SET_ZERO_DATA,
+            (&raw const range).cast(),
+            size_of::<FILE_ZERO_DATA_INFORMATION>() as u32,
+            null_mut(),
+            0,
+            &mut returned,
+            null_mut(),
         )
     })
 }

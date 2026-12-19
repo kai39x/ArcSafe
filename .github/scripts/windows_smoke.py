@@ -12,6 +12,7 @@ import sys
 import tarfile
 import tempfile
 import zipfile
+import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lab" / "ntfs"))
 from oracle import prepare
@@ -250,6 +251,39 @@ def check_keep_free(cli, root):
     print("Safe keep-free budgeting and source preservation passed")
 
 
+def check_source_checksums(cli, root):
+    archive = root / "source checks.zip"
+    payload = b"ArcSafe source checksum test" * 4096
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("file.txt", payload)
+    original = archive.read_bytes()
+    expected = hashlib.sha256(original).hexdigest()
+    sfv = root / "source.sfv"
+    sfv.write_text(f"; generated fixture\n{archive.name} {zlib.crc32(original):08X}\n", encoding="utf-8")
+    sums = root / "SHA256SUMS.txt"
+    sums.write_text(f"{expected} *{archive.name}\n", encoding="utf-8")
+    safe = root / "checksum-safe"
+    cut = root / "checksum-cut"
+    journal = root / "checksum-cut.journal"
+    assert "Source checksums verified: 1" in run(
+        cli, "plan", archive, "-o", safe, "--sha256", expected
+    )
+    run(cli, "extract", archive, "-o", safe, "--checksum-file", sfv)
+    assert (safe / "file.txt").read_bytes() == payload
+    assert archive.read_bytes() == original
+    flags = (archive, "-o", cut, "--mode", "max-space", "--yes", "--journal", journal)
+    refused = subprocess.run(
+        [cli, "extract", *flags, "--sha256", "0" * 64], capture_output=True, text=True
+    )
+    assert refused.returncode == 4, refused.stdout + refused.stderr
+    assert not cut.exists() and not journal.exists() and archive.read_bytes() == original
+    run(cli, "extract", *flags, "--checksum-file", sums)
+    assert (cut / "file.txt").read_bytes() == payload
+    assert archive.stat().st_size < len(original)
+    assert json.loads(run(cli, "status", journal, "--verify-json"))["done"]
+    print("SHA-256 and SFV preflight, Safe preservation, Max-Space refusal and verified release passed")
+
+
 if __name__ == "__main__":
     cli = Path(sys.argv[1]).resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix="arcsafe-cli-") as tmp:
@@ -260,3 +294,4 @@ if __name__ == "__main__":
         check_tar(cli, Path(tmp))
         check_max_space_shortfall(cli, Path(tmp))
         check_keep_free(cli, Path(tmp))
+        check_source_checksums(cli, Path(tmp))

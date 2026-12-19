@@ -76,6 +76,51 @@ pub fn zstd(source: &Path, dest: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Compress consecutive slices of a generated TAR into independent units.
+pub fn compressed_tar_units(
+    path: &Path,
+    codec: &str,
+    units: &[&[u8]],
+    checksum: bool,
+) -> Result<()> {
+    let mut file = File::create(path)?;
+    for data in units {
+        let bytes = match codec {
+            "gz" => {
+                let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+                e.write_all(data)?;
+                e.finish()?
+            }
+            "bz2" => {
+                let mut e = bzip2::write::BzEncoder::new(Vec::new(), bzip2::Compression::fast());
+                e.write_all(data)?;
+                e.finish()?
+            }
+            "xz" => {
+                let check = if checksum {
+                    xz2::stream::Check::Crc64
+                } else {
+                    xz2::stream::Check::None
+                };
+                let stream = xz2::stream::Stream::new_easy_encoder(1, check)?;
+                let mut e = xz2::write::XzEncoder::new_stream(Vec::new(), stream);
+                e.write_all(data)?;
+                e.finish()?
+            }
+            "zst" => {
+                let mut e = zstd::stream::write::Encoder::new(Vec::new(), 1)?;
+                e.include_checksum(checksum)?;
+                e.write_all(data)?;
+                e.finish()?
+            }
+            _ => anyhow::bail!("Unsupported fixture codec"),
+        };
+        file.write_all(&bytes)?;
+    }
+    file.sync_all()?;
+    Ok(())
+}
+
 pub fn seven_zip(path: &Path, entries: &[(&str, &[u8])], solid: bool) -> Result<()> {
     if solid {
         return seven_zip_blocks(path, &[entries]);
@@ -108,6 +153,29 @@ pub fn seven_zip_blocks(path: &Path, blocks: &[&[(&str, &[u8])]]) -> Result<()> 
                 .collect(),
         )?;
     }
+    writer.finish()?.sync_all()?;
+    Ok(())
+}
+
+pub fn seven_zip_restarts(path: &Path, entries: &[(&str, &[u8])], chunk_size: u64) -> Result<()> {
+    use sevenz_rust2::{
+        ArchiveEntry, ArchiveWriter, EncoderConfiguration, SourceReader,
+        encoder_options::Lzma2Options,
+    };
+    let mut options = Lzma2Options::from_level_mt(0, 2, chunk_size);
+    options.set_dictionary_size(1024 * 1024);
+    let mut writer = ArchiveWriter::create(path)?;
+    writer.set_content_methods(vec![EncoderConfiguration::from(options)]);
+    writer.push_archive_entries(
+        entries
+            .iter()
+            .map(|(name, _)| ArchiveEntry::new_file(name))
+            .collect(),
+        entries
+            .iter()
+            .map(|(_, data)| SourceReader::new(Cursor::new(*data)))
+            .collect(),
+    )?;
     writer.finish()?.sync_all()?;
     Ok(())
 }

@@ -34,8 +34,12 @@ fn check_header(file: &mut (impl Read + Seek)) -> Result<()> {
     Ok(())
 }
 
-pub fn index(file: &mut (impl Read + Seek), info: &mut Inspection) -> Result<()> {
-    if let Some(archive) = index_members(file, info)?
+pub fn index(
+    file: &mut (impl Read + Seek),
+    info: &mut Inspection,
+    password: Option<&[u8]>,
+) -> Result<()> {
+    if let Some(archive) = index_members(file, info, password)?
         && info.max_refusal.is_none()
         && !archive.files.is_empty()
     {
@@ -47,30 +51,50 @@ pub fn index(file: &mut (impl Read + Seek), info: &mut Inspection) -> Result<()>
     Ok(())
 }
 
-pub(crate) fn index_joined(file: &mut (impl Read + Seek), info: &mut Inspection) -> Result<()> {
-    index_members(file, info)?;
+pub(crate) fn index_joined(
+    file: &mut (impl Read + Seek),
+    info: &mut Inspection,
+    password: Option<&[u8]>,
+) -> Result<()> {
+    index_members(file, info, password)?;
     Ok(())
 }
 
-fn index_members(file: &mut (impl Read + Seek), info: &mut Inspection) -> Result<Option<Archive>> {
+fn decode_password(password: Option<&[u8]>) -> Result<Password> {
+    match password {
+        Some(bytes) => Ok(Password::new(
+            std::str::from_utf8(bytes).context("7z password must be UTF-8")?,
+        )),
+        None => Ok(Password::empty()),
+    }
+}
+
+fn index_members(
+    file: &mut (impl Read + Seek),
+    info: &mut Inspection,
+    password: Option<&[u8]>,
+) -> Result<Option<Archive>> {
     check_header(file)?;
-    let archive = match Archive::read(file, &Password::empty()) {
+    let mut encrypted_header = false;
+    let archive = match Archive::read(&mut *file, &Password::empty()) {
         Ok(archive) => archive,
         Err(Error::PasswordRequired) => {
-            info.encrypted = Some(true);
-            info.safe_refusal =
-                Some("Encrypted 7z directories are unsupported in this build".into());
-            info.max_refusal = info.safe_refusal.clone();
-            return Ok(None);
+            encrypted_header = true;
+            let password = decode_password(password)?;
+            ensure!(!password.is_empty(), ArchivePassword);
+            file.rewind()?;
+            Archive::read(&mut *file, &password)
+                .map_err(|err| anyhow::Error::new(err).context(ArchivePassword))?
         }
         Err(err) => return Err(err.into()),
     };
     info.encrypted = Some(
-        archive
-            .blocks
-            .iter()
-            .flat_map(|b| &b.coders)
-            .any(|coder| coder.encoder_method_id() == [0x06, 0xf1, 0x07, 0x01]),
+        encrypted_header
+            || archive
+                .blocks
+                .iter()
+                .flat_map(|b| &b.coders)
+                .any(|coder| coder.encoder_method_id() == [0x06, 0xf1, 0x07, 0x01]),
     );
     ensure!(
         archive.files.len() <= MAX_ENTRIES,
@@ -119,8 +143,10 @@ fn index_members(file: &mut (impl Read + Seek), info: &mut Inspection) -> Result
         });
     }
     if info.encrypted == Some(true) {
-        info.safe_refusal = Some("Encrypted 7z payloads are unsupported in this build".into());
-        info.max_refusal = info.safe_refusal.clone();
+        info.max_refusal = Some(
+            "Encrypted 7z requires Safe mode until authenticated independent release is verified"
+                .into(),
+        );
     }
     Ok(Some(archive))
 }
@@ -237,11 +263,12 @@ fn prove_cut(
 
 pub fn stream(
     file: &mut (impl Read + Seek),
+    password: Option<&[u8]>,
     threads: u32,
     mut visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
 ) -> Result<()> {
     file.rewind()?;
-    let mut reader = ArchiveReader::new(file, Password::empty())?;
+    let mut reader = ArchiveReader::new(file, decode_password(password)?)?;
     reader.set_thread_count(threads);
     let mut names = HashMap::new();
     for (index, file) in reader.archive().files.iter().enumerate() {
@@ -277,6 +304,194 @@ impl SevenCut {
             &Password::empty(),
         )?;
         Ok(Self { archive })
+    }
+
+    /// Candidate starts at full dictionary resets which coincide with a member
+    /// boundary. Filters and coder chains require the ordinary block decoder.
+    pub fn lzma2_restarts(
+        &self,
+        file: &mut (impl Read + Seek),
+        entries: &[Entry],
+    ) -> Result<Vec<(usize, u64)>> {
+        let first = entries.first().context("Missing 7z block member")?;
+        let block = self
+            .archive
+            .stream_map
+            .file_block_index
+            .get(first.ordinal)
+            .copied()
+            .flatten()
+            .context("Missing 7z block")?;
+        let coders = &self
+            .archive
+            .blocks
+            .get(block)
+            .context("Invalid 7z block")?
+            .coders;
+        if coders.len() != 1 || coders[0].encoder_method_id() != [0x21] {
+            return Ok(Vec::new());
+        }
+        let extent = first.extent.as_ref().context("Missing packed block")?;
+        let end = extent
+            .data
+            .checked_add(extent.packed)
+            .context("7z packed size overflow")?;
+        let mut starts = Vec::new();
+        let mut boundaries = std::collections::BTreeMap::new();
+        let mut total = 0u64;
+        for (i, entry) in entries.iter().enumerate() {
+            if i > 0 {
+                boundaries.insert(total, i);
+            }
+            total = total
+                .checked_add(entry.size)
+                .context("7z decoded size overflow")?;
+        }
+        let mut at = extent.data;
+        let mut decoded = 0u64;
+        while at < end {
+            file.seek(SeekFrom::Start(at))?;
+            let mut byte = [0];
+            file.read_exact(&mut byte)?;
+            let control = byte[0];
+            if control == 0 {
+                ensure!(
+                    at + 1 == end && decoded == total,
+                    "LZMA2 end marker disagrees with block size"
+                );
+                return Ok(starts);
+            }
+            if (control == 1 || control >= 0xe0)
+                && let Some(&member) = boundaries.get(&decoded)
+            {
+                starts.push((member, at));
+            }
+            let (unpacked, packed, header) = if control == 1 || control == 2 {
+                let mut raw = [0; 2];
+                file.read_exact(&mut raw)?;
+                let length = u64::from(u16::from_be_bytes(raw)) + 1;
+                (length, length, 3)
+            } else if control >= 0x80 {
+                let mut raw = [0; 4];
+                file.read_exact(&mut raw)?;
+                let unpacked = (u64::from(control & 31) << 16
+                    | u64::from(u16::from_be_bytes([raw[0], raw[1]])))
+                    + 1;
+                let packed = u64::from(u16::from_be_bytes([raw[2], raw[3]])) + 1;
+                (unpacked, packed, if control >= 0xc0 { 6 } else { 5 })
+            } else {
+                bail!("Invalid LZMA2 control byte");
+            };
+            at = at
+                .checked_add(header)
+                .and_then(|n| n.checked_add(packed))
+                .context("LZMA2 packed position overflow")?;
+            decoded = decoded
+                .checked_add(unpacked)
+                .context("LZMA2 decoded position overflow")?;
+            ensure!(
+                at < end && decoded <= total,
+                "LZMA2 packet exceeds the block bounds"
+            );
+        }
+        bail!("Missing LZMA2 end marker")
+    }
+
+    /// Decode an independently proven segment using a bounded dictionary. The
+    /// caller compares every member with the original block decoder's digest.
+    pub fn decode_lzma2_segment(
+        &self,
+        file: &mut (impl Read + Seek),
+        entries: &[Entry],
+        start: u64,
+        end: u64,
+        mut visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
+    ) -> Result<()> {
+        let extent = entries
+            .first()
+            .and_then(|entry| entry.extent.as_ref())
+            .context("Missing LZMA2 extent")?;
+        let first = &entries[0];
+        let block = self
+            .archive
+            .stream_map
+            .file_block_index
+            .get(first.ordinal)
+            .copied()
+            .flatten()
+            .context("Missing LZMA2 block")?;
+        let coders = &self
+            .archive
+            .blocks
+            .get(block)
+            .context("Invalid LZMA2 block")?
+            .coders;
+        let pack = *self
+            .archive
+            .stream_map
+            .block_first_pack_stream_index()
+            .get(block)
+            .context("Missing LZMA2 pack")?;
+        let offset = *self
+            .archive
+            .stream_map
+            .pack_stream_offsets()
+            .get(pack)
+            .context("Missing LZMA2 pack offset")?;
+        ensure!(
+            coders.len() == 1
+                && coders[0].encoder_method_id() == [0x21]
+                && SIGNATURE
+                    .checked_add(self.archive.pack_pos())
+                    .and_then(|base| base.checked_add(offset))
+                    == Some(extent.data)
+                && self.archive.pack_sizes().get(pack) == Some(&extent.packed)
+                && entries.iter().all(|entry| self
+                    .archive
+                    .stream_map
+                    .file_block_index
+                    .get(entry.ordinal)
+                    == Some(&Some(block))
+                    && self
+                        .archive
+                        .files
+                        .get(entry.ordinal)
+                        .is_some_and(|f| f.size == entry.size
+                            && f.has_crc
+                            && Check::Crc32(f.crc as u32) == entry.check)),
+            "LZMA2 segment disagrees with block metadata"
+        );
+        let block_end = extent
+            .data
+            .checked_add(extent.packed)
+            .context("Packed range overflow")?;
+        ensure!(
+            extent.data <= start
+                && start < end
+                && end <= block_end
+                && entries.iter().all(|e| e.extent.as_ref() == Some(extent)),
+            "Invalid LZMA2 segment range"
+        );
+        file.seek(SeekFrom::Start(start))?;
+        let mut packed = file.take(end - start);
+        let terminator: &[u8] = if end == block_end { &[] } else { &[0] };
+        let mut decoder =
+            lzma_rust2::Lzma2Reader::new((&mut packed).chain(terminator), 64 * 1024 * 1024, None);
+        for (index, entry) in entries.iter().enumerate() {
+            let mut member = (&mut decoder).take(entry.size);
+            visit(index, &mut member)?;
+            ensure!(member.limit() == 0, Damage("Incomplete LZMA2 member"));
+        }
+        ensure!(
+            decoder.read(&mut [0])? == 0,
+            Damage("LZMA2 segment exceeds planned decoded size")
+        );
+        drop(decoder);
+        ensure!(
+            packed.limit() == 0,
+            Damage("LZMA2 segment did not consume its packed range")
+        );
+        Ok(())
     }
 
     pub fn decode_block(

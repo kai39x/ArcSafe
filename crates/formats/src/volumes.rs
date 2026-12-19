@@ -25,13 +25,23 @@ impl VolumeKind {
 }
 
 pub fn inspect(kind: VolumeKind, files: &mut [File]) -> Result<Inspection> {
+    inspect_with_password(kind, files, None)
+}
+
+pub fn inspect_with_password(
+    kind: VolumeKind,
+    files: &mut [File],
+    password: Option<&[u8]>,
+) -> Result<Inspection> {
     let mut info = Inspection::new(kind.format(), true);
     info.volume_count = Some(files.len());
     match kind {
         VolumeKind::ZipChunks => zip_format::index_joined(Joined::new(files)?, &mut info),
         VolumeKind::ZipDisks => zip_format::index_joined(DiskZip::new(files, false)?, &mut info),
-        VolumeKind::SevenChunks => seven::index_joined(&mut Joined::new(files)?, &mut info),
-        VolumeKind::Rar => rar::index_volumes(files, &mut info),
+        VolumeKind::SevenChunks => {
+            seven::index_joined(&mut Joined::new(files)?, &mut info, password)
+        }
+        VolumeKind::Rar => rar::index_volumes(files, &mut info, password),
     }
     .context("Cannot read the complete volume set. A final part may be missing or damaged")?;
     info.max_refusal = Some("Max-Space is unavailable for this split layout or build".into());
@@ -46,8 +56,8 @@ pub fn inspect_volumes_for_cut(kind: VolumeKind, files: &mut [File]) -> Result<I
         VolumeKind::ZipDisks => {
             zip_format::index_disk_zip_for_cut(DiskZip::new(files, true)?, &mut info)?
         }
-        VolumeKind::SevenChunks => seven::index(&mut Joined::new(files)?, &mut info)?,
-        VolumeKind::Rar => anyhow::bail!("RAR volumes do not have a verified cut layout"),
+        VolumeKind::SevenChunks => seven::index(&mut Joined::new(files)?, &mut info, None)?,
+        VolumeKind::Rar => rar::index_volumes_for_cut(files, &mut info)?,
     }
     Ok(info)
 }
@@ -75,8 +85,10 @@ pub fn stream_with_threads(
         VolumeKind::ZipDisks => {
             zip_format::stream(DiskZip::new(files, false)?, password, selected, visit)
         }
-        VolumeKind::SevenChunks => seven::stream(&mut Joined::new(files)?, threads, visit),
-        VolumeKind::Rar => rar::stream_volumes(files, visit),
+        VolumeKind::SevenChunks => {
+            seven::stream(&mut Joined::new(files)?, password, threads, visit)
+        }
+        VolumeKind::Rar => rar::stream_volumes(files, password, visit),
     }
 }
 

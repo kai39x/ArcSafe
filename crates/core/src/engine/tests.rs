@@ -23,6 +23,614 @@ fn verify_two(request: &Request) -> Result<()> {
     Ok(())
 }
 
+#[cfg(all(windows, feature = "windows-ntfs"))]
+fn inject_storage_full(
+    job: &Request,
+    options: plan::ExtractionOptions,
+    boundary: Boundary,
+    expected: &[(&str, &[u8])],
+) -> Result<()> {
+    let report = plan::plan_with_options(job, options)?;
+    assert!(report.refusal.is_none(), "{:?}", report.refusal);
+    let mut writes = 0;
+    let mut waited = false;
+    let result = extract_checked_with_checkpoints(
+        job,
+        &report,
+        true,
+        None,
+        |event| {
+            if matches!(event, Event::WaitingForSpace { .. }) {
+                waited = true;
+            }
+            Ok(())
+        },
+        |point| {
+            if point == boundary {
+                writes += 1;
+                if writes == 2 {
+                    return Err(io::Error::new(
+                        io::ErrorKind::StorageFull,
+                        "Injected storage full",
+                    )
+                    .into());
+                }
+            }
+            Ok(())
+        },
+    );
+    let journal = job.journal.as_deref().unwrap();
+    if options.wait_for_space {
+        result?;
+        assert!(waited);
+    } else {
+        let error = result.unwrap_err();
+        assert_eq!(
+            crate::FailureKind::classify(&error),
+            crate::FailureKind::Space
+        );
+        let checkpoint = verified_checkpoint(journal)?;
+        assert_eq!(checkpoint["done"], false);
+        assert!(checkpoint["recordedHoleBytes"].as_u64().unwrap_or(0) > 0);
+        resume(journal, true, None, |_| Ok(()))?;
+    }
+    assert!(writes >= 2);
+    for &(name, payload) in expected {
+        assert_eq!(fs::read(job.output.join(name))?, payload);
+    }
+    assert!(journal_status(journal)?.done);
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn phase23_storage_full_after_release() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    let payload = vec![42; 6 * 1024 * 1024];
+    let items = [
+        ("first.bin", payload.as_slice()),
+        ("second.bin", payload.as_slice()),
+    ];
+    fixture::zip(&job.archive, &items, false, false, None)?;
+    inject_storage_full(
+        &job,
+        plan::ExtractionOptions {
+            hole_punch: true,
+            ..Default::default()
+        },
+        Boundary::StageWriting,
+        &items,
+    )
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn phase24_storage_full_after_release() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    let mut payload = vec![0; 82 * 1024 * 1024];
+    blake3::Hasher::new()
+        .update(b"phase24")
+        .finalize_xof()
+        .fill(&mut payload);
+    let items = [("data.bin", payload.as_slice())];
+    fixture::zip(&job.archive, &items, true, false, None)?;
+    inject_storage_full(
+        &job,
+        plan::ExtractionOptions {
+            hole_punch: true,
+            stream_chunk_mib: Some(64),
+            ..Default::default()
+        },
+        Boundary::StreamBatchWriting,
+        &items,
+    )
+}
+
+#[cfg(all(windows, feature = "windows-ntfs-split-seven"))]
+#[test]
+fn phase25_storage_full_after_release() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let mut job = zip_job(root.path(), Mode::MaxSpace);
+    job.archive.set_extension("7z");
+    let mut payload = vec![0; 6 * 1024 * 1024];
+    blake3::Hasher::new()
+        .update(b"phase25")
+        .finalize_xof()
+        .fill(&mut payload);
+    let items = [
+        ("a.bin", payload.as_slice()),
+        ("b.bin", payload.as_slice()),
+        ("c.bin", payload.as_slice()),
+    ];
+    fixture::seven_zip_restarts(&job.archive, &items, payload.len() as u64)?;
+    inject_storage_full(
+        &job,
+        plan::ExtractionOptions {
+            hole_punch: true,
+            stream_chunk_mib: Some(64),
+            ..Default::default()
+        },
+        Boundary::StageWriting,
+        &items,
+    )
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn phase26_storage_full_after_release() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    let payload = vec![78; 96 * 1024 * 1024];
+    let items = [("data.bin", payload.as_slice())];
+    fixture::zip(&job.archive, &items, false, false, None)?;
+    inject_storage_full(
+        &job,
+        plan::ExtractionOptions {
+            adaptive: true,
+            wait_for_space: true,
+            ..Default::default()
+        },
+        Boundary::StreamBatchWriting,
+        &items,
+    )
+}
+
+#[cfg(windows)]
+#[test]
+fn waits_on_space_failure_and_reopens_the_journal() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let job = zip_job(root.path(), Mode::Safe);
+    let payload = vec![11; 64 * 1024];
+    fixture::zip(&job.archive, &[("file.bin", &payload)], false, false, None)?;
+    let original = fs::read(&job.archive)?;
+    let report = plan::plan_with_options(
+        &job,
+        plan::ExtractionOptions {
+            wait_for_space: true,
+            ..Default::default()
+        },
+    )?;
+    assert!(report.refusal.is_none(), "{:?}", report.refusal);
+    let mut waited = false;
+    let mut failed = false;
+    let mut reopened = 0;
+    extract_checked_with_checkpoints(
+        &job,
+        &report,
+        false,
+        None,
+        |event| {
+            match event {
+                Event::Journal(_) => reopened += 1,
+                Event::WaitingForSpace { .. } => waited = true,
+                _ => {}
+            }
+            Ok(())
+        },
+        |boundary| {
+            if boundary == Boundary::StageSynced && !failed {
+                failed = true;
+                return Err(Refusal::new(
+                    RefusalKind::OutputSpace {
+                        available: 0,
+                        required: 1,
+                    },
+                    "Injected space failure",
+                )
+                .into());
+            }
+            Ok(())
+        },
+    )?;
+    assert!(waited && reopened >= 2);
+    assert_eq!(fs::read(&job.archive)?, original);
+    assert_eq!(fs::read(job.output.join("file.bin"))?, payload);
+    assert!(journal_status(job.journal.as_deref().unwrap())?.done);
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn adaptive_stream_resumes_an_authorized_group() -> Result<()> {
+    const MIB: u64 = 1024 * 1024;
+    let root = tempfile::tempdir()?;
+    if fs2::available_space(root.path())? < 512 * MIB {
+        return Ok(());
+    }
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    let payload = vec![0x61; 96 * MIB as usize];
+    fixture::zip(&job.archive, &[("data.bin", &payload)], false, false, None)?;
+    let report = plan::plan_with_options(
+        &job,
+        plan::ExtractionOptions {
+            adaptive: true,
+            ..Default::default()
+        },
+    )?;
+    assert!(report.refusal.is_none() && report.space_estimate().adaptive.unwrap().sparse_selected);
+    let error = extract_checked_with_checkpoints(
+        &job,
+        &report,
+        true,
+        None,
+        |_| Ok(()),
+        |point| {
+            ensure!(
+                point != Boundary::StreamHoleZeroed,
+                "Injected interruption inside adaptive group"
+            );
+            Ok(())
+        },
+    )
+    .unwrap_err();
+    assert!(format!("{error:#}").contains("Injected interruption"));
+    let journal = job.journal.as_deref().unwrap();
+    let checkpoint = verified_checkpoint(journal)?;
+    assert_eq!(checkpoint["streamPending"], true);
+    assert!(checkpoint["streamBatchEnd"].as_u64().unwrap() > 1);
+    resume(journal, true, None, |_| Ok(()))?;
+    assert_eq!(fs::read(job.output.join("data.bin"))?, payload);
+    assert!(journal_status(journal)?.done);
+    Ok(())
+}
+#[cfg(all(windows, feature = "windows-ntfs-split-seven"))]
+#[test]
+fn solid_stream_restarts_inside_single_and_split_blocks() -> Result<()> {
+    const SIZE: usize = 6 * 1024 * 1024;
+    let mut data = [vec![0u8; SIZE], vec![0u8; SIZE], vec![0u8; SIZE]];
+    for (i, bytes) in data.iter_mut().enumerate() {
+        blake3::Hasher::new()
+            .update(&[i as u8])
+            .finalize_xof()
+            .fill(bytes);
+    }
+    let entries = [
+        ("a.bin", data[0].as_slice()),
+        ("b.bin", data[1].as_slice()),
+        ("c.bin", data[2].as_slice()),
+    ];
+    let reference = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+    let archive = reference.path().join("reference.7z");
+    fixture::seven_zip_restarts(&archive, &entries, SIZE as u64)?;
+    let original = fs::read(&archive)?;
+    for split in [false, true] {
+        for stop in [
+            Boundary::SolidReady,
+            Boundary::SolidPartZeroed,
+            Boundary::SolidSynced,
+            Boundary::SolidRecorded,
+        ] {
+            let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+            let mut job = zip_job(root.path(), Mode::MaxSpace);
+            job.archive.set_extension("7z");
+            fs::copy(&archive, &job.archive)?;
+            let mut paths = vec![job.archive.clone()];
+            if split {
+                paths.clear();
+                for (i, part) in original.chunks(3 * 1024 * 1024 + 31).enumerate() {
+                    let path = root.path().join(format!("sample.7z.{:03}", i + 1));
+                    fs::write(&path, part)?;
+                    paths.push(path);
+                }
+                job.archive = paths[1].clone();
+            }
+            let before = paths
+                .iter()
+                .map(|path| fs2::FileExt::allocated_size(&File::open(path)?))
+                .collect::<io::Result<Vec<_>>>()?
+                .iter()
+                .sum::<u64>();
+            let options = plan::ExtractionOptions {
+                hole_punch: true,
+                stream_chunk_mib: Some(64),
+                ..Default::default()
+            };
+            let reviewed = plan::plan_with_options(&job, options)?;
+            assert!(reviewed.refusal.is_none(), "{:?}", reviewed.refusal);
+            assert_eq!(
+                reviewed.solid_segments.len(),
+                3,
+                "{:?}",
+                reviewed.solid_segment_counts()
+            );
+            let first = &reviewed.solid_segments[0];
+            assert!(!first.hashes.is_empty());
+            let err = extract_checked_with_checkpoints(
+                &job,
+                &reviewed,
+                true,
+                None,
+                |_| Ok(()),
+                |point| {
+                    ensure!(point != stop, "Injected solid interruption");
+                    Ok(())
+                },
+            )
+            .unwrap_err();
+            assert!(
+                format!("{err:#}").contains("Injected solid interruption"),
+                "{err:#}"
+            );
+            let after = paths
+                .iter()
+                .map(|path| fs2::FileExt::allocated_size(&File::open(path)?))
+                .collect::<io::Result<Vec<_>>>()?
+                .iter()
+                .sum::<u64>();
+            let retained = paths
+                .iter()
+                .map(fs::read)
+                .collect::<io::Result<Vec<_>>>()?
+                .concat();
+            assert_eq!(retained.len(), original.len());
+            let mut expected = original.clone();
+            if stop != Boundary::SolidReady {
+                for &(start, end) in first
+                    .holes
+                    .iter()
+                    .take(if stop == Boundary::SolidPartZeroed {
+                        1
+                    } else {
+                        usize::MAX
+                    })
+                {
+                    expected[start as usize..end as usize].fill(0);
+                }
+                assert!(after < before, "No allocation released");
+            }
+            assert_eq!(retained, expected);
+            assert_eq!(fs::read(job.output.join("a.bin"))?, data[0]);
+            assert!(!job.output.join("b.bin").exists());
+            let journal = job.journal.as_deref().unwrap();
+            let state = verified_checkpoint(journal)?;
+            assert_eq!(state["completed"], 1);
+            assert_eq!(
+                state["solidSegments"],
+                usize::from(stop == Boundary::SolidRecorded)
+            );
+            eprintln!(
+                "split={split} {stop:?}: first allocation released {} bytes",
+                before as i128 - after as i128
+            );
+            if split && stop == Boundary::SolidPartZeroed {
+                let missing = paths.last().unwrap();
+                let displaced = root.path().join("temporarily-missing.part");
+                fs::rename(missing, &displaced)?;
+                assert!(resume(journal, true, None, |_| Ok(())).is_err());
+                fs::rename(&displaced, missing)?;
+                let published = job.output.join("a.bin");
+                fs::OpenOptions::new()
+                    .write(true)
+                    .open(&published)?
+                    .write_all(&[data[0][0] ^ 1])?;
+                assert!(resume(journal, true, None, |_| Ok(())).is_err());
+                fs::OpenOptions::new()
+                    .write(true)
+                    .open(&published)?
+                    .write_all(&data[0][..1])?;
+                let last = paths.last().unwrap();
+                let old = fs::read(last)?[0];
+                fs::OpenOptions::new()
+                    .write(true)
+                    .open(last)?
+                    .write_all(&[old ^ 1])?;
+                assert!(resume(journal, true, None, |_| Ok(())).is_err());
+                fs::OpenOptions::new()
+                    .write(true)
+                    .open(last)?
+                    .write_all(&[old])?;
+            }
+            resume(journal, true, None, |_| Ok(()))?;
+            assert_eq!(verified_checkpoint(journal)?["done"], true);
+            for (name, bytes) in entries {
+                assert_eq!(fs::read(job.output.join(name))?, bytes);
+            }
+            assert!(paths.iter().all(|path| path.exists()));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs-seven-zip"))]
+#[test]
+fn solid_stream_falls_back_to_whole_block_without_restart() -> Result<()> {
+    let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+    let mut job = zip_job(root.path(), Mode::MaxSpace);
+    job.archive.set_extension("7z");
+    let mut payload = vec![0; 4 * 1024 * 1024];
+    blake3::Hasher::new()
+        .update(b"solid fallback")
+        .finalize_xof()
+        .fill(&mut payload);
+    fixture::seven_zip(
+        &job.archive,
+        &[("a.bin", &payload), ("b.bin", &payload)],
+        true,
+    )?;
+    let length = fs::metadata(&job.archive)?.len();
+    let options = plan::ExtractionOptions {
+        hole_punch: true,
+        stream_chunk_mib: Some(64),
+        ..Default::default()
+    };
+    let report = plan::plan_with_options(&job, options)?;
+    assert!(report.refusal.is_none(), "{:?}", report.refusal);
+    assert_eq!(report.solid_segment_counts(), (0, 1));
+    extract_checked(&job, &report, true, None, |_| Ok(()))?;
+    assert_eq!(fs::metadata(&job.archive)?.len(), length);
+    assert_eq!(fs::read(job.output.join("a.bin"))?, payload);
+    assert_eq!(fs::read(job.output.join("b.bin"))?, payload);
+    let state = journal_status(job.journal.as_deref().unwrap())?;
+    assert!(state.done && state.recorded_allocated_release.unwrap_or(0) > 0);
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs", feature = "windows-ntfs-tar"))]
+#[test]
+fn sparse_release_preserves_eof_and_recovers_at_publication_and_hole_boundaries() -> Result<()> {
+    let first = vec![0x35; 5 * 1024 * 1024];
+    let second = vec![0x79; 6 * 1024 * 1024];
+    let items = [
+        ("first.bin", first.as_slice()),
+        ("second.bin", second.as_slice()),
+    ];
+    for format in ["zip", "zip64", "tar"] {
+        for stop in [
+            Boundary::Published,
+            Boundary::BeforeHole,
+            Boundary::SparseMarked,
+            Boundary::HoleZeroed,
+            Boundary::HoleSynced,
+            Boundary::HoleRecorded,
+        ] {
+            let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+            let mut job = zip_job(root.path(), Mode::MaxSpace);
+            if format == "tar" {
+                job.archive.set_extension("tar");
+                fixture::tar(&job.archive, &items)?;
+            } else {
+                fixture::zip(&job.archive, &items, false, format == "zip64", None)?;
+            }
+            let original = fs::read(&job.archive)?;
+            let allocation = |path: &Path| -> Result<u64> {
+                Ok(fs2::FileExt::allocated_size(&File::open(path)?)?)
+            };
+            let before = allocation(&job.archive)?;
+            let report = plan::plan_with_options(
+                &job,
+                plan::ExtractionOptions {
+                    hole_punch: true,
+                    ..Default::default()
+                },
+            )?;
+            assert!(report.refusal.is_none(), "{:?}", report.refusal);
+            let (start, end) = plan::hole_range(&report.inspection.entries[0])?;
+            let journal = job.journal.as_deref().unwrap();
+            assert!(extract_checked(&job, &report, false, None, |_| Ok(())).is_err());
+            assert!(!journal.exists());
+            let error = extract_checked_with_checkpoints(
+                &job,
+                &report,
+                true,
+                None,
+                |_| Ok(()),
+                |point| {
+                    ensure!(point != stop, "Injected interruption");
+                    Ok(())
+                },
+            )
+            .unwrap_err();
+            assert!(
+                error.to_string().contains("Injected interruption"),
+                "{error:#}"
+            );
+            let retained = fs::read(&job.archive)?;
+            assert_eq!(retained.len(), original.len());
+            assert_eq!(&retained[..start as usize], &original[..start as usize]);
+            assert_eq!(&retained[end as usize..], &original[end as usize..]);
+            assert_eq!(fs::read(job.output.join("second.bin"))?, second);
+            let released = i128::from(before) - i128::from(allocation(&job.archive)?);
+            if matches!(
+                stop,
+                Boundary::Published | Boundary::BeforeHole | Boundary::SparseMarked
+            ) {
+                if stop != Boundary::SparseMarked {
+                    assert_eq!(released, 0);
+                }
+                assert_eq!(retained, original);
+            } else {
+                assert!(
+                    retained[start as usize..end as usize]
+                        .iter()
+                        .all(|&b| b == 0)
+                );
+                assert!(released > 0, "{format} did not release allocation");
+            }
+            eprintln!(
+                "{format} {stop:?}: first range {} bytes, allocation released {released} bytes",
+                end - start
+            );
+            assert_eq!(&fs::read(journal)?[..9], b"ARCSAFE\x0a\n");
+            verified_checkpoint(journal)?;
+            if stop == Boundary::SparseMarked {
+                // Model interruption inside the authorized range, before all bytes are zero.
+                let mut source = fs::OpenOptions::new().write(true).open(&job.archive)?;
+                use std::io::{Seek, SeekFrom};
+                source.seek(SeekFrom::Start(start))?;
+                source.write_all(&vec![0; 64 * 1024])?;
+                source.sync_all()?;
+                verified_checkpoint(journal)?;
+            }
+            // A damaged retained byte must stop resume without further mutation.
+            fs::OpenOptions::new()
+                .write(true)
+                .open(&job.archive)?
+                .write_all(&[original[0] ^ 1])?;
+            assert!(resume(journal, true, None, |_| Ok(())).is_err());
+            fs::OpenOptions::new()
+                .write(true)
+                .open(&job.archive)?
+                .write_all(&original[..1])?;
+            // A changed published payload must also prevent completing a pending hole.
+            fs::OpenOptions::new()
+                .write(true)
+                .open(job.output.join("second.bin"))?
+                .write_all(&[0])?;
+            assert!(resume(journal, true, None, |_| Ok(())).is_err());
+            fs::OpenOptions::new()
+                .write(true)
+                .open(job.output.join("second.bin"))?
+                .write_all(&second[..1])?;
+            let restored = root.path().join("remaining.zip");
+            assert_eq!(restore(journal, &restored)?, 1);
+            let mut rebuilt = zip::ZipArchive::new(File::open(restored)?)?;
+            assert_eq!(rebuilt.len(), 1);
+            let mut recovered = Vec::new();
+            rebuilt.by_name("first.bin")?.read_to_end(&mut recovered)?;
+            assert_eq!(recovered, first);
+            resume(journal, true, None, |_| Ok(()))?;
+            assert_eq!(verified_checkpoint(journal)?["done"], true);
+            assert_eq!(fs::read(job.output.join("first.bin"))?, first);
+            assert_eq!(fs::read(job.output.join("second.bin"))?, second);
+            assert_eq!(fs::metadata(&job.archive)?.len(), original.len() as u64);
+            assert_eq!(
+                journal_status(journal)?.recorded_allocated_release,
+                Some(before - allocation(&job.archive)?)
+            );
+        }
+    }
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn sparse_release_is_explicit_and_refuses_compressed_zip() -> Result<()> {
+    let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+    let mut job = zip_job(root.path(), Mode::Safe);
+    fixture::zip(&job.archive, ITEMS, true, false, None)?;
+    let original = fs::read(&job.archive)?;
+    let options = plan::ExtractionOptions {
+        hole_punch: true,
+        ..Default::default()
+    };
+    assert!(plan::plan_with_options(&job, options).is_err());
+    job.mode = Mode::MaxSpace;
+    let report = plan::plan_with_options(&job, options)?;
+    assert!(
+        report
+            .refusal
+            .as_deref()
+            .is_some_and(|reason| reason.contains("Hole punching requires"))
+    );
+    assert!(extract_checked(&job, &report, true, None, |_| Ok(())).is_err());
+    assert_eq!(fs::read(&job.archive)?, original);
+    assert!(!job.output.exists() && !job.journal.as_ref().unwrap().exists());
+    assert!(plan::plan(&job)?.refusal.is_none());
+    Ok(())
+}
+
 #[cfg(all(windows, feature = "windows-ntfs-rar"))]
 #[test]
 fn windows_rar_recovers_after_truncation_without_a_cut_record() -> Result<()> {
@@ -870,6 +1478,61 @@ fn torn_cut_record_and_modified_final_are_detected() -> Result<()> {
     assert_eq!(fs::metadata(&job.archive)?.len(), len);
     fs::write(job.output.join("second/b.txt"), b"second")?;
     resume(journal, true, None, |_| Ok(()))?;
+    verify_two(&job)
+}
+
+#[cfg(any(target_os = "linux", all(windows, feature = "windows-ntfs")))]
+#[test]
+fn final_is_read_again_at_the_last_pre_cut_boundary() -> Result<()> {
+    let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    fixture::zip(&job.archive, ITEMS, false, false, None)?;
+    let original = fs::read(&job.archive)?;
+    let report = plan::plan(&job)?;
+    let error = extract_checked_with_checkpoints(
+        &job,
+        &report,
+        true,
+        None,
+        |_| Ok(()),
+        |boundary| {
+            if boundary == Boundary::BeforeTruncate {
+                fs::write(job.output.join("second/b.txt"), b"tamper")?;
+            }
+            Ok(())
+        },
+    )
+    .unwrap_err();
+    assert!(format!("{error:#}").contains("checksum"), "{error:#}");
+    assert_eq!(fs::read(&job.archive)?, original);
+    fs::write(job.output.join("second/b.txt"), b"second")?;
+    resume(job.journal.as_deref().unwrap(), true, None, |_| Ok(()))?;
+    verify_two(&job)
+}
+
+#[test]
+fn damaged_journal_plan_and_intermediate_frames_are_rejected() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let job = crashed(root.path(), Mode::Safe, Boundary::Published)?;
+    let journal = job.journal.as_deref().unwrap();
+    let original = fs::read(journal)?;
+    let source = fs::read(&job.archive)?;
+    let published = fs::read(job.output.join("first/a.txt"))?;
+    let first_frame_end = 13 + u32::from_le_bytes(original[9..13].try_into()?) as usize + 32;
+    for offset in [0, 9, first_frame_end - 1, first_frame_end + 4] {
+        let mut damaged = original.clone();
+        damaged[offset] ^= 1;
+        fs::write(journal, &damaged)?;
+        assert!(resume(journal, false, None, |_| Ok(())).is_err());
+        assert!(verified_checkpoint(journal).is_err());
+        assert_eq!(fs::read(journal)?, damaged);
+        assert_eq!(fs::read(&job.archive)?, source);
+        assert_eq!(fs::read(job.output.join("first/a.txt"))?, published);
+    }
+    fs::write(journal, &original[..12])?;
+    assert!(resume(journal, false, None, |_| Ok(())).is_err());
+    fs::write(journal, original)?;
+    resume(journal, false, None, |_| Ok(()))?;
     verify_two(&job)
 }
 

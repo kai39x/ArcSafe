@@ -1,0 +1,9 @@
+[package]
+name = "arcsafe-deflate"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+zlib-rs = { version = "=0.6.9", features = ["__internal-api"] }

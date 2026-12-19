@@ -1,0 +1,128 @@
+{
+  "zip64-deflate": [
+    {
+      "boundary": "Truncated",
+      "checkpoint": {
+        "completed": 0,
+        "done": false,
+        "index": 0,
+        "pending": "Published",
+        "recordedLength": 75522402
+      },
+      "published_sha256": {
+        "sample-11.bin": "269c1f7ed202fb099642b26d7027bf3451c929f4b3a484dc456d31e153954645"
+      },
+      "retained_bytes": 69227829,
+      "retained_sha256": "420303dc3362e11e02d75140592e4969c169c85342f735c842566c82a3dcf033",
+      "journal_sha256": "4a5ef650311d101ef7c74b984e46e089491a12b45f6c988dcb58c8417c3d507c",
+      "final_checkpoint": {
+        "completed": 12,
+        "done": true,
+        "index": null,
+        "pending": null,
+        "recordedLength": 0
+      },
+      "final_journal_sha256": "ac3162761562438d29f0140639d473ddf97ad5b9f5c07264520416ec9115292b"
+    },
+    {
+      "boundary": "CutRecorded",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "index": null,
+        "pending": null,
+        "recordedLength": 69227829
+      },
+      "published_sha256": {
+        "sample-11.bin": "269c1f7ed202fb099642b26d7027bf3451c929f4b3a484dc456d31e153954645"
+      },
+      "retained_bytes": 69227829,
+      "retained_sha256": "420303dc3362e11e02d75140592e4969c169c85342f735c842566c82a3dcf033",
+      "journal_sha256": "ade2409093913656d7b910e09c8a5ffe503999b271be3e1e0cc9f38d006d6b15",
+      "final_checkpoint": {
+        "completed": 12,
+        "done": true,
+        "index": null,
+        "pending": null,
+        "recordedLength": 0
+      },
+      "final_journal_sha256": "637f7c69b98e190f5f570ac46f57ea639933e24f4530a2748debfefaad5af9ba"
+    }
+  ],
+  "7z-solid-lzma2": [
+    {
+      "boundary": "BlockMemberPublished",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "index": null,
+        "pending": null,
+        "recordedLength": 19493087
+      },
+      "published_sha256": {
+        "sample-10.bin": "85a085835e3a316b5545bbabbd3c26ddfd7a7ca4cc9323e67b17ce2c4b06921a"
+      },
+      "retained_bytes": 19493087,
+      "retained_sha256": "5e0d24586238ed86377b4c6af0175828347844570c6e96984f4619d1f8ec50ba",
+      "journal_sha256": "59c2bc9dc450172acc03e7e33745a4de2dceaf801b00c19bddd113aada7eee4f",
+      "final_checkpoint": {
+        "completed": 12,
+        "done": true,
+        "index": null,
+        "pending": null,
+        "recordedLength": 32
+      },
+      "final_journal_sha256": "387988a53890e4b322066a44792af3455f9b6278968bee2305496f7baca39e18"
+    },
+    {
+      "boundary": "Truncated",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "index": 1,
+        "pending": "Published",
+        "recordedLength": 19493087
+      },
+      "published_sha256": {
+        "sample-10.bin": "85a085835e3a316b5545bbabbd3c26ddfd7a7ca4cc9323e67b17ce2c4b06921a",
+        "sample-11.bin": "269c1f7ed202fb099642b26d7027bf3451c929f4b3a484dc456d31e153954645"
+      },
+      "retained_bytes": 16243990,
+      "retained_sha256": "1b6395eb4522f97fc56545b6b0dce15d588805f4019dd583ab467581ce0ac513",
+      "journal_sha256": "16c1cb7dcb675748837196ebcc80956e76cea70c1ff58b0e6eeea62161f761d3",
+      "final_checkpoint": {
+        "completed": 12,
+        "done": true,
+        "index": null,
+        "pending": null,
+        "recordedLength": 32
+      },
+      "final_journal_sha256": "5eb51056aa2935ef71ffb0d4edabbfc6c471c224a98f79248e823d610c0b9885"
+    },
+    {
+      "boundary": "CutRecorded",
+      "checkpoint": {
+        "completed": 2,
+        "done": false,
+        "index": null,
+        "pending": null,
+        "recordedLength": 16243990
+      },
+      "published_sha256": {
+        "sample-10.bin": "85a085835e3a316b5545bbabbd3c26ddfd7a7ca4cc9323e67b17ce2c4b06921a",
+        "sample-11.bin": "269c1f7ed202fb099642b26d7027bf3451c929f4b3a484dc456d31e153954645"
+      },
+      "retained_bytes": 16243990,
+      "retained_sha256": "1b6395eb4522f97fc56545b6b0dce15d588805f4019dd583ab467581ce0ac513",
+      "journal_sha256": "10fbe796f6559477c7942d048bd316beed37745ee86e30ecf68639a3cd832d88",
+      "final_checkpoint": {
+        "completed": 12,
+        "done": true,
+        "index": null,
+        "pending": null,
+        "recordedLength": 32
+      },
+      "final_journal_sha256": "c514064e1ecb827fd18553a5f69ce35a7ae068af0b6db35ada0d9f35d21d44f3"
+    }
+  ]
+}

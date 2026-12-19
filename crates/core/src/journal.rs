@@ -19,6 +19,14 @@ const SOLID_SEVEN_MAGIC: &[u8; 9] = b"ARCSAFE\x06\n";
 const DESTINATION_MAGIC: &[u8; 9] = b"ARCSAFE\x07\n";
 const DELETED_PARTS_MAGIC: &[u8; 9] = b"ARCSAFE\x08\n";
 const RAR_MAGIC: &[u8; 9] = b"ARCSAFE\x09\n";
+const HOLE_MAGIC: &[u8; 9] = b"ARCSAFE\x0a\n";
+const STREAM_MAGIC: &[u8; 9] = b"ARCSAFE\x0b\n";
+const SOLID_STREAM_MAGIC: &[u8; 9] = b"ARCSAFE\x0c\n";
+const ADVANCED_RAR_MAGIC: &[u8; 9] = b"ARCSAFE\x0e\n";
+const AES_CUT_MAGIC: &[u8; 9] = b"ARCSAFE\x10\n";
+const COMPRESSED_TAR_MAGIC: &[u8; 9] = b"ARCSAFE\x11\n";
+const ENCRYPTED_MAGIC: &[u8; 9] = b"ARCSAFE\x0f\n";
+const ADAPTIVE_MAGIC: &[u8; 9] = b"ARCSAFE\x0d\n";
 const MAX_FRAME: usize = 192 * 1024 * 1024;
 const FRAME_DIGEST: usize = 32;
 
@@ -38,6 +46,37 @@ pub enum Record {
         index: usize,
         end: u64,
         allocated: Option<u64>,
+    },
+    Hole {
+        index: usize,
+        start: u64,
+        end: u64,
+        allocated: u64,
+    },
+    ChunkReady {
+        index: usize,
+        chunk: usize,
+    },
+    ChunkReleased {
+        index: usize,
+        chunk: usize,
+        allocated: u64,
+    },
+    AdaptiveBatchReady {
+        index: usize,
+        end: usize,
+    },
+    AdaptiveBatchReleased {
+        index: usize,
+        end: usize,
+        allocated: u64,
+    },
+    SolidReady {
+        segment: usize,
+    },
+    SolidReleased {
+        segment: usize,
+        allocated: u64,
     },
     Done,
 }
@@ -61,7 +100,13 @@ pub struct State {
     pub done: bool,
     pub length: u64,
     pub allocated: Option<u64>,
+    pub hole_bytes: u64,
     pub count: usize,
+    pub stream_count: usize,
+    pub stream_pending: bool,
+    pub stream_pending_end: Option<usize>,
+    pub solid_count: usize,
+    pub solid_pending: bool,
 }
 impl State {
     fn new(plan: &Plan) -> Self {
@@ -71,8 +116,19 @@ impl State {
             done: false,
             length: plan.original,
             allocated: plan.original_allocated,
+            hole_bytes: 0,
             count: 0,
+            stream_count: 0,
+            stream_pending: false,
+            stream_pending_end: None,
+            solid_count: 0,
+            solid_pending: false,
         }
+    }
+
+    pub(crate) fn authorized_stream_count(&self) -> usize {
+        self.stream_pending_end
+            .unwrap_or(self.stream_count + usize::from(self.stream_pending))
     }
 
     fn apply(&mut self, record: Record, plan: &Plan) -> Result<()> {
@@ -81,6 +137,7 @@ impl State {
             Record::Staged { index, hash } => {
                 ensure!(
                     self.pending.is_none()
+                        && !self.solid_pending
                         && self.completed.get(index).is_some_and(Option::is_none)
                         && plan.includes(index),
                     "Invalid staging record"
@@ -92,6 +149,14 @@ impl State {
                 ensure!(
                     blake3::Hash::from_hex(&hash).is_ok(),
                     "Invalid staging digest"
+                );
+                ensure!(
+                    !self.stream_pending
+                        && plan
+                            .stream_chunks
+                            .get(&index)
+                            .is_none_or(|chunks| self.stream_count + 1 == chunks.len()),
+                    "Incomplete streamed file staged"
                 );
                 self.pending = Some(Pending {
                     index,
@@ -108,7 +173,10 @@ impl State {
                     pending.index == index && pending.phase == Phase::Staged,
                     "Invalid publication record"
                 );
-                if plan.mode == Mode::Safe || plan.cut_extent(index).is_none() {
+                if plan.mode == Mode::Safe
+                    || plan.grouped_sparse()
+                    || plan.cut_extent(index).is_none()
+                {
                     self.complete()?;
                 } else {
                     pending.phase = Phase::Published;
@@ -117,7 +185,9 @@ impl State {
             Record::Retry { index } => {
                 let pending = self.pending.as_ref().context("Retry without staging")?;
                 ensure!(
-                    pending.index == index && pending.phase == Phase::Staged,
+                    pending.index == index
+                        && pending.phase == Phase::Staged
+                        && self.stream_count == 0,
                     "Invalid retry record"
                 );
                 self.pending = None;
@@ -130,6 +200,7 @@ impl State {
                 let pending = self.pending.as_ref().context("Cut without publication")?;
                 ensure!(
                     plan.mode == Mode::MaxSpace
+                        && !plan.options.hole_punch
                         && pending.index == index
                         && pending.phase == Phase::Published
                         && end < self.length
@@ -140,9 +211,173 @@ impl State {
                 self.allocated = allocated;
                 self.complete()?;
             }
+            Record::Hole {
+                index,
+                start,
+                end,
+                allocated,
+            } => {
+                let pending = self.pending.as_ref().context("Hole without publication")?;
+                let extent = plan.cut_extent(index).context("Missing hole checkpoint")?;
+                ensure!(
+                    plan.options.hole_punch
+                        && !plan.grouped_sparse()
+                        && pending.index == index
+                        && pending.phase == Phase::Published
+                        && extent.header < self.length
+                        && plan.release_range(index)? == (start, end),
+                    "Invalid hole record"
+                );
+                self.hole_bytes = self
+                    .hole_bytes
+                    .checked_add(end - start)
+                    .context("Released range total overflow")?;
+                self.length = extent.header;
+                self.allocated = Some(allocated);
+                self.complete()?;
+            }
+            Record::ChunkReady { index, chunk } => {
+                let chunks = plan
+                    .stream_chunks
+                    .get(&index)
+                    .context("Missing streamed member")?;
+                ensure!(
+                    self.pending.is_none()
+                        && !self.stream_pending
+                        && index == self.count
+                        && chunk == self.stream_count
+                        && chunk + 1 < chunks.len(),
+                    "Invalid streaming authorization"
+                );
+                self.stream_pending = true;
+            }
+            Record::ChunkReleased {
+                index,
+                chunk,
+                allocated,
+            } => {
+                let chunks = plan
+                    .stream_chunks
+                    .get(&index)
+                    .context("Missing streamed member")?;
+                ensure!(
+                    self.pending.is_none()
+                        && self.stream_pending
+                        && self.stream_pending_end.is_none()
+                        && index == self.count
+                        && chunk == self.stream_count
+                        && chunk + 1 < chunks.len(),
+                    "Invalid streamed range release"
+                );
+                let (start, end) = crate::plan::chunk_hole(&plan.entries[index], chunks, chunk)?;
+                self.hole_bytes = self
+                    .hole_bytes
+                    .checked_add(end - start)
+                    .context("Released range total overflow")?;
+                self.stream_count += 1;
+                self.stream_pending = false;
+                self.allocated = Some(allocated);
+            }
+            Record::AdaptiveBatchReady { index, end } => {
+                let chunks = plan
+                    .stream_chunks
+                    .get(&index)
+                    .context("Missing adaptive member")?;
+                ensure!(
+                    plan.options.adaptive
+                        && self.pending.is_none()
+                        && !self.stream_pending
+                        && index == self.count
+                        && end > self.stream_count
+                        && end < chunks.len(),
+                    "Invalid adaptive batch authorization"
+                );
+                self.stream_pending = true;
+                self.stream_pending_end = Some(end);
+            }
+            Record::AdaptiveBatchReleased {
+                index,
+                end,
+                allocated,
+            } => {
+                let chunks = plan
+                    .stream_chunks
+                    .get(&index)
+                    .context("Missing adaptive member")?;
+                ensure!(
+                    plan.options.adaptive
+                        && self.pending.is_none()
+                        && self.stream_pending
+                        && self.stream_pending_end == Some(end)
+                        && index == self.count
+                        && end > self.stream_count
+                        && end < chunks.len(),
+                    "Invalid adaptive batch release"
+                );
+                for chunk in self.stream_count..end {
+                    let (start, stop) =
+                        crate::plan::chunk_hole(&plan.entries[index], chunks, chunk)?;
+                    self.hole_bytes = self
+                        .hole_bytes
+                        .checked_add(stop - start)
+                        .context("Adaptive release total overflow")?;
+                }
+                self.stream_count = end;
+                self.stream_pending = false;
+                self.stream_pending_end = None;
+                self.allocated = Some(allocated);
+            }
+            Record::SolidReady { segment } => {
+                let current = plan
+                    .solid_segments
+                    .get(segment)
+                    .context("Missing solid segment")?;
+                ensure!(
+                    plan.grouped_sparse()
+                        && segment == self.solid_count
+                        && !self.solid_pending
+                        && self.pending.is_none()
+                        && self.count == current.last,
+                    "Invalid grouped sparse release authorization"
+                );
+                self.solid_pending = true;
+            }
+            Record::SolidReleased { segment, allocated } => {
+                let current = plan
+                    .solid_segments
+                    .get(segment)
+                    .context("Missing solid segment")?;
+                ensure!(
+                    plan.grouped_sparse()
+                        && segment == self.solid_count
+                        && self.solid_pending
+                        && self.pending.is_none()
+                        && self.count == current.last,
+                    "Invalid grouped sparse release record"
+                );
+                for &(start, end) in &current.holes {
+                    self.hole_bytes = self
+                        .hole_bytes
+                        .checked_add(end - start)
+                        .context("Solid release total overflow")?;
+                }
+                if plan.solid_stream() {
+                    self.length = plan.entries[current.first]
+                        .extent
+                        .as_ref()
+                        .context("Missing solid block")?
+                        .header;
+                }
+                self.allocated = Some(allocated);
+                self.solid_count += 1;
+                self.solid_pending = false;
+            }
             Record::Done => {
                 ensure!(
-                    self.pending.is_none() && self.count == plan.entry_count(),
+                    self.pending.is_none()
+                        && self.count == plan.entry_count()
+                        && self.solid_count == plan.solid_segments.len()
+                        && !self.solid_pending,
                     "Incomplete journal marked finished"
                 );
                 self.done = true;
@@ -155,6 +390,9 @@ impl State {
         let pending = self.pending.take().context("Missing pending file")?;
         self.completed[pending.index] = Some(pending.hash);
         self.count += 1;
+        self.stream_count = 0;
+        self.stream_pending = false;
+        self.stream_pending_end = None;
         Ok(())
     }
 }
@@ -181,7 +419,7 @@ impl Journal {
         let mut temp = tempfile::NamedTempFile::new_in(parent)?;
         fs2::FileExt::try_lock_exclusive(temp.as_file())?;
         temp.write_all(magic)?;
-        let previous = write_frame(&mut temp, magic, &[0; FRAME_DIGEST], &initial)?;
+        let previous = write_frame(&mut temp, magic, &[0; FRAME_DIGEST], &initial, || Ok(()))?;
         temp.as_file().sync_all()?;
         let valid_end = temp.stream_position()?;
         let file = temp
@@ -223,7 +461,15 @@ impl Journal {
                 || &magic == SOLID_SEVEN_MAGIC
                 || &magic == DESTINATION_MAGIC
                 || &magic == DELETED_PARTS_MAGIC
-                || &magic == RAR_MAGIC,
+                || &magic == RAR_MAGIC
+                || &magic == HOLE_MAGIC
+                || &magic == STREAM_MAGIC
+                || &magic == SOLID_STREAM_MAGIC
+                || &magic == ADAPTIVE_MAGIC
+                || &magic == ADVANCED_RAR_MAGIC
+                || &magic == ENCRYPTED_MAGIC
+                || &magic == AES_CUT_MAGIC
+                || &magic == COMPRESSED_TAR_MAGIC,
             "Unknown journal format"
         );
         let file_len = file.metadata()?.len();
@@ -260,6 +506,15 @@ impl Journal {
     }
 
     pub fn append(&mut self, record: Record) -> Result<()> {
+        self.append_with_checkpoint(record, &mut |_| Ok(()))
+    }
+
+    pub(crate) fn append_with_checkpoint(
+        &mut self,
+        record: Record,
+        checkpoint: &mut dyn FnMut(crate::engine::Boundary) -> Result<()>,
+    ) -> Result<()> {
+        use crate::engine::Boundary;
         let bytes = serde_json::to_vec(&record)?;
         self.check_frame_space(bytes.len())?;
         // Repair only a partial trailing frame. A complete bad digest is
@@ -269,13 +524,17 @@ impl Journal {
             self.file.sync_all()?;
         }
         self.file.seek(SeekFrom::Start(self.valid_end))?;
+        checkpoint(Boundary::JournalBeforeWrite)?;
         self.previous = write_frame(
             &mut self.file,
             journal_magic(&self.plan),
             &self.previous,
             &bytes,
+            || checkpoint(Boundary::JournalMidWrite),
         )?;
+        checkpoint(Boundary::JournalBeforeSync)?;
         self.sync_all()?;
+        checkpoint(Boundary::JournalAfterSync)?;
         self.valid_end = self.file.stream_position()?;
         self.state.apply(record, &self.plan)
     }
@@ -304,7 +563,30 @@ fn frame_size(payload: usize) -> u64 {
 }
 
 fn journal_magic(plan: &Plan) -> &'static [u8; 9] {
-    if plan.delete_consumed_split {
+    if plan.compressed_tar_sparse() {
+        COMPRESSED_TAR_MAGIC
+    } else if plan.zip_aes.is_some() {
+        AES_CUT_MAGIC
+    } else if plan.encrypted {
+        ENCRYPTED_MAGIC
+    } else if plan.options.rar_split
+        || plan.volumes.as_ref().is_some_and(|v| v.explicit_paths())
+        || (plan.rar_cut.is_some()
+            && plan
+                .entries
+                .iter()
+                .any(|entry| entry.extent.as_ref().is_some_and(|e| e.method == 0)))
+    {
+        ADVANCED_RAR_MAGIC
+    } else if plan.options.adaptive || plan.options.wait_for_space {
+        ADAPTIVE_MAGIC
+    } else if plan.solid_stream() {
+        SOLID_STREAM_MAGIC
+    } else if plan.options.stream_chunk_mib.is_some() {
+        STREAM_MAGIC
+    } else if plan.options.hole_punch {
+        HOLE_MAGIC
+    } else if plan.delete_consumed_split {
         DELETED_PARTS_MAGIC
     } else if plan.rar_cut.is_some() {
         RAR_MAGIC
@@ -346,6 +628,7 @@ fn write_frame(
     magic: &[u8; 9],
     previous: &[u8; FRAME_DIGEST],
     bytes: &[u8],
+    mid_write: impl FnOnce() -> Result<()>,
 ) -> Result<[u8; FRAME_DIGEST]> {
     ensure!(
         !bytes.is_empty() && bytes.len() <= MAX_FRAME,
@@ -355,6 +638,7 @@ fn write_frame(
     let hash = frame_hash(magic, previous, &size, bytes);
     file.write_all(&size)?;
     file.write_all(bytes)?;
+    mid_write()?;
     file.write_all(&hash)?;
     Ok(hash)
 }

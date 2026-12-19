@@ -5,21 +5,25 @@ use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
 
+pub mod compressed_tar;
 mod integrity;
 mod rar;
 mod volumes;
 mod zip_format;
 pub use integrity::{
-    Damage, DataCheck, Unsupported, ZipPassword, is_damage, is_password_error, verify_data,
-    verify_volume_data,
+    ArchivePassword, Damage, DataCheck, Unsupported, ZipPassword, is_damage, is_password_error,
+    verify_data, verify_volume_data,
 };
-pub use rar::{RAR_MEMBER_METHOD, RarCut, decode_rar_range};
+pub use rar::{RAR_MEMBER_METHOD, RarCut, decode_rar_range, decode_split_rar_range};
 pub use seven::{SevenCut, SevenTail};
 pub use volumes::{
     Joined, VolumeKind, inspect as inspect_volumes, inspect_volumes_for_cut,
-    stream as stream_volumes, stream_with_threads as stream_volumes_with_threads,
+    inspect_with_password as inspect_volumes_with_password, stream as stream_volumes,
+    stream_with_threads as stream_volumes_with_threads,
 };
-pub use zip_format::{ZipMembers, stream_selected as stream_selected_zip, zip_cut_method};
+pub use zip_format::{
+    ZIP_AES_METHOD, ZipAesCut, ZipMembers, stream_selected as stream_selected_zip, zip_cut_method,
+};
 
 pub const MAX_ENTRIES: usize = 100_000;
 pub const MAX_NAME: usize = 1024;
@@ -35,6 +39,14 @@ pub enum Format {
     TarZstd,
     SevenZip,
     Rar,
+}
+impl Format {
+    pub fn compressed_tar(self) -> bool {
+        matches!(
+            self,
+            Self::TarGzip | Self::TarBzip2 | Self::TarXz | Self::TarZstd
+        )
+    }
 }
 impl std::fmt::Display for Format {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -89,6 +101,7 @@ pub struct Inspection {
     pub entries: Vec<Entry>,
     pub seven_tail: Option<SevenTail>,
     pub rar_cut: Option<RarCut>,
+    pub zip_aes: Option<ZipAesCut>,
     pub(crate) rar_missing_checksums: bool,
 }
 
@@ -105,12 +118,21 @@ impl Inspection {
             entries: Vec::new(),
             seven_tail: None,
             rar_cut: None,
+            zip_aes: None,
             rar_missing_checksums: false,
         }
     }
 }
 
 pub fn inspect(file: &mut File, split_hint: bool) -> Result<Inspection> {
+    inspect_with_password(file, split_hint, None)
+}
+
+pub fn inspect_with_password(
+    file: &mut File,
+    split_hint: bool,
+    password: Option<&[u8]>,
+) -> Result<Inspection> {
     let (format, split) = detect(file)?;
     let mut info = Inspection::new(format, split || split_hint);
     if info.split {
@@ -120,8 +142,8 @@ pub fn inspect(file: &mut File, split_hint: bool) -> Result<Inspection> {
     }
     match format {
         Format::Zip => zip_format::index(file, &mut info)?,
-        Format::Rar => rar::index(file, &mut info)?,
-        Format::SevenZip => seven::index(file, &mut info)?,
+        Format::Rar => rar::index(file, &mut info, password)?,
+        Format::SevenZip => seven::index(file, &mut info, password)?,
         _ => index_tar(file, &mut info)?,
     }
     Ok(info)
@@ -166,6 +188,10 @@ fn recognizable_tar(data: &[u8]) -> bool {
 
 fn tar_reader(file: &mut File, format: Format) -> Result<Box<dyn Read + '_>> {
     file.rewind()?;
+    tar_decoder(file, format)
+}
+
+fn tar_decoder<'a>(file: impl Read + 'a, format: Format) -> Result<Box<dyn Read + 'a>> {
     Ok(match format {
         Format::Tar => Box::new(BufReader::new(file)),
         Format::TarGzip => Box::new(flate2::read::MultiGzDecoder::new(file)),
@@ -269,7 +295,7 @@ fn index_tar(file: &mut File, info: &mut Inspection) -> Result<()> {
     })?;
     if info.format != Format::Tar {
         info.max_refusal =
-            Some("Compressed TAR has no verified boundaries for Max-Space; use Safe mode".into());
+            Some("Compressed TAR has no verified boundaries for tail truncation; use Safe mode or experimental --hole-punch on local Windows NTFS".into());
     } else if !contiguous {
         info.max_refusal =
             Some("TAR contains extended headers outside the supported cut layout".into());
@@ -298,8 +324,8 @@ pub fn stream_with_threads(
         Format::Tar | Format::TarGzip | Format::TarXz | Format::TarZstd | Format::TarBzip2 => {
             read_tar(file, format, |ordinal, item| visit(ordinal, item))
         }
-        Format::SevenZip => seven::stream(file, threads, visit),
-        Format::Rar => rar::stream(file, visit),
+        Format::SevenZip => seven::stream(file, password, threads, visit),
+        Format::Rar => rar::stream(file, password, visit),
     }
 }
 

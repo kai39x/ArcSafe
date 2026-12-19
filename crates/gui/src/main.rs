@@ -32,6 +32,7 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+use zeroize::{Zeroize, Zeroizing};
 
 const STOPPED_MESSAGE: &str = "Stopped safely. Use Resume to continue.";
 
@@ -96,6 +97,7 @@ fn main() -> eframe::Result {
 
 enum Message {
     Verified(IntegrityReport),
+    CredentialResult(Result<(), String>),
     Previewed(Result<Box<archive_tree::Tree>, String>),
     #[cfg(windows)]
     DragPrepared(Result<drag::Prepared, String>),
@@ -130,14 +132,22 @@ struct App {
     view: View,
     logo: Option<egui::TextureHandle>,
     archive: String,
+    rar_parts: Vec<PathBuf>,
+    rar_split: bool,
+    encrypted_zip: bool,
+    compressed_tar: bool,
     output: String,
     journal: String,
     recent_dir: Option<PathBuf>,
     recent: Vec<recent::Operation>,
     recent_error: Option<String>,
-    password: String,
+    password: zeroize::Zeroizing<String>,
+    remember_password: bool,
+    credential_feedback: Option<String>,
     verify_archive: String,
-    verify_password: String,
+    verify_rar_parts: Vec<PathBuf>,
+    verify_password: zeroize::Zeroizing<String>,
+    verify_remember_password: bool,
     integrity: Option<IntegrityReport>,
     mode: Mode,
     tree: Option<Box<archive_tree::Tree>>,
@@ -147,6 +157,7 @@ struct App {
     recovery: Option<JournalStatus>,
     checked: bool,
     verify_first: bool,
+    source_checksum: String,
     messages: Option<Receiver<Message>>,
     control: Option<Arc<AtomicU8>>,
     status: String,
@@ -189,6 +200,13 @@ impl eframe::App for App {
             && let Some(launch) = self.explorer_launch.take()
         {
             self.archive = launch.archive.display().to_string();
+            self.rar_parts.clear();
+            self.rar_split = false;
+            self.encrypted_zip = false;
+            self.compressed_tar = false;
+            self.password.zeroize();
+            self.remember_password = false;
+            self.credential_feedback = None;
             self.output = default_output(&launch.archive);
             self.mode = launch.action.mode(self.settings.default_mode);
             #[cfg(windows)]
@@ -228,10 +246,19 @@ impl eframe::App for App {
             if let Some(path) = dropped {
                 if self.view == View::Integrity {
                     self.verify_archive = path.display().to_string();
-                    self.verify_password.clear();
+                    self.verify_rar_parts.clear();
+                    self.verify_password.zeroize();
+                    self.verify_remember_password = false;
                 } else {
                     self.view = View::Extract;
                     self.archive = path.display().to_string();
+                    self.rar_parts.clear();
+                    self.rar_split = false;
+                    self.encrypted_zip = false;
+                    self.compressed_tar = false;
+                    self.password.zeroize();
+                    self.remember_password = false;
+                    self.credential_feedback = None;
                     self.tree = None;
                     self.output = default_output(&path);
                     self.journal.clear();
@@ -339,8 +366,13 @@ impl App {
                         self.view = view;
                         if view == View::Integrity && self.verify_archive.is_empty() {
                             self.verify_archive.clone_from(&self.archive);
+                            self.verify_rar_parts.clone_from(&self.rar_parts);
                         }
-                        self.verify_password.clear();
+                        self.password.zeroize();
+                        self.remember_password = false;
+                        self.credential_feedback = None;
+                        self.verify_password.zeroize();
+                        self.verify_remember_password = false;
                         self.status.clear();
                         self.reset_progress();
                         self.reset_report();
@@ -460,6 +492,8 @@ impl App {
                     "أغلق تفاصيل التقدم عند نجاح الاستخراج",
                 ),
             );
+            ui.checkbox(&mut draft.adaptive_space, lang.text("Adaptive Max-Space strategy (experimental)", "اختيار آلية Max-Space تلقائيًا (تجريبي)"));
+            ui.checkbox(&mut draft.wait_for_space, lang.text("Wait and resume when disk space becomes available", "انتظر واستأنف عند توفر مساحة القرص"));
             ui.horizontal_wrapped(|ui| {
                 ui.label(lang.text(
                     "7z decoder threads in Safe mode",
@@ -607,6 +641,22 @@ impl App {
                     );
                     if changed {
                         self.tree = None;
+                        self.rar_parts.clear();
+                        self.rar_split = false;
+                        self.encrypted_zip = false;
+                        self.compressed_tar = false;
+                        self.password.zeroize();
+                        self.remember_password = false;
+                        self.credential_feedback = None;
+                    }
+                    let rar = paths::is_rar(&self.archive);
+                    #[cfg(windows)]
+                    if rar && paths::rar_parts(ui, frame, lang, &mut self.rar_parts) {
+                        self.tree = None;
+                        self.password.zeroize();
+                        self.remember_password = false;
+                        self.credential_feedback = None;
+                        changed = true;
                     }
                     if changed && self.output.is_empty() {
                         self.output = default_output(Path::new(&self.archive));
@@ -651,12 +701,52 @@ impl App {
                         lang.text("Keeps the original archive", "يحتفظ بالأرشيف الأصلي")
                     } else {
                         lang.text(
-                            "Cuts the original to reclaim space",
-                            "يقص الأرشيف الأصلي لتحرير المساحة",
+                            "Releases original archive data to reclaim space",
+                            "يحرر بيانات الأرشيف الأصلي لاستعادة المساحة",
                         )
                     };
                     ui.label(egui::RichText::new(help).weak().small());
                     if self.mode == Mode::MaxSpace {
+                        let archive_name = self.archive.to_ascii_lowercase();
+                        if cfg!(windows)
+                            && (archive_name.ends_with(".zip") || archive_name.contains(".zip."))
+                        {
+                            changed |= ui
+                                .checkbox(
+                                    &mut self.encrypted_zip,
+                                    lang.text(
+                                        "Authenticated ZIP AES (experimental)",
+                                        "مصادقة ZIP AES (تجريبي)",
+                                    ),
+                                )
+                                .changed();
+                        }
+                        if rar && cfg!(windows) {
+                            changed |= ui
+                                .checkbox(
+                                    &mut self.rar_split,
+                                    lang.text("Experimental split RAR", "دعم RAR المقسم (تجريبي)"),
+                                )
+                                .changed();
+                        }
+                        if cfg!(windows)
+                            && [
+                                ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz",
+                                ".tar.zst", ".tzst",
+                            ]
+                            .iter()
+                            .any(|suffix| archive_name.ends_with(suffix))
+                        {
+                            changed |= ui
+                                .checkbox(
+                                    &mut self.compressed_tar,
+                                    lang.text(
+                                        "Compressed TAR hole punching (experimental)",
+                                        "تحرير مساحة TAR المضغوط (تجريبي)",
+                                    ),
+                                )
+                                .changed();
+                        }
                         changed |= ui
                             .checkbox(
                                 &mut self.verify_first,
@@ -667,8 +757,31 @@ impl App {
                             )
                             .changed();
                     }
+                    let archive_path = PathBuf::from(self.archive.trim());
+                    if password_controls(
+                        ui,
+                        lang,
+                        &mut self.password,
+                        &mut self.remember_password,
+                        (&archive_path, &self.rar_parts, false),
+                        &mut self.credential_feedback,
+                    ) {
+                        self.tree = None;
+                        changed = true;
+                    }
+                    changed |= paths::field(
+                        ui,
+                        frame,
+                        lang,
+                        lang.text(
+                            "SHA-256 or checksum file (optional)",
+                            "بصمة SHA-256 أو ملف البصمات (اختياري)",
+                        ),
+                        &mut self.source_checksum,
+                        Picker::Checksum,
+                    );
                 }
-                changed |= paths::field(
+                let journal_changed = paths::field(
                     ui,
                     frame,
                     lang,
@@ -684,6 +797,12 @@ impl App {
                         Picker::SaveJournal
                     },
                 );
+                if journal_changed && self.view == View::Resume {
+                    self.password.zeroize();
+                    self.remember_password = false;
+                    self.credential_feedback = None;
+                }
+                changed |= journal_changed;
                 if changed {
                     self.reset_report();
                     self.reset_progress();
@@ -730,6 +849,7 @@ impl App {
                     if ui
                         .add_enabled(
                             has_archive
+                                && self.rar_parts.is_empty()
                                 && self
                                     .tree
                                     .as_ref()
@@ -809,7 +929,8 @@ impl App {
         });
         if let Some(operation) = selected {
             self.view = View::Resume;
-            self.password.clear();
+            self.password.zeroize();
+            self.remember_password = false;
             self.journal = operation.journal.display().to_string();
             self.lookup(ctx, Some(operation));
         }
@@ -971,21 +1092,44 @@ impl App {
         let job = self.request();
         let settings = self.settings;
         let verify_first = self.verify_first;
+        let rar_split = self.rar_split;
+        let encrypted_zip = self.encrypted_zip;
+        let compressed_tar = self.compressed_tar;
+        let rar_parts = self.rar_parts.clone();
+        let checksum = self.source_checksum();
+        let password = Zeroizing::new(self.password.as_bytes().to_vec());
         self.spawn(ctx, move |sender, ctx| {
+            let secret = (!password.is_empty()).then_some(password.as_slice());
             let review = |job: &Request, here| {
                 let mut options = settings.options(here);
+                options.adaptive &= job.mode == Mode::MaxSpace;
                 if job.mode == Mode::MaxSpace {
                     options.existing_files = ExistingFiles::Refuse;
                     options.verify_first = verify_first;
+                    options.rar_split = rar_split;
+                    options.encrypted_zip = encrypted_zip;
+                    options.hole_punch = compressed_tar;
+                    if encrypted_zip || compressed_tar {
+                        options.adaptive = false;
+                    }
                 }
                 match &selection {
-                    Some((preview, ordinals)) => arcsafe_core::plan_selected_with_options(
+                    Some((preview, ordinals)) => arcsafe_core::plan_selected_with_credentials(
                         job,
                         Arc::clone(preview),
                         ordinals.clone(),
                         options,
+                        checksum.as_ref(),
+                        &rar_parts,
+                        secret,
                     ),
-                    None => arcsafe_core::plan_with_options(job, options),
+                    None => arcsafe_core::plan_with_credentials(
+                        job,
+                        options,
+                        checksum.as_ref(),
+                        &rar_parts,
+                        secret,
+                    ),
                 }
             };
             let result = review_output(job, here, settings.collision, review);
@@ -1003,19 +1147,43 @@ impl App {
         self.reset_progress();
         self.status = "Reading archive contents…".into();
         let archive = PathBuf::from(self.archive.trim());
+        let rar_parts = self.rar_parts.clone();
+        let password = Zeroizing::new(self.password.as_bytes().to_vec());
         self.spawn(ctx, move |sender, ctx| {
-            let result = arcsafe_core::preview(&archive)
-                .map(archive_tree::Tree::new)
-                .map(Box::new)
-                .map_err(|e| format!("{e:#}"));
+            let result = arcsafe_core::preview_with_credentials(
+                &archive,
+                &rar_parts,
+                (!password.is_empty()).then_some(password.as_slice()),
+            )
+            .map(archive_tree::Tree::new)
+            .map(Box::new)
+            .map_err(|e| format!("{e:#}"));
             send(&sender, &ctx, Message::Previewed(result));
         });
+    }
+
+    fn source_checksum(&self) -> Option<arcsafe_core::SourceChecksum> {
+        let checksum = self.source_checksum.trim();
+        if checksum.is_empty() {
+            None
+        } else if checksum.len() == 64 && checksum.bytes().all(|b| b.is_ascii_hexdigit()) {
+            Some(arcsafe_core::SourceChecksum::Sha256(checksum.to_owned()))
+        } else {
+            Some(arcsafe_core::SourceChecksum::File(PathBuf::from(checksum)))
+        }
     }
 
     #[cfg(windows)]
     fn drag_controls(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, busy: bool) {
         let Some(tree) = &self.tree else { return };
         let lang = self.language;
+        if !self.rar_parts.is_empty() {
+            ui.weak(lang.text(
+                "Use Extract for explicitly located RAR volumes.",
+                "استخدم الاستخراج للأجزاء المحددة يدويًا.",
+            ));
+            return;
+        }
         if let Some(prepared) = &self.prepared_drag {
             let response = ui
                 .add_enabled(
@@ -1033,15 +1201,6 @@ impl App {
             }
             return;
         }
-        if tree.encrypted() && self.preflight.is_none() {
-            ui.horizontal(|ui| {
-                ui.label(lang.text("ZIP password", "كلمة مرور ZIP"));
-                ui.add_enabled(
-                    !busy,
-                    egui::TextEdit::singleline(&mut self.password).password(true),
-                );
-            });
-        }
         if ui
             .add_enabled(
                 !busy && tree.has_selected_entries(),
@@ -1051,13 +1210,22 @@ impl App {
             && let Some((preview, ordinals)) = tree.selection()
         {
             let archive = PathBuf::from(self.archive.trim());
-            let options = self.settings.options(false);
-            let password = std::mem::take(&mut self.password).into_bytes();
+            let mut options = self.settings.options(false);
+            options.adaptive = false;
+            let checksum = self.source_checksum();
+            let password = Zeroizing::new(self.password.as_bytes().to_vec());
             self.status = "Preparing selection to drag…".into();
             self.spawn(ctx, move |sender, ctx| {
                 let secret = (!password.is_empty()).then_some(password.as_slice());
-                let result = drag::Prepared::extract(archive, preview, ordinals, secret, options)
-                    .map_err(|error| format!("{error:#}"));
+                let result = drag::Prepared::extract(
+                    archive,
+                    preview,
+                    ordinals,
+                    secret,
+                    options,
+                    checksum.as_ref(),
+                )
+                .map_err(|error| format!("{error:#}"));
                 send(&sender, &ctx, Message::DragPrepared(result));
             });
         }
@@ -1084,18 +1252,29 @@ impl App {
                     Picker::Archive,
                 ) {
                     self.integrity = None;
-                    self.verify_password.clear();
+                    self.verify_rar_parts.clear();
+                    self.verify_password.zeroize();
+                    self.verify_remember_password = false;
                     self.status.clear();
                 }
-                ui.label(lang.text("ZIP password (when required)", "كلمة مرور ZIP عند الحاجة"));
-                if ui
-                    .add(
-                        egui::TextEdit::singleline(&mut self.verify_password)
-                            .password(true)
-                            .desired_width(f32::INFINITY),
-                    )
-                    .changed()
+                #[cfg(windows)]
+                if paths::is_rar(&self.verify_archive)
+                    && paths::rar_parts(ui, frame, lang, &mut self.verify_rar_parts)
                 {
+                    self.integrity = None;
+                    self.verify_password.zeroize();
+                    self.verify_remember_password = false;
+                    self.credential_feedback = None;
+                }
+                let archive_path = PathBuf::from(self.verify_archive.trim());
+                if password_controls(
+                    ui,
+                    lang,
+                    &mut self.verify_password,
+                    &mut self.verify_remember_password,
+                    (&archive_path, &self.verify_rar_parts, false),
+                    &mut self.credential_feedback,
+                ) {
                     self.integrity = None;
                 }
                 if ui
@@ -1106,16 +1285,31 @@ impl App {
                     .clicked()
                 {
                     let archive = PathBuf::from(self.verify_archive.trim());
-                    let password = std::mem::take(&mut self.verify_password).into_bytes();
+                    let rar_parts = self.verify_rar_parts.clone();
+                    let password = Zeroizing::new(self.verify_password.as_bytes().to_vec());
+                    self.verify_password.zeroize();
+                    let remember = std::mem::take(&mut self.verify_remember_password);
                     self.integrity = None;
                     self.status = "Checking archive integrity…".into();
                     self.spawn(ctx, move |sender, ctx| {
                         let secret = (!password.is_empty()).then_some(password.as_slice());
-                        send(
-                            &sender,
-                            &ctx,
-                            Message::Verified(arcsafe_core::check_integrity(&archive, secret)),
+                        let report = arcsafe_core::check_integrity_with_rar_parts(
+                            &archive, secret, &rar_parts,
                         );
+                        if remember
+                            && matches!(report, IntegrityReport::Healthy { .. })
+                            && let Some(secret) = secret
+                        {
+                            send(
+                                &sender,
+                                &ctx,
+                                Message::CredentialResult(
+                                    arcsafe_core::save_password(&archive, &rar_parts, secret)
+                                        .map_err(|e| format!("{e:#}")),
+                                ),
+                            );
+                        }
+                        send(&sender, &ctx, Message::Verified(report));
                     });
                 }
             });
@@ -1228,7 +1422,7 @@ impl App {
         let can_start = self
             .preflight
             .as_ref()
-            .is_some_and(|report| report.refusal.is_none());
+            .is_some_and(|report| report.can_start());
         let can_resume = self.recovery.as_ref().is_some_and(|status| !status.done);
         if !can_start && !can_resume {
             return;
@@ -1245,15 +1439,19 @@ impl App {
                 .preflight
                 .as_ref()
                 .is_some_and(|report| report.replaces_files());
+        if let Some(status) = &self.recovery
+            && (status.encrypted || mode == Mode::Safe)
+        {
+            password_controls(
+                ui,
+                lang,
+                &mut self.password,
+                &mut self.remember_password,
+                (&status.journal, &[], true),
+                &mut self.credential_feedback,
+            );
+        }
         if mode == Mode::Safe {
-            ui.horizontal(|ui| {
-                ui.label(lang.text("ZIP password", "كلمة مرور ZIP"));
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.password)
-                        .password(true)
-                        .hint_text(lang.text("When required", "عند الحاجة")),
-                );
-            });
             if replaces_files {
                 ui.checkbox(
                     &mut self.checked,
@@ -1264,7 +1462,7 @@ impl App {
                 );
             }
         } else {
-            ui.colored_label(ui.visuals().warn_fg_color, lang.text(SOLE_COPY_WARNING, "سيقص البرنامج الأرشيف الأصلي نهائيا.\nلا يمكن استرجاع الأرشيف إن كان نسختك الوحيدة."));
+            ui.colored_label(ui.visuals().warn_fg_color, lang.text(SOLE_COPY_WARNING, "سيحرر البرنامج بيانات الأرشيف الأصلي نهائيا.\nلا يمكن استرجاع الأرشيف إن كان نسختك الوحيدة."));
             if self
                 .recovery
                 .as_ref()
@@ -1275,8 +1473,8 @@ impl App {
             ui.checkbox(
                 &mut self.checked,
                 lang.text(
-                    "I confirm permanent truncation of the original archive",
-                    "أؤكد قص الأرشيف الأصلي نهائيا",
+                    "I confirm permanent release of original archive data",
+                    "أؤكد تحرير بيانات الأرشيف الأصلي نهائيًا",
                 ),
             );
         }
@@ -1352,7 +1550,9 @@ impl App {
         let reviewed = self.preflight.take();
         let confirmed = self.checked;
         self.checked = false;
-        let password = std::mem::take(&mut self.password).into_bytes();
+        let password = Zeroizing::new(self.password.as_bytes().to_vec());
+        self.password.zeroize();
+        let remember = std::mem::take(&mut self.remember_password);
         let control = Arc::new(AtomicU8::new(0));
         self.control = Some(Arc::clone(&control));
         self.reset_progress();
@@ -1425,6 +1625,17 @@ impl App {
             } else {
                 Err(anyhow::anyhow!("Run preflight before extracting"))
             };
+            if result.is_ok()
+                && remember
+                && let Some(secret) = secret
+            {
+                let saved = arcsafe_core::save_journal_password(&operation.journal, secret);
+                send(
+                    &sender,
+                    &ctx,
+                    Message::CredentialResult(saved.map_err(|e| format!("{e:#}"))),
+                );
+            }
             if let Some(dir) = &recent_dir
                 && (journal_opened || (resume_status.is_some() && result.is_ok()))
             {
@@ -1464,10 +1675,14 @@ impl App {
                     Ok(message) => messages.push(message),
                     Err(mpsc::TryRecvError::Empty) => break,
                     Err(mpsc::TryRecvError::Disconnected) => {
-                        if !messages
-                            .iter()
-                            .any(|m| !matches!(m, Message::Progress(_) | Message::UpdatedRecent(_)))
-                        {
+                        if !messages.iter().any(|m| {
+                            !matches!(
+                                m,
+                                Message::Progress(_)
+                                    | Message::UpdatedRecent(_)
+                                    | Message::CredentialResult(_)
+                            )
+                        }) {
                             messages.push(Message::Stopped(Err(JobFailure {
                                 detail: "The worker exited. Check the journal before continuing."
                                     .into(),
@@ -1480,6 +1695,18 @@ impl App {
             }
             for message in messages {
                 match message {
+                    Message::CredentialResult(result) => {
+                        let lang = self.language;
+                        self.credential_feedback = Some(match result {
+                            Ok(()) => lang
+                                .text(
+                                    "Password saved in Windows Credential Manager",
+                                    "تم حفظ كلمة المرور في مخزن بيانات اعتماد ويندوز",
+                                )
+                                .to_string(),
+                            Err(error) => error,
+                        });
+                    }
                     Message::Verified(report) => {
                         self.messages = None;
                         self.status.clear();
@@ -1512,7 +1739,7 @@ impl App {
                             Ok(report) => {
                                 let start = auto_extract
                                     && report.mode == Mode::Safe
-                                    && report.refusal.is_none()
+                                    && report.can_start()
                                     && !report.replaces_files()
                                     && report.inspection.encrypted != Some(true);
                                 if report.journal.exists() {
@@ -1544,7 +1771,8 @@ impl App {
                                 let quick_resume = from_recent
                                     && status.mode == Mode::Safe
                                     && !status.done
-                                    && !status.replaces_files;
+                                    && !status.replaces_files
+                                    && !status.encrypted;
                                 self.recovery = Some(status);
                                 if quick_resume {
                                     self.start(ctx, true);
@@ -1559,11 +1787,15 @@ impl App {
                     }
                     Message::UpdatedRecent(result) => self.set_recent(result),
                     Message::Progress(event) => match event {
-                        Event::Verifying => {
-                            self.status =
-                                "Verifying archive payload checksums before cutting…".into()
-                        }
+                        Event::Verifying => self.status = "Verifying archive checksums…".into(),
                         Event::Verified => {
+                            self.status = "Validating the source and journal…".into()
+                        }
+                        Event::WaitingForSpace { .. } => {
+                            self.status = "Waiting for disk space…".into()
+                        }
+                        Event::AdaptiveBatch { .. } => self.status = "Extracting…".into(),
+                        Event::SpaceAvailable => {
                             self.status = "Validating the source and journal…".into()
                         }
                         Event::Journal(path) => {
@@ -1830,6 +2062,9 @@ fn bytes(bytes: u64) -> String {
     format!("{:.2} GiB", bytes as f64 / 1024.0 / 1024.0 / 1024.0)
 }
 fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
+    if report.checked_source_count() > 0 {
+        ui.label(lang.text("Source checksums verified", "تم التحقق من بصمات المصدر"));
+    }
     ui.separator();
     ui.label(egui::RichText::new(lang.text("Preflight", "نتيجة الفحص")).strong());
     metric(
@@ -1907,7 +2142,7 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
     }
     for warning in &report.warnings {
         let text = if warning == SOLE_COPY_WARNING {
-            lang.text(warning, "سيقص البرنامج الأرشيف الأصلي نهائيا.")
+            lang.text(warning, "سيحرر البرنامج بيانات الأرشيف الأصلي نهائيا.")
         } else if warning == SPLIT_DELETE_WARNING {
             split_delete_warning(lang)
         } else if warning
@@ -1936,6 +2171,12 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
                 )),
                 Some(RefusalKind::OutputSpace { .. } | RefusalKind::JournalSpace { .. }) => {
                     space::refusal(ui, lang, report.refusal_kind, reason);
+                    if report.can_start() {
+                        ui.label(lang.text(
+                            "Extraction will wait until space is available.",
+                            "سينتظر الاستخراج حتى تتوفر مساحة كافية.",
+                        ));
+                    }
                     None
                 }
                 _ => None,
@@ -1981,4 +2222,110 @@ fn split_delete_warning(lang: Language) -> std::borrow::Cow<'static, str> {
         SPLIT_DELETE_WARNING,
         "يحذف Max-Space الأجزاء المستهلكة بعد تسجيل القص. يحتفظ بالجزء الأول ويقصّه.",
     )
+}
+
+fn password_controls(
+    ui: &mut egui::Ui,
+    lang: Language,
+    password: &mut Zeroizing<String>,
+    remember: &mut bool,
+    location: (&Path, &[PathBuf], bool),
+    feedback: &mut Option<String>,
+) -> bool {
+    ui.label(lang.text("Archive password (optional)", "كلمة مرور الأرشيف (اختيارية)"));
+    let changed = ui
+        .add(
+            egui::TextEdit::singleline(&mut **password)
+                .password(true)
+                .desired_width(f32::INFINITY),
+        )
+        .changed();
+    #[cfg(windows)]
+    {
+        let mut loaded = false;
+        let (path, parts, journal) = location;
+        ui.horizontal(|ui| {
+            if ui
+                .add_enabled(
+                    !path.as_os_str().is_empty(),
+                    egui::Button::new(
+                        lang.text("Use saved password", "استخدم كلمة المرور المحفوظة"),
+                    ),
+                )
+                .clicked()
+            {
+                let result = if journal {
+                    arcsafe_core::load_journal_password(path)
+                } else {
+                    arcsafe_core::load_password(path, parts)
+                };
+                *feedback = Some(match result {
+                    Ok(Some(bytes)) => {
+                        let bytes = Zeroizing::new(bytes);
+                        match std::str::from_utf8(&bytes) {
+                            Ok(text) => {
+                                password.zeroize();
+                                password.push_str(text);
+                                loaded = true;
+                                lang.text("Saved password loaded", "تم تحميل كلمة المرور المحفوظة")
+                                    .to_string()
+                            }
+                            Err(_) => lang
+                                .text(
+                                    "Saved password is not UTF-8",
+                                    "كلمة المرور المحفوظة ليست UTF-8",
+                                )
+                                .to_string(),
+                        }
+                    }
+                    Ok(None) => lang
+                        .text(
+                            "No saved password for this archive",
+                            "لا توجد كلمة مرور محفوظة لهذا الأرشيف",
+                        )
+                        .to_string(),
+                    Err(error) => format!("{error:#}"),
+                });
+            }
+            if ui
+                .add_enabled(
+                    !path.as_os_str().is_empty(),
+                    egui::Button::new(
+                        lang.text("Forget saved password", "احذف كلمة المرور المحفوظة"),
+                    ),
+                )
+                .clicked()
+            {
+                let result = if journal {
+                    arcsafe_core::forget_journal_password(path)
+                } else {
+                    arcsafe_core::forget_password(path, parts)
+                };
+                *feedback = Some(match result {
+                    Ok(()) => lang
+                        .text("Saved password removed", "تم حذف كلمة المرور المحفوظة")
+                        .to_string(),
+                    Err(error) => format!("{error:#}"),
+                });
+                *remember = false;
+            }
+        });
+        if !password.is_empty() {
+            ui.checkbox(
+                remember,
+                lang.text("Save password after success", "احفظ كلمة المرور بعد النجاح"),
+            );
+        } else {
+            *remember = false;
+        }
+        if let Some(message) = feedback {
+            ui.weak(message.as_str());
+        }
+        changed || loaded
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (remember, location, feedback);
+        changed
+    }
 }

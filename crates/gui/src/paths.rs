@@ -7,6 +7,7 @@ pub enum Picker {
     Output,
     ExistingOutput,
     OpenJournal,
+    Checksum,
     SaveJournal,
 }
 
@@ -61,6 +62,7 @@ fn pick(
     let existing = Path::new(value.trim());
     let (en, ar) = match picker {
         Picker::Archive => ("Choose an archive", "اختر الأرشيف"),
+        Picker::Checksum => ("Choose a checksum file", "اختر ملف البصمات"),
         Picker::Output => (
             "Choose a parent folder for extraction",
             "اختر المجلد الذي سيحتوي مجلد الإخراج",
@@ -83,6 +85,10 @@ fn pick(
     }
     match picker {
         Picker::Archive => dialog.pick_file(),
+        Picker::Checksum => dialog
+            .add_filter("Checksum files", &["sfv", "sha256", "txt"])
+            .add_filter("All files", &["*"])
+            .pick_file(),
         Picker::ExistingOutput => dialog.pick_folder(),
         Picker::Output => {
             // The engine requires a new output directory. The picker selects
@@ -125,4 +131,51 @@ pub fn display_path(path: &Path) -> &Path {
     return dunce::simplified(path);
     #[cfg(not(windows))]
     path
+}
+
+pub fn is_rar(value: &str) -> bool {
+    let name = value.to_ascii_lowercase();
+    name.ends_with(".rar")
+        || name.rsplit_once('.').is_some_and(|(_, suffix)| {
+            suffix.len() == 3
+                && suffix.starts_with('r')
+                && suffix.as_bytes()[1..].iter().all(u8::is_ascii_digit)
+        })
+}
+
+#[cfg(windows)]
+pub fn rar_parts(
+    ui: &mut eframe::egui::Ui,
+    frame: &eframe::Frame,
+    lang: Language,
+    parts: &mut Vec<std::path::PathBuf>,
+) -> bool {
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        if ui
+            .button(lang.text("Add RAR volumes", "أضف أجزاء RAR"))
+            .clicked()
+            && let Some(selected) = rfd::FileDialog::new().set_parent(frame).pick_files()
+        {
+            for part in selected {
+                if !parts.contains(&part) {
+                    parts.push(part);
+                    changed = true;
+                }
+            }
+        }
+        if !parts.is_empty() && ui.button(lang.text("Clear parts", "امسح الأجزاء")).clicked()
+        {
+            parts.clear();
+            changed = true;
+        }
+    });
+    for part in parts {
+        ui.weak(part.display().to_string());
+    }
+    ui.weak(lang.text(
+        "For volumes in different folders, add every other part.",
+        "للأجزاء الموزعة في مجلدات مختلفة أضف جميع الأجزاء الأخرى.",
+    ));
+    changed
 }

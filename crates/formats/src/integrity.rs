@@ -40,14 +40,44 @@ impl fmt::Display for ZipPassword {
 
 impl Error for ZipPassword {}
 
+#[derive(Debug)]
+pub struct ArchivePassword;
+
+impl fmt::Display for ArchivePassword {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("A valid archive password is required, or the encrypted data is damaged")
+    }
+}
+impl Error for ArchivePassword {}
+
 pub fn is_password_error(error: &anyhow::Error) -> bool {
-    error.chain().any(|cause| {
-        cause.is::<ZipPassword>()
-            || matches!(
-                cause.downcast_ref::<zip::result::ZipError>(),
-                Some(zip::result::ZipError::InvalidPassword)
-            )
-    })
+    error.chain().any(password_cause)
+}
+
+fn password_cause(cause: &(dyn Error + 'static)) -> bool {
+    if cause.is::<ZipPassword>()
+        || cause.is::<ArchivePassword>()
+        || matches!(
+            cause.downcast_ref::<zip::result::ZipError>(),
+            Some(zip::result::ZipError::InvalidPassword)
+        )
+        || matches!(
+            cause.downcast_ref::<sevenz_rust2::Error>(),
+            Some(sevenz_rust2::Error::PasswordRequired | sevenz_rust2::Error::MaybeBadPassword(_))
+        )
+    {
+        return true;
+    }
+    if let Some(error) = cause.downcast_ref::<rars::Error>() {
+        return matches!(
+            error.kind(),
+            rars::ErrorKind::PasswordRequired | rars::ErrorKind::BadPassword
+        );
+    }
+    cause
+        .downcast_ref::<io::Error>()
+        .and_then(io::Error::get_ref)
+        .is_some_and(|inner| password_cause(inner))
 }
 
 pub enum DataCheck {
@@ -86,8 +116,8 @@ fn verify_with(
     if let Some(reason) = &info.safe_refusal {
         return Err(Unsupported(reason.clone()).into());
     }
-    if info.format == Format::Zip && info.encrypted == Some(true) {
-        ensure!(password.is_some(), ZipPassword);
+    if info.encrypted == Some(true) {
+        ensure!(password.is_some(), ArchivePassword);
     }
     let count = info.entries.len();
     match info.format {
@@ -141,10 +171,11 @@ fn verify_with(
         Ok(())
     });
     if let Err(error) = result {
-        if info.format == Format::Zip && info.encrypted == Some(true) && is_damage(&error) {
-            // An incorrect password can also cause a decode failure in a legacy encrypted ZIP.
-            return Err(anyhow::Error::new(ZipPassword)
-                .context(format!("Encrypted ZIP could not be verified: {error:#}")));
+        if info.encrypted == Some(true) && is_damage(&error) {
+            // Without authenticated password identification a wrong password can look like damage.
+            return Err(anyhow::Error::new(ArchivePassword).context(format!(
+                "Encrypted archive could not be verified: {error:#}"
+            )));
         }
         return Err(error);
     }

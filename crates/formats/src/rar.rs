@@ -2,14 +2,16 @@ use super::*;
 use std::io::{SeekFrom, Write};
 use std::ops::Range;
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+mod split_cut;
+pub use split_cut::decode_split_rar_range;
 
-fn open(file: &mut File) -> Result<rars::Archive> {
-    open_bounded(file, 32 * 1024 * 1024)
-}
-
-fn open_bounded(file: &mut File, header_budget: u64) -> Result<rars::Archive> {
+fn open_bounded(
+    file: &mut File,
+    header_budget: u64,
+    password: Option<&[u8]>,
+) -> Result<rars::Archive> {
     file.rewind()?;
-    let options = options()
+    let options = password_options(password)
         .with_max_header_count((MAX_ENTRIES + 64) as u64)
         .with_max_header_bytes(header_budget);
     Ok(rars::ArchiveReader::read_reader_with_options(
@@ -19,17 +21,31 @@ fn open_bounded(file: &mut File, header_budget: u64) -> Result<rars::Archive> {
 }
 
 fn options() -> rars::ArchiveReadOptions<'static> {
-    rars::ArchiveReadOptions::default()
+    password_options(None)
+}
+
+fn password_options(password: Option<&[u8]>) -> rars::ArchiveReadOptions<'_> {
+    rars::ArchiveReadOptions::with_optional_password(password)
         .with_rar50_dictionary_size_limit(RAR_DICTIONARY_LIMIT)
         .with_rar50_decode_workers(1)
 }
 
-pub fn index(file: &mut File, info: &mut Inspection) -> Result<()> {
+pub fn index(file: &mut File, info: &mut Inspection, password: Option<&[u8]>) -> Result<()> {
     info.max_refusal = Some("No verified independent RAR cut boundaries; use Safe mode".into());
-    let archive = open(file)
-        .context("Cannot index RAR headers; encrypted header directories are unsupported")?;
+    let archive =
+        open_bounded(file, 32 * 1024 * 1024, password).context("Cannot index RAR headers")?;
     info.split = archive.is_volume();
     index_members(archive.members(), info)?;
+    if encrypted_headers(&archive) {
+        info.encrypted = Some(true);
+    }
+    if info.encrypted == Some(true) {
+        info.max_refusal = Some(
+            "Encrypted RAR requires Safe mode until authenticated independent release is verified"
+                .into(),
+        );
+        return Ok(());
+    }
     if info.split {
         info.safe_refusal = Some("Choose a complete, named RAR volume set".into());
     }
@@ -58,6 +74,8 @@ pub struct RarCut {
     prefix_len: u64,
     pub member_end: u64,
     footer: Vec<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    split: Option<split_cut::SplitCut>,
 }
 
 impl RarCut {
@@ -77,7 +95,23 @@ impl RarCut {
     }
 
     pub fn journal_bytes(&self) -> u64 {
-        self.footer.len() as u64 * 4 + 128
+        self.footer.len() as u64 * 4
+            + 128
+            + self
+                .split
+                .as_ref()
+                .map_or(0, split_cut::SplitCut::journal_bytes)
+    }
+
+    pub fn is_split(&self) -> bool {
+        self.split.is_some()
+    }
+
+    pub fn validate_split(&self, entries: &[Entry], lengths: &[u64]) -> Result<()> {
+        self.split
+            .as_ref()
+            .context("Missing RAR split framing")?
+            .validate(entries, lengths, self)
     }
 }
 
@@ -100,7 +134,13 @@ impl Framing {
         }
     }
 
-    fn member(&mut self, header: usize, data: &Range<usize>, crc: Option<u32>) -> Result<()> {
+    fn member(
+        &mut self,
+        header: usize,
+        data: &Range<usize>,
+        crc: Option<u32>,
+        stored: bool,
+    ) -> Result<()> {
         ensure!(
             !self.quick_open
                 && self.cursor == header
@@ -115,7 +155,7 @@ impl Framing {
                 header: header as u64,
                 data: data.start as u64,
                 packed: (data.end - data.start) as u64,
-                method: RAR_MEMBER_METHOD,
+                method: if stored { 0 } else { RAR_MEMBER_METHOD },
             },
             crc,
         ));
@@ -162,6 +202,7 @@ impl Framing {
             prefix_len: self.start as u64,
             member_end: self.cursor as u64,
             footer,
+            split: None,
         };
         cut.validate(length)?;
         let mut ranges = Vec::with_capacity(entries.len());
@@ -243,6 +284,7 @@ fn prove_cut(file: &mut File, archive: &rars::Archive, entries: &mut [Entry]) ->
                     member.block.offset,
                     &member.packed_range,
                     Some(member.file_crc),
+                    member.is_stored(),
                 )?;
             }
             framing
@@ -277,7 +319,8 @@ fn prove_cut(file: &mut File, archive: &rars::Archive, entries: &mut [Entry]) ->
                         && !member.is_split_before()
                         && !member.is_split_after()
                         && !member.is_redirection()
-                        && member.compression_info & 0x40 == 0,
+                        && member.compression_info & 0x40 == 0
+                        && member.file_flags & 8 == 0,
                     "RAR member is not independent and unencrypted"
                 );
                 ensure!(
@@ -298,6 +341,7 @@ fn prove_cut(file: &mut File, archive: &rars::Archive, entries: &mut [Entry]) ->
                     member.block.offset,
                     &member.block.data_range,
                     member.data_crc32,
+                    member.is_stored(),
                 )?;
             }
             framing
@@ -320,7 +364,7 @@ pub fn decode_rar_range(
         .checked_add(extent.packed)
         .context("RAR range overflow")?;
     ensure!(
-        extent.method == RAR_MEMBER_METHOD
+        matches!(extent.method, 0 | RAR_MEMBER_METHOD)
             && cut.prefix_len <= extent.header
             && extent.header < extent.data
             && end <= file.metadata()?.len(),
@@ -350,7 +394,8 @@ pub fn decode_rar_range(
             && !member.meta.is_split_after
             && member.meta.is_directory == entry.directory
             && member.meta.unpacked_size == entry.size
-            && member.meta.packed_size == extent.packed,
+            && member.meta.packed_size == extent.packed
+            && (extent.method != 0 || member.meta.is_stored),
         "Decoded RAR header differs from the journal"
     );
     if entry.directory {
@@ -457,19 +502,31 @@ fn index_members(
             extent: None,
         });
     }
-    if info.encrypted == Some(true) {
-        info.safe_refusal = Some("Encrypted RAR archives are unsupported in this build".into());
-    }
     Ok(())
 }
 
+fn encrypted_headers(archive: &rars::Archive) -> bool {
+    match archive {
+        rars::Archive::Rar15To40(a) => a.main.has_encrypted_headers(),
+        rars::Archive::Rar50Plus(a) => a.main.encrypted_headers,
+        _ => false,
+    }
+}
+
 fn open_volumes(files: &mut [File]) -> Result<Vec<rars::Archive>> {
+    open_volumes_with_password(files, None)
+}
+
+fn open_volumes_with_password(
+    files: &mut [File],
+    password: Option<&[u8]>,
+) -> Result<Vec<rars::Archive>> {
     let mut volumes = Vec::with_capacity(files.len());
     let mut entries = 0usize;
     let count = files.len();
     let header_budget = (32 * 1024 * 1024) / count.max(1) as u64;
     for (index, file) in files.iter_mut().enumerate() {
-        let archive = open_bounded(file, header_budget)
+        let archive = open_bounded(file, header_budget, password)
             .with_context(|| format!("Cannot read RAR volume {}", index + 1))?;
         ensure!(
             archive.is_volume(),
@@ -515,28 +572,41 @@ fn open_volumes(files: &mut [File]) -> Result<Vec<rars::Archive>> {
     Ok(volumes)
 }
 
-pub(crate) fn index_volumes(files: &mut [File], info: &mut Inspection) -> Result<()> {
-    let volumes = open_volumes(files)?;
+pub(crate) fn index_volumes(
+    files: &mut [File],
+    info: &mut Inspection,
+    password: Option<&[u8]>,
+) -> Result<()> {
+    let volumes = open_volumes_with_password(files, password)?;
     let members = rars::volume_members(&volumes)?;
     ensure!(
         members.iter().all(|member| !member.meta.is_split_after),
         "The final RAR member is missing a continuation"
     );
-    index_members(members, info)
+    index_members(members, info)?;
+    if volumes.iter().any(encrypted_headers) {
+        info.encrypted = Some(true);
+    }
+    Ok(())
+}
+
+pub(crate) fn index_volumes_for_cut(files: &mut [File], info: &mut Inspection) -> Result<()> {
+    split_cut::index(files, info)
 }
 
 pub(crate) fn stream_volumes(
     files: &mut [File],
+    password: Option<&[u8]>,
     mut visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
 ) -> Result<()> {
-    let volumes = open_volumes(files)?;
+    let volumes = open_volumes_with_password(files, password)?;
     let members = rars::volume_members(&volumes)?;
     std::thread::scope(|scope| {
         let (send, recv) = sync_channel(0);
         let worker = scope.spawn(move || -> Result<()> {
             let mut previous = None;
             let mut index = 0;
-            rars::extract_volumes_to_with_options(&volumes, options(), |meta| {
+            rars::extract_volumes_to_with_options(&volumes, password_options(password), |meta| {
                 finish_member(previous.take())?;
                 let member = members
                     .get(index)
@@ -650,14 +720,18 @@ impl Read for MemberReader {
 
 pub fn stream(
     file: &mut File,
+    password: Option<&[u8]>,
     mut visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
 ) -> Result<()> {
-    let archive = open(file)?;
+    let archive = open_bounded(file, 32 * 1024 * 1024, password)?;
     for (ordinal, entry) in archive.members().enumerate() {
         if entry.meta.is_directory {
             visit(ordinal, &mut io::empty())?;
         } else {
-            visit(ordinal, &mut archive.open_member(ordinal, options())?)?;
+            visit(
+                ordinal,
+                &mut archive.open_member(ordinal, password_options(password))?,
+            )?;
         }
     }
     Ok(())

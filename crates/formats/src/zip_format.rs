@@ -1,5 +1,8 @@
 use super::*;
 use std::io::Take;
+mod encrypted_cut;
+use encrypted_cut::AesMember;
+pub use encrypted_cut::{ZIP_AES_METHOD, ZipAesCut};
 
 const LZMA_DICTIONARY_MAX: u32 = 64 * 1024 * 1024;
 const ZSTD_WINDOW_LOG_MAX: u32 = 27;
@@ -55,19 +58,54 @@ fn index_cut_layout(
         return Ok(());
     }
     let headers = index_entries(&mut reader, info)?;
-    info.max_refusal = if info.encrypted == Some(true) {
-        Some("Encrypted ZIP requires Safe mode".into())
+    let encrypted = info.encrypted == Some(true);
+    let mut aes = std::collections::BTreeMap::new();
+    let proof = if encrypted && disk_zip {
+        Err(anyhow::anyhow!(
+            "Encrypted PKWARE disk ZIP requires Safe mode"
+        ))
     } else {
-        match prove_layout(&mut reader, &headers, &info.entries, disk_zip) {
-            Ok(Some(first)) => {
-                // The split signature belongs to the first member's release range.
-                // The physical payload begins at the unchanged absolute data offset.
+        prove_layout(
+            &mut reader,
+            &headers,
+            &info.entries,
+            disk_zip,
+            encrypted,
+            &mut aes,
+        )
+    };
+    info.max_refusal = match proof {
+        Ok(first) => {
+            if let Some(first) = first {
+                // Preserve the split signature at the first release boundary.
                 info.entries[first].extent.as_mut().unwrap().header = 0;
+            }
+            if encrypted {
+                for entry in &mut info.entries {
+                    if let Some(member) = aes.get(&entry.ordinal) {
+                        entry.extent.as_mut().unwrap().method = ZIP_AES_METHOD;
+                        if !entry.directory {
+                            entry.check = member.check();
+                        }
+                    }
+                }
+                let cut = ZipAesCut { members: aes };
+                match cut.validate(&info.entries) {
+                    Ok(()) => {
+                        info.zip_aes = Some(cut);
+                        Some("Encrypted ZIP requires Safe mode or explicit authenticated AES Max-Space opt-in".into())
+                    }
+                    Err(error) => Some(format!("Encrypted ZIP requires Safe mode: {error:#}")),
+                }
+            } else {
                 None
             }
-            Ok(None) => None,
-            Err(error) => Some(format!("{error:#}")),
         }
+        Err(error) => Some(if encrypted {
+            format!("Encrypted ZIP requires Safe mode: {error:#}")
+        } else {
+            format!("{error:#}")
+        }),
     };
     Ok(())
 }
@@ -85,10 +123,8 @@ fn index_entries(reader: impl Read + Seek, info: &mut Inspection) -> Result<Vec<
         let item = zip.by_index_raw(ordinal)?;
         let directory = item.is_dir();
         let raw_name = item.name_raw().to_vec();
-        ensure!(
-            item.name().len() <= MAX_NAME,
-            "ZIP path exceeds the name limit"
-        );
+        let name = item.name()?.into_owned();
+        ensure!(name.len() <= MAX_NAME, "ZIP path exceeds the name limit");
         if let Some(mode) = item.unix_mode() {
             let kind = mode & 0o170000;
             ensure!(
@@ -118,7 +154,7 @@ fn index_entries(reader: impl Read + Seek, info: &mut Inspection) -> Result<Vec<
         };
         let crc = item.crc32();
         info.entries.push(Entry {
-            path: item.name().to_owned(),
+            path: name,
             ordinal,
             size: item.size(),
             directory,
@@ -151,6 +187,8 @@ fn prove_layout(
     headers: &[Header],
     entries: &[Entry],
     disk_zip: bool,
+    encrypted: bool,
+    aes: &mut std::collections::BTreeMap<usize, AesMember>,
 ) -> Result<Option<usize>> {
     // For a destructive ZIP64 plan, validate the actual end record as well
     // as its locator. Disk numbers there must agree with single-volume input.
@@ -211,9 +249,12 @@ fn prove_layout(
     for idx in order {
         let h = &headers[idx];
         ensure!(
-            zip_cut_method(h.method),
-            "ZIP compression method {} requires Safe mode",
-            h.method
+            if h.encrypted {
+                matches!(h.method, 0 | 8)
+            } else {
+                zip_cut_method(h.method) && (!encrypted || entries[idx].directory)
+            },
+            "ZIP member compression or encryption requires Safe mode"
         );
         // The central directory gives authoritative sizes including ZIP64 and
         // descriptor entries. Verify the local name, flags and entire byte range.
@@ -239,9 +280,20 @@ fn prove_layout(
         ensure!(
             &l[..4] == b"PK\x03\x04"
                 && flags == word(&c, 8)
-                && flags & !0x080e == 0
-                && word(&l, 8) == h.method
-                && word(&c, 10) == h.method,
+                && flags & !(if h.encrypted { 0x080f } else { 0x080e }) == 0
+                && (flags & 1 != 0) == h.encrypted
+                && word(&l, 8)
+                    == if h.encrypted {
+                        ZIP_AES_METHOD
+                    } else {
+                        h.method
+                    }
+                && word(&c, 10)
+                    == if h.encrypted {
+                        ZIP_AES_METHOD
+                    } else {
+                        h.method
+                    },
             "ZIP central and local header fields disagree or use unsupported flags"
         );
         let n = usize::from(word(&l, 26));
@@ -265,7 +317,21 @@ fn prove_layout(
                 "ZIP local and central sizes or checksums disagree"
             );
         }
-        if h.method == 0 {
+        if h.encrypted {
+            let mut local_extra = vec![0; usize::from(word(&l, 28))];
+            file.read_exact(&mut local_extra)?;
+            let mut central_extra = vec![0; usize::from(word(&c, 30))];
+            file.seek(SeekFrom::Start(h.central + 46 + n as u64))?;
+            file.read_exact(&mut central_extra)?;
+            let member = AesMember::new(
+                &h.raw_name,
+                flags,
+                dword(&c, 16),
+                &local_extra,
+                &central_extra,
+            )?;
+            aes.insert(idx, member);
+        } else if h.method == 0 {
             ensure!(
                 h.compressed == entries[idx].size,
                 "Stored ZIP entry has unequal sizes"

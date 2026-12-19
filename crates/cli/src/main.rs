@@ -2,7 +2,8 @@
 
 use anyhow::{Context, Result, bail, ensure};
 use arcsafe_core::{
-    Event, ExistingFiles, ExtractionOptions, FailureKind, Mode, Preflight, Request, SpaceEstimate,
+    Event, ExistingFiles, ExtractionOptions, FailureKind, Mode, Preflight, Request, SourceChecksum,
+    SpaceEstimate,
 };
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use std::{collections::BTreeSet, io, path::PathBuf, process::ExitCode, sync::Arc};
@@ -60,8 +61,41 @@ struct Selection {
     /// Verify all archive payload checksums before Max-Space can cut any data.
     #[arg(long)]
     verify_first: bool,
+    /// Experimental NTFS sparse release for Stored ZIP/ZIP64, Stored RAR, plain TAR and eligible compressed TAR.
+    #[arg(long)]
+    hole_punch: bool,
+    /// Experimental ZIP, plain TAR, Stored RAR and 7z streaming on NTFS. Omit the size for adaptive ZIP/plain TAR batches.
+    #[arg(long, num_args = 0..=1, default_missing_value = "auto", value_parser = parse_stream_batch)]
+    stream: Option<u32>,
+    /// Compare supported release strategies and adapt streaming batch sizes.
+    #[arg(long, conflicts_with_all = ["hole_punch", "stream"])]
+    adaptive: bool,
+    /// Wait for disk space and retry from the last durable checkpoint.
+    #[arg(long)]
+    wait_for_space: bool,
+    /// Experimental Max-Space for independent RAR volume members on local NTFS.
+    #[arg(long)]
+    rar_split: bool,
+    /// Experimental authenticated ZIP AES Max-Space on fixed local NTFS.
+    #[arg(long, conflicts_with_all = ["rar_split","hole_punch","stream","adaptive"])]
+    encrypted_zip: bool,
+    /// Other RAR volumes, including those in different folders (repeat for every other part).
+    #[arg(long, value_name = "PATH")]
+    rar_part: Vec<PathBuf>,
+    /// Expected SHA-256 of a single physical archive file.
+    #[arg(long, conflicts_with = "checksum_file")]
+    sha256: Option<String>,
+    /// Verify archive parts against a UTF-8 SHA256SUMS or .sfv file before extraction.
+    #[arg(long)]
+    checksum_file: Option<PathBuf>,
 }
 impl Selection {
+    fn source_checksum(&self) -> Option<SourceChecksum> {
+        self.sha256
+            .clone()
+            .map(SourceChecksum::Sha256)
+            .or_else(|| self.checksum_file.clone().map(SourceChecksum::File))
+    }
     fn options(&self) -> ExtractionOptions {
         ExtractionOptions {
             workers: self.workers.unwrap_or(1),
@@ -74,6 +108,12 @@ impl Selection {
                 ExistingFiles::Refuse
             },
             verify_first: self.verify_first,
+            hole_punch: self.hole_punch || self.stream.is_some(),
+            stream_chunk_mib: self.stream,
+            adaptive: self.adaptive,
+            wait_for_space: self.wait_for_space,
+            rar_split: self.rar_split,
+            encrypted_zip: self.encrypted_zip,
             ..Default::default()
         }
     }
@@ -89,27 +129,74 @@ impl From<Selection> for Request {
     }
 }
 
+#[derive(clap::Args)]
+struct PasswordArgs {
+    /// Read the archive password from a file (trailing bytes are significant).
+    #[arg(long, conflicts_with = "use_saved_password")]
+    password_file: Option<PathBuf>,
+    /// Explicitly use the password saved for this archive in Windows Credential Manager.
+    #[arg(long)]
+    use_saved_password: bool,
+}
+
+type Secret = zeroize::Zeroizing<Vec<u8>>;
+
+impl PasswordArgs {
+    fn load(&self, archive: &std::path::Path, parts: &[PathBuf]) -> Result<Option<Secret>> {
+        if self.use_saved_password {
+            return Ok(Some(Secret::new(
+                arcsafe_core::load_password(archive, parts)?
+                    .context("No saved password for this archive")?,
+            )));
+        }
+        read_password(self.password_file.as_deref())
+    }
+
+    fn load_journal(&self, journal: &std::path::Path) -> Result<Option<Secret>> {
+        if self.use_saved_password {
+            return Ok(Some(Secret::new(
+                arcsafe_core::load_journal_password(journal)?
+                    .context("No saved password for this journal's archive")?,
+            )));
+        }
+        read_password(self.password_file.as_deref())
+    }
+}
+
 #[derive(Subcommand)]
 enum Command {
     /// Detect and inspect archive headers.
-    Inspect { archive: PathBuf },
+    Inspect {
+        archive: PathBuf,
+        #[arg(long, value_name = "PATH")]
+        rar_part: Vec<PathBuf>,
+        #[command(flatten)]
+        password: PasswordArgs,
+    },
     /// List archive member paths and uncompressed sizes.
     List {
         archive: PathBuf,
+        #[arg(long, value_name = "PATH")]
+        rar_part: Vec<PathBuf>,
+        #[command(flatten)]
+        password: PasswordArgs,
         #[arg(long)]
         json: bool,
     },
     /// Verify archive data without creating outputs or a journal.
     Verify {
         archive: PathBuf,
-        /// Read the ZIP password from the named file (trailing bytes are significant).
-        #[arg(long)]
-        password_file: Option<PathBuf>,
+        #[arg(long, value_name = "PATH")]
+        rar_part: Vec<PathBuf>,
+        #[command(flatten)]
+        password: PasswordArgs,
     },
     /// Calculate the extraction plan without writing anything.
     Plan {
         #[command(flatten)]
         selection: Selection,
+        #[command(flatten)]
+        password: PasswordArgs,
         #[arg(long)]
         details: bool,
     },
@@ -118,20 +205,19 @@ enum Command {
         #[command(flatten)]
         selection: Selection,
         /// Additional archives. In batch mode --output names an existing parent directory.
-        #[arg(conflicts_with_all = ["journal", "select", "resume", "checkpoint_stdio"])]
+        #[arg(conflicts_with_all = ["journal", "select", "resume", "checkpoint_stdio", "sha256", "rar_part"])]
         additional_archives: Vec<PathBuf>,
-        /// Confirm permanent truncation and removal of consumed split volumes.
+        /// Confirm permanent source data release and applicable removal of consumed volumes.
         #[arg(long)]
         yes: bool,
         /// Resume via the explicit journal or the output-derived default.
-        #[arg(long, conflicts_with_all = ["select", "workers", "keep_free", "replace", "skip_existing", "verify_first"])]
+        #[arg(long, conflicts_with_all = ["select", "workers", "keep_free", "replace", "skip_existing", "verify_first", "hole_punch", "stream", "adaptive", "wait_for_space", "sha256", "checksum_file", "rar_split", "rar_part", "encrypted_zip"])]
         resume: bool,
         /// Print the preflight report only.
         #[arg(long, conflicts_with = "resume")]
         dry_run: bool,
-        /// Read the ZIP password from the named file (trailing bytes are significant).
-        #[arg(long)]
-        password_file: Option<PathBuf>,
+        #[command(flatten)]
+        password: PasswordArgs,
         /// Report cut checkpoints on stdout and wait for "continue" on stdin.
         #[arg(long, conflicts_with_all = ["resume", "dry_run", "select"])]
         checkpoint_stdio: bool,
@@ -141,14 +227,30 @@ enum Command {
         journal: PathBuf,
         #[arg(long)]
         yes: bool,
+        #[command(flatten)]
+        password: PasswordArgs,
+    },
+    /// Verify an archive, then save its password in Windows Credential Manager.
+    RememberPassword {
+        archive: PathBuf,
         #[arg(long)]
-        password_file: Option<PathBuf>,
+        password_file: PathBuf,
+        #[arg(long)]
+        rar_part: Vec<PathBuf>,
+    },
+    /// Remove the saved password for an archive.
+    ForgetPassword {
+        archive: PathBuf,
+        #[arg(long)]
+        rar_part: Vec<PathBuf>,
     },
     /// Write a standalone ZIP containing intact data from a partially cut archive.
     Restore {
         journal: PathBuf,
         #[arg(short, long)]
         output: PathBuf,
+        #[command(flatten)]
+        password: PasswordArgs,
     },
     /// Display the journal's recorded checkpoint.
     Status {
@@ -189,8 +291,17 @@ fn main() -> ExitCode {
 
 fn run(command: Command) -> Result<()> {
     match command {
-        Command::Inspect { archive } => {
-            let i = arcsafe_core::inspect(&archive)?;
+        Command::Inspect {
+            archive,
+            rar_part,
+            password,
+        } => {
+            let secret = password.load(&archive, &rar_part)?;
+            let i = arcsafe_core::inspect_with_credentials(
+                &archive,
+                &rar_part,
+                secret.as_ref().map(|v| v.as_slice()),
+            )?;
             println!("Format: {}", i.format);
             println!(
                 "Solid: {}\nEncrypted: {}\nSplit: {}",
@@ -210,8 +321,18 @@ fn run(command: Command) -> Result<()> {
                     .unwrap_or("eligible, subject to volume and path checks")
             );
         }
-        Command::List { archive, json } => {
-            let preview = arcsafe_core::preview(&archive)?;
+        Command::List {
+            archive,
+            json,
+            rar_part,
+            password,
+        } => {
+            let secret = password.load(&archive, &rar_part)?;
+            let preview = arcsafe_core::preview_with_credentials(
+                &archive,
+                &rar_part,
+                secret.as_ref().map(|v| v.as_slice()),
+            )?;
             let entries = preview
                 .entries()
                 .iter()
@@ -243,26 +364,44 @@ fn run(command: Command) -> Result<()> {
         }
         Command::Verify {
             archive,
-            password_file,
+            password,
+            rar_part,
         } => {
-            let password = read_password(password_file).context("Could not verify the archive")?;
-            let entries =
-                arcsafe_core::verify_integrity(&archive, password.as_deref()).map_err(|error| {
-                    let detail = match FailureKind::classify(&error) {
-                        FailureKind::Corrupt => "Corrupt archive",
-                        _ => "Could not verify the archive",
-                    };
-                    error.context(detail)
-                })?;
+            let password = password
+                .load(&archive, &rar_part)
+                .context("Could not verify the archive")?;
+            let entries = arcsafe_core::verify_integrity_with_rar_parts(
+                &archive,
+                password.as_ref().map(|v| v.as_slice()),
+                &rar_part,
+            )
+            .map_err(|error| {
+                let detail = match FailureKind::classify(&error) {
+                    FailureKind::Corrupt => "Corrupt archive",
+                    _ => "Could not verify the archive",
+                };
+                error.context(detail)
+            })?;
             println!("Healthy ({entries} entries checked)");
         }
         Command::Plan {
             mut selection,
             details,
+            password,
         } => {
+            let secret = password.load(&selection.archive, &selection.rar_part)?;
             let members = std::mem::take(&mut selection.select);
+            let rar_parts = std::mem::take(&mut selection.rar_part);
             let options = selection.options();
-            let report = plan_members(&selection.into(), &members, options)?;
+            let checksum = selection.source_checksum();
+            let report = plan_members(
+                &selection.into(),
+                &members,
+                options,
+                checksum.as_ref(),
+                &rar_parts,
+                secret.as_ref().map(|v| v.as_slice()),
+            )?;
             print_preflight(&report);
             if details && report.refusal.is_none() {
                 print_steps(&report);
@@ -274,11 +413,13 @@ fn run(command: Command) -> Result<()> {
             yes,
             resume,
             dry_run,
-            password_file,
+            password,
             checkpoint_stdio,
         } => {
             let members = std::mem::take(&mut selection.select);
+            let rar_parts = std::mem::take(&mut selection.rar_part);
             let options = selection.options();
+            let checksum = selection.source_checksum();
             let request: Request = selection.into();
             if resume {
                 let journal = arcsafe_core::journal_path(&request)?;
@@ -286,7 +427,7 @@ fn run(command: Command) -> Result<()> {
                     arcsafe_core::journal_contains_source(&journal, &request.archive)?,
                     "The journal belongs to a different archive"
                 );
-                return resume_job(journal, yes, password_file);
+                return resume_job(journal, yes, password);
             }
             let batch = !additional_archives.is_empty();
             let requests = if batch {
@@ -294,29 +435,45 @@ fn run(command: Command) -> Result<()> {
             } else {
                 vec![request]
             };
-            let password = if dry_run {
-                None
-            } else {
-                read_password(password_file)?
-            };
             for request in requests {
+                let secret = password.load(&request.archive, &rar_parts)?;
                 if batch {
                     println!("Archive: {}", request.archive.display());
                 }
                 let result = (|| {
                     if dry_run {
-                        print_preflight(&plan_members(&request, &members, options)?);
+                        print_preflight(&plan_members(
+                            &request,
+                            &members,
+                            options,
+                            checksum.as_ref(),
+                            &rar_parts,
+                            secret.as_ref().map(|v| v.as_slice()),
+                        )?);
                         return Ok(());
                     }
                     warn(request.mode, yes)?;
-                    let report = (options != ExtractionOptions::default() || !members.is_empty())
-                        .then(|| plan_members(&request, &members, options))
-                        .transpose()?;
+                    let report = (options != ExtractionOptions::default()
+                        || !members.is_empty()
+                        || checksum.is_some()
+                        || !rar_parts.is_empty()
+                        || secret.is_some())
+                    .then(|| {
+                        plan_members(
+                            &request,
+                            &members,
+                            options,
+                            checksum.as_ref(),
+                            &rar_parts,
+                            secret.as_ref().map(|v| v.as_slice()),
+                        )
+                    })
+                    .transpose()?;
                     extract_job(
                         &request,
                         report.as_ref(),
                         yes,
-                        password.as_deref(),
+                        secret.as_ref().map(|v| v.as_slice()),
                         checkpoint_stdio,
                     )
                 })();
@@ -326,10 +483,47 @@ fn run(command: Command) -> Result<()> {
         Command::Resume {
             journal,
             yes,
+            password,
+        } => resume_job(journal, yes, password)?,
+        Command::RememberPassword {
+            archive,
             password_file,
-        } => resume_job(journal, yes, password_file)?,
-        Command::Restore { journal, output } => {
-            let entries = arcsafe_core::restore(&journal, &output)?;
+            rar_part,
+        } => {
+            let secret =
+                read_password(Some(&password_file))?.context("Password file is required")?;
+            let info = arcsafe_core::inspect_with_credentials(
+                &archive,
+                &rar_part,
+                Some(secret.as_slice()),
+            )?;
+            ensure!(info.encrypted == Some(true), "The archive is not encrypted");
+            arcsafe_core::verify_integrity_with_rar_parts(
+                &archive,
+                Some(secret.as_slice()),
+                &rar_part,
+            )?;
+            arcsafe_core::save_password(&archive, &rar_part, &secret)?;
+            println!("Password saved in Windows Credential Manager.");
+        }
+        Command::ForgetPassword { archive, rar_part } => {
+            arcsafe_core::forget_password(&archive, &rar_part)?;
+            println!("Saved password removed.");
+        }
+        Command::Restore {
+            journal,
+            output,
+            password,
+        } => {
+            let secret = password.load_journal(&journal)?;
+            if arcsafe_core::journal_status(&journal)?.encrypted {
+                eprintln!("Restored ZIP contains decrypted payloads.");
+            }
+            let entries = arcsafe_core::restore_with_password(
+                &journal,
+                &output,
+                secret.as_ref().map(|v| v.as_slice()),
+            )?;
             println!("Restored {entries} members to {}", output.display());
         }
         Command::Status {
@@ -353,6 +547,9 @@ fn run(command: Command) -> Result<()> {
             );
             if let Some(n) = state.recorded_allocated_release {
                 println!("Recorded archive allocation released: {n} bytes");
+            }
+            if state.hole_punch {
+                println!("Release strategy: NTFS sparse payload ranges (EOF preserved)");
             }
             if state.mode == Mode::MaxSpace {
                 println!("{}", max_space_estimate(state.space_estimate));
@@ -433,7 +630,17 @@ fn extract_job(
     let checkpoint = |point| {
         if matches!(
             point,
-            Published
+            JournalCreated
+                | JournalBeforeWrite
+                | JournalMidWrite
+                | JournalBeforeSync
+                | JournalAfterSync
+                | StageWriting
+                | StageSynced
+                | Staged
+                | Renamed
+                | DirectoriesSynced
+                | Published
                 | BlockMemberPublished
                 | BeforeTruncate
                 | Truncated
@@ -442,7 +649,24 @@ fn extract_job(
                 | PartSynced
                 | CutSynced
                 | CutRecorded
+                | BeforeHole
+                | SparseMarked
+                | HoleZeroed
+                | HoleSynced
+                | HoleRecorded
+                | StreamChunkReady
+                | StreamBatchWriting
+                | StreamSparseMarked
+                | StreamHoleZeroed
+                | StreamHoleSynced
+                | StreamChunkRecorded
+                | SolidReady
+                | SolidSparseMarked
+                | SolidPartZeroed
+                | SolidSynced
+                | SolidRecorded
                 | PartDeleted
+                | Done
         ) {
             let index = if point == PartDeleted { cut - 1 } else { cut };
             println!("CHECKPOINT {index} {point:?}");
@@ -453,7 +677,7 @@ fn extract_job(
                 ack.trim_end() == "continue",
                 "Checkpoint acknowledgement missing"
             );
-            if point == CutRecorded {
+            if matches!(point, CutRecorded | HoleRecorded | SolidRecorded) {
                 cut += 1;
             }
         }
@@ -472,14 +696,25 @@ fn plan_members(
     request: &Request,
     members: &[String],
     options: ExtractionOptions,
+    checksum: Option<&SourceChecksum>,
+    rar_parts: &[PathBuf],
+    password: Option<&[u8]>,
 ) -> Result<Preflight> {
     if members.is_empty() {
-        return arcsafe_core::plan_with_options(request, options);
+        return arcsafe_core::plan_with_credentials(
+            request, options, checksum, rar_parts, password,
+        );
     }
     ensure!(request.mode == Mode::Safe, "--select requires Safe mode");
-    let preview = Arc::new(arcsafe_core::preview(&request.archive)?);
+    let preview = Arc::new(arcsafe_core::preview_with_credentials(
+        &request.archive,
+        rar_parts,
+        password,
+    )?);
     let ordinals = preview.select_paths(members)?;
-    arcsafe_core::plan_selected_with_options(request, preview, ordinals, options)
+    arcsafe_core::plan_selected_with_credentials(
+        request, preview, ordinals, options, checksum, rar_parts, password,
+    )
 }
 
 fn parse_keep_free(size: &str) -> Result<u64, String> {
@@ -511,6 +746,40 @@ fn yes_no(value: Option<bool>) -> &'static str {
 }
 
 fn print_preflight(p: &Preflight) {
+    if let Some(choice) = p.space_estimate().adaptive {
+        println!(
+            "Adaptive strategy: {}\nTruncation estimate: {}\nSparse streaming estimate: {}",
+            if choice.sparse_selected {
+                "Hole Punching"
+            } else {
+                "Truncation"
+            },
+            describe_bytes(choice.truncation_required),
+            describe_bytes(choice.sparse_required)
+        );
+    }
+    let (restarts, fallback) = p.solid_segment_counts();
+    if restarts + fallback > 0 {
+        if p.inspection.format.compressed_tar() {
+            println!("Compressed TAR: {restarts} verified complete-entry intervals");
+        } else {
+            println!(
+                "Solid 7z streaming: {restarts} verified restart intervals, {fallback} whole-block fallbacks"
+            );
+        }
+    }
+    if p.stream_checkpoint_count() > 0 {
+        println!(
+            "Verified streaming checkpoints: {}",
+            p.stream_checkpoint_count()
+        );
+    }
+    if p.checked_source_count() > 0 {
+        println!(
+            "Source checksums verified: {} physical archive file(s)",
+            p.checked_source_count()
+        );
+    }
     println!(
         "Format: {}\nMode: {}\nArchive bytes: {}\nOutput bytes: {}\nFree bytes: {}",
         p.inspection.format, p.mode, p.original_bytes, p.output_bytes, p.free_bytes
@@ -573,19 +842,29 @@ fn print_preflight(p: &Preflight) {
     }
 }
 
-fn read_password(path: Option<PathBuf>) -> Result<Option<Vec<u8>>> {
+fn parse_stream_batch(value: &str) -> Result<u32, String> {
+    match value {
+        "auto" => Ok(0),
+        "64" => Ok(64),
+        "128" => Ok(128),
+        "256" => Ok(256),
+        _ => Err("Choose auto, 64, 128 or 256 MiB".into()),
+    }
+}
+
+fn read_password(path: Option<&std::path::Path>) -> Result<Option<Secret>> {
     use std::io::Read;
     let Some(path) = path else {
         return Ok(None);
     };
-    let mut bytes = Vec::new();
-    std::fs::File::open(&path)
+    let mut bytes = Secret::new(Vec::new());
+    std::fs::File::open(path)
         .context("Cannot open password file")?
         .take(4097)
         .read_to_end(&mut bytes)?;
     ensure!(
         !bytes.is_empty() && bytes.len() <= 4096,
-        "ZIP password file must contain between 1 and 4096 bytes"
+        "Password file must contain between 1 and 4096 bytes"
     );
     Ok(Some(bytes))
 }
@@ -594,24 +873,42 @@ fn warn(mode: Mode, yes: bool) -> Result<()> {
     if mode == Mode::MaxSpace {
         eprintln!("{}", arcsafe_core::SOLE_COPY_WARNING);
         if !yes {
-            bail!("Pass --yes to confirm permanent truncation");
+            bail!("Pass --yes to confirm permanent release of source archive data");
         }
     }
     Ok(())
 }
 
-fn resume_job(journal: PathBuf, yes: bool, password_file: Option<PathBuf>) -> Result<()> {
+fn resume_job(journal: PathBuf, yes: bool, args: PasswordArgs) -> Result<()> {
     warn(arcsafe_core::journal_status(&journal)?.mode, yes)?;
-    let password = read_password(password_file)?;
-    arcsafe_core::resume(&journal, yes, password.as_deref(), progress)
+    let password = args.load_journal(&journal)?;
+    arcsafe_core::resume(
+        &journal,
+        yes,
+        password.as_ref().map(|v| v.as_slice()),
+        progress,
+    )
 }
 
 fn progress(event: Event) -> Result<()> {
     match event {
-        Event::Verifying => eprintln!("Verifying archive payload checksums before cutting…"),
-        Event::Verified => eprintln!("Archive payload checksums verified."),
+        Event::Verifying => eprintln!("Verifying archive checksums…"),
+        Event::Verified => eprintln!("Archive checksums verified."),
         Event::Journal(path) => eprintln!("Journal: {}", path.display()),
         Event::DecodingBatch(count) => eprintln!("Decoding {count} independent ranges in parallel"),
+        Event::AdaptiveBatch { bytes, checkpoints } => {
+            eprintln!("Adaptive batch: {bytes} decoded bytes across {checkpoints} checkpoints")
+        }
+        Event::WaitingForSpace {
+            directory,
+            available,
+            required,
+        } => eprintln!(
+            "Waiting for disk space on {}: {available} bytes available, {} required",
+            directory.display(),
+            describe_bytes(required)
+        ),
+        Event::SpaceAvailable => eprintln!("Disk-space retry: checking the durable checkpoint…"),
         Event::File {
             path,
             index,
@@ -649,7 +946,7 @@ fn describe_bytes(value: Option<u64>) -> String {
 
 fn max_space_estimate(estimate: Option<SpaceEstimate>) -> String {
     let mut details = format!(
-        "Available at preflight: {}\nEstimated peak additional space: {}\nExpected source allocation release: {}\nExpected logical shortening: {}",
+        "Available at preflight: {}\nEstimated peak additional space: {}\nExpected source allocation release: {}\nExpected logical bytes released: {}",
         describe_bytes(estimate.map(|estimate| estimate.available_bytes)),
         describe_bytes(estimate.and_then(|estimate| estimate.peak_required_bytes)),
         describe_bytes(estimate.and_then(|estimate| estimate.expected_allocated_release)),
@@ -658,6 +955,18 @@ fn max_space_estimate(estimate: Option<SpaceEstimate>) -> String {
     if let Some(block) = estimate.and_then(|estimate| estimate.largest_seven_block) {
         details.push('\n');
         details.push_str(seven_block_estimate(block).trim_end());
+    }
+    if let Some(choice) = estimate.and_then(|value| value.adaptive) {
+        details.push_str(&format!(
+            "\nAdaptive strategy: {}\nTruncation estimate: {}\nSparse streaming estimate: {}",
+            if choice.sparse_selected {
+                "Hole Punching"
+            } else {
+                "Truncation"
+            },
+            describe_bytes(choice.truncation_required),
+            describe_bytes(choice.sparse_required)
+        ));
     }
     details
 }
@@ -684,12 +993,35 @@ fn print_steps(p: &Preflight) {
                 " · header {} · data {} · packed {}",
                 extent.header, extent.data, extent.packed
             );
-            if let Some(end) = p.cut_target(index) {
+            if let Some((start, end)) = p.hole_range(index) {
+                println!(
+                    "  Sparse payload range: {start}..{end} ({} bytes)",
+                    end - start
+                );
+            } else if let Some(end) = p.cut_target(index) {
                 print!(" · cut {} bytes", remaining.saturating_sub(end));
                 remaining = end;
             }
         }
         println!();
+        for (ordinal, (input, output, bits)) in p.stream_checkpoints(index).enumerate() {
+            println!(
+                "  Batch {}: compressed {input} bytes, decoded {output} bytes, restart bits {bits}",
+                ordinal + 1
+            );
+        }
+        if let Some((start, end, members, bytes, restart)) = p.solid_segment_at(index) {
+            let strategy = if p.inspection.format.compressed_tar() {
+                "compressed TAR restart interval"
+            } else if restart {
+                "7z verified LZMA2 restart interval"
+            } else {
+                "7z whole-block fallback"
+            };
+            println!(
+                "  {strategy}: packed {start}..{end}, {members} members, {bytes} logical bytes eligible for release"
+            );
+        }
     }
 }
 

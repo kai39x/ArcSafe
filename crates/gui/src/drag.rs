@@ -38,6 +38,7 @@ impl Prepared {
         selected: BTreeSet<usize>,
         password: Option<&[u8]>,
         options: arcsafe_core::ExtractionOptions,
+        checksum: Option<&arcsafe_core::SourceChecksum>,
     ) -> Result<Self> {
         options.check_output_reserve(&std::env::temp_dir())?;
         let temporary = tempfile::Builder::new().prefix("arcsafe-drag-").tempdir()?;
@@ -48,8 +49,15 @@ impl Prepared {
             journal: Some(temporary.path().join("drag.arcsafe-journal")),
             mode: Mode::Safe,
         };
-        let report =
-            arcsafe_core::plan_selected_with_options(&request, preview, selected, options)?;
+        let report = arcsafe_core::plan_selected_with_credentials(
+            &request,
+            preview,
+            selected,
+            options,
+            checksum,
+            &[],
+            password,
+        )?;
         arcsafe_core::extract_checked(&request, &report, false, password, |_| Ok(()))?;
         Ok(Self {
             _temporary: temporary,

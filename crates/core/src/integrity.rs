@@ -1,7 +1,11 @@
 use crate::{FailureKind, JobFailure, fsops, plan, split::Volumes};
 use anyhow::{Result, ensure};
 use arcsafe_formats::DataCheck;
-use std::{fs::File, path::Path, time::SystemTime};
+use std::{
+    fs::File,
+    path::{Path, PathBuf},
+    time::SystemTime,
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum IntegrityReport {
@@ -11,7 +15,15 @@ pub enum IntegrityReport {
 }
 
 pub fn check_integrity(path: &Path, password: Option<&[u8]>) -> IntegrityReport {
-    match verify_integrity(path, password) {
+    check_integrity_with_rar_parts(path, password, &[])
+}
+
+pub fn check_integrity_with_rar_parts(
+    path: &Path,
+    password: Option<&[u8]>,
+    parts: &[PathBuf],
+) -> IntegrityReport {
+    match verify_integrity_with_rar_parts(path, password, parts) {
         Ok(entries) => IntegrityReport::Healthy { entries },
         Err(error) if FailureKind::classify(&error) == FailureKind::Corrupt => {
             IntegrityReport::Corrupt {
@@ -25,7 +37,15 @@ pub fn check_integrity(path: &Path, password: Option<&[u8]>) -> IntegrityReport 
 }
 
 pub fn verify_integrity(path: &Path, password: Option<&[u8]>) -> Result<usize> {
-    require_checksums(check(path, password)??)
+    verify_integrity_with_rar_parts(path, password, &[])
+}
+
+pub fn verify_integrity_with_rar_parts(
+    path: &Path,
+    password: Option<&[u8]>,
+    parts: &[PathBuf],
+) -> Result<usize> {
+    require_checksums(check(path, password, parts)??)
 }
 
 pub(crate) fn require_checksums(check: DataCheck) -> Result<usize> {
@@ -39,17 +59,22 @@ pub(crate) fn require_checksums(check: DataCheck) -> Result<usize> {
     }
 }
 
-fn check(path: &Path, password: Option<&[u8]>) -> Result<Result<DataCheck>> {
+fn check(path: &Path, password: Option<&[u8]>, parts: &[PathBuf]) -> Result<Result<DataCheck>> {
     let archive = plan::input_path(path)?;
-    if let Some(mut volumes) = Volumes::open(&archive)? {
-        let info = volumes.inspect()?;
+    let volumes = if parts.is_empty() {
+        Volumes::open(&archive)?
+    } else {
+        Some(Volumes::open_explicit_rar(&archive, parts)?)
+    };
+    if let Some(mut volumes) = volumes {
+        let info = volumes.inspect_with_password(password)?;
         let result = volumes.integrity(&info, password);
         volumes.unchanged()?;
         return Ok(result);
     }
     let mut file = fsops::archive(&archive, false)?;
     let before = source_stamp(&file)?;
-    let result = plan::inspect_open(&archive, &mut file)
+    let result = plan::inspect_open_with_password(&archive, &mut file, password)
         .and_then(|info| arcsafe_formats::verify_data(&mut file, &info, password));
     fsops::identity_matches(&file, &archive)?;
     let named = std::fs::metadata(archive)?;

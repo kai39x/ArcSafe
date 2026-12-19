@@ -208,6 +208,17 @@ pub fn max_reason(
 
 #[cfg(windows)]
 pub fn max_reason(file: &File, archive: &Path, out: &Path, journal: &Path) -> Result<()> {
+    max_reason_sparse(file, archive, out, journal, false)
+}
+
+#[cfg(windows)]
+pub fn max_reason_sparse(
+    file: &File,
+    archive: &Path,
+    out: &Path,
+    journal: &Path,
+    allow_sparse: bool,
+) -> Result<()> {
     use std::os::windows::fs::MetadataExt;
     ensure!(
         cfg!(feature = "windows-ntfs"),
@@ -222,7 +233,7 @@ pub fn max_reason(file: &File, archive: &Path, out: &Path, journal: &Path) -> Re
         )
     );
     ensure!(
-        attrs & (0x200 | 0x400 | 0x800 | 0x4000) == 0,
+        attrs & (0x400 | 0x800 | 0x4000) == 0 && (allow_sparse || attrs & 0x200 == 0),
         Refusal::new(
             RefusalKind::SourceAttributes,
             "Max-Space requires a regular, uncompressed, non-sparse, non-EFS archive"

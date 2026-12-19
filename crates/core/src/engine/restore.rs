@@ -12,6 +12,14 @@ use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 /// Rebuild a standard ZIP from verified ranges still present in a shortened archive.
 pub fn restore(journal: &Path, destination: &Path) -> Result<usize> {
+    restore_with_password(journal, destination, None)
+}
+
+pub fn restore_with_password(
+    journal: &Path,
+    destination: &Path,
+    password: Option<&[u8]>,
+) -> Result<usize> {
     let journal = Journal::open(&fsops::target(journal)?, false)?;
     let plan = &journal.plan;
     ensure!(
@@ -35,12 +43,27 @@ pub fn restore(journal: &Path, destination: &Path) -> Result<usize> {
         );
     }
     let retained = validate_retained_source(&journal, &mut source, volumes.as_mut())?;
-    ensure!(
-        retained < plan.original,
-        "The archive has not been shortened"
-    );
+    let tar_first = if plan.compressed_tar_sparse() {
+        ensure!(
+            journal.state.solid_count > 0 || journal.state.solid_pending,
+            "The archive has no released group"
+        );
+        plan.solid_segments
+            .get(journal.state.solid_count + usize::from(journal.state.solid_pending))
+            .map(|s| s.first)
+            .unwrap_or(plan.entries.len())
+    } else {
+        ensure!(
+            retained < plan.original,
+            "The archive has not been shortened"
+        );
+        0
+    };
     let stays = |index: usize| {
         let entry = &plan.entries[index];
+        if plan.compressed_tar_sparse() {
+            return index >= tar_first && !entry.path.is_empty();
+        }
         !entry.path.is_empty()
             && entry.extent.as_ref().map_or_else(
                 || journal.state.completed[index].is_none(),
@@ -83,41 +106,71 @@ pub fn restore(journal: &Path, destination: &Path) -> Result<usize> {
     );
     let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
     let mut zip = ZipWriter::new(temporary.as_file_mut());
-    let seven = plan
-        .seven_tail
-        .as_ref()
-        .map(|tail| seven_decoder(&mut source, volumes.as_mut(), tail))
-        .transpose()?;
-    let mut index = 0;
-    while index < plan.entries.len() {
-        let entry = &plan.entries[index];
-        if !stays(index) {
-            index += 1;
-            continue;
+    if plan.compressed_tar_sparse() {
+        for segment in plan
+            .solid_segments
+            .iter()
+            .filter(|segment| segment.first >= tar_first)
+        {
+            let entries = &plan.entries[segment.first..segment.last];
+            arcsafe_formats::compressed_tar::decode(
+                &mut source,
+                plan.format,
+                segment.start,
+                segment.end,
+                entries,
+                segment.last == plan.entries.len(),
+                |offset, input| {
+                    if stays(segment.first + offset) {
+                        add_member(&mut zip, &entries[offset], input)
+                    } else {
+                        copy_payload(&entries[offset], input, |_| Ok(())).map(|_| ())
+                    }
+                },
+            )?;
         }
-        if let Some(extent) = &entry.extent {
-            if extent.method == 7 {
-                let group = plan.seven_group(index);
-                let entries = &plan.entries[group.clone()];
-                let decoder = seven.as_ref().context("Missing 7z directory")?;
-                let visit = |offset: usize, input: &mut dyn Read| {
-                    add_member(&mut zip, &entries[offset], input)
-                };
-                if let Some(parts) = volumes.as_mut() {
-                    decoder.decode_block(&mut parts.reader()?, entries, visit)?;
-                } else {
-                    decoder.decode_block(&mut source, entries, visit)?;
-                }
-                index = group.end;
+    } else {
+        let seven = plan
+            .seven_tail
+            .as_ref()
+            .map(|tail| seven_decoder(&mut source, volumes.as_mut(), tail))
+            .transpose()?;
+        let mut index = 0;
+        while index < plan.entries.len() {
+            let entry = &plan.entries[index];
+            if !stays(index) {
+                index += 1;
                 continue;
             }
-            decode_member(&mut source, volumes.as_mut(), plan, entry, |input| {
-                add_member(&mut zip, entry, input)
-            })?;
-        } else {
-            add_member(&mut zip, entry, &mut io::empty())?;
+            if let Some(extent) = &entry.extent {
+                if extent.method == 7 {
+                    let group = plan.seven_group(index);
+                    let entries = &plan.entries[group.clone()];
+                    let decoder = seven.as_ref().context("Missing 7z directory")?;
+                    let visit = |offset: usize, input: &mut dyn Read| {
+                        add_member(&mut zip, &entries[offset], input)
+                    };
+                    if let Some(parts) = volumes.as_mut() {
+                        decoder.decode_block(&mut parts.reader()?, entries, visit)?;
+                    } else {
+                        decoder.decode_block(&mut source, entries, visit)?;
+                    }
+                    index = group.end;
+                    continue;
+                }
+                decode_member(
+                    &mut source,
+                    volumes.as_mut(),
+                    plan,
+                    entry,
+                    password,
+                    |input| add_member(&mut zip, entry, input),
+                )?;
+            } else {
+                add_member(&mut zip, entry, &mut io::empty())?;
+            }
+            index += 1;
         }
-        index += 1;
     }
     zip.finish()?.sync_all()?;
     ensure!(

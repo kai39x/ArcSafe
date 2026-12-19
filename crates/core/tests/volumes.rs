@@ -28,21 +28,24 @@ fn parts(root: &Path, profile: &str, entries: &[(&str, &[u8])]) -> Result<Vec<Pa
                 })
                 .collect()
         };
-    if matches!(profile, "rar5" | "rar4") {
-        let format = if profile == "rar5" {
+    if matches!(
+        profile,
+        "rar5" | "rar4" | "rar5-compressed" | "rar4-compressed"
+    ) {
+        let format = if profile.starts_with("rar5") {
             rars::ArchiveVersion::Rar50
         } else {
             rars::ArchiveVersion::Rar40
         };
         let mut builder = rars::Builder::new(format)
-            .store(true)
+            .store(!profile.ends_with("compressed"))
             .volume_size(Some(VOLUME));
         for &(name, data) in entries {
             builder.add_bytes(name.as_bytes().to_vec(), data.to_vec(), None, None)?;
         }
         let volumes = builder.build_volumes(None)?;
         return numbered(volumes, &|index, _| {
-            if profile == "rar5" {
+            if profile.starts_with("rar5") {
                 format!("sample.part{}.rar", index + 1)
             } else if index == 0 {
                 "sample.rar".into()
@@ -131,6 +134,110 @@ fn to_pkware_disks(zip: Vec<u8>, entries: usize, wide: bool) -> Vec<u8> {
 }
 
 #[test]
+fn encrypted_pkware_zip_sets_are_verified_and_preserved() -> Result<()> {
+    let password = "fixture-password";
+    let payload = vec![37u8; 3 * VOLUME + 1024];
+    for wide in [false, true] {
+        let base = tempfile::tempdir()?;
+        let original = base.path().join("reference.zip");
+        fixture::zip(
+            &original,
+            &[("payload.bin", &payload)],
+            false,
+            wide,
+            Some(password),
+        )?;
+        let bytes = to_pkware_disks(fs::read(original)?, 1, wide);
+        let count = bytes.chunks(VOLUME).count();
+        let mut volumes = Vec::new();
+        for (index, chunk) in bytes.chunks(VOLUME).enumerate() {
+            let name = if index + 1 == count {
+                "sample.zip".into()
+            } else {
+                format!("sample.z{:02}", index + 1)
+            };
+            let path = base.path().join(name);
+            fs::write(&path, chunk)?;
+            volumes.push(path);
+        }
+        let req = Request {
+            archive: volumes[1].clone(),
+            output: base.path().join("output"),
+            journal: None,
+            mode: Mode::Safe,
+        };
+        let secret = Some(password.as_bytes());
+        assert!(matches!(
+            check_integrity(&req.archive, secret),
+            IntegrityReport::Healthy { .. }
+        ));
+        let report =
+            arcsafe_core::plan_with_credentials(&req, Default::default(), None, &[], secret)?;
+        assert!(report.refusal.is_none(), "{:?}", report.refusal);
+        arcsafe_core::extract_checked(&req, &report, false, secret, |_| Ok(()))?;
+        assert_eq!(fs::read(req.output.join("payload.bin"))?, payload);
+        for (path, chunk) in volumes.iter().zip(bytes.chunks(VOLUME)) {
+            assert_eq!(fs::read(path)?, chunk);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn encrypted_rar_volume_sets_are_verified_and_preserved() -> Result<()> {
+    let password = b"fixture-password";
+    let payload = vec![37u8; 3 * VOLUME + 1024];
+    for version in [rars::ArchiveVersion::Rar40, rars::ArchiveVersion::Rar50] {
+        let base = tempfile::tempdir()?;
+        let mut builder = rars::Builder::new(version)
+            .store(true)
+            .volume_size(Some(VOLUME))
+            .password(Some(password.to_vec()))
+            .header_encryption(true);
+        builder.add_bytes(b"payload.bin".to_vec(), payload.clone(), None, None)?;
+        let bytes = builder.build_volumes(None)?;
+        assert!(bytes.len() >= 3);
+        let mut volumes = Vec::new();
+        for (index, data) in bytes.iter().enumerate() {
+            let name = if version == rars::ArchiveVersion::Rar50 {
+                format!("sample.part{}.rar", index + 1)
+            } else if index == 0 {
+                "sample.rar".into()
+            } else {
+                format!("sample.r{:02}", index - 1)
+            };
+            let path = base.path().join(name);
+            fs::write(&path, data)?;
+            volumes.push(path);
+        }
+        let req = Request {
+            archive: volumes[1].clone(),
+            output: base.path().join("output"),
+            journal: None,
+            mode: Mode::Safe,
+        };
+        assert!(matches!(
+            check_integrity(&req.archive, Some(password)),
+            IntegrityReport::Healthy { .. }
+        ));
+        let report = arcsafe_core::plan_with_credentials(
+            &req,
+            Default::default(),
+            None,
+            &[],
+            Some(password),
+        )?;
+        assert!(report.refusal.is_none(), "{:?}", report.refusal);
+        arcsafe_core::extract_checked(&req, &report, false, Some(password), |_| Ok(()))?;
+        assert_eq!(fs::read(req.output.join("payload.bin"))?, payload);
+        for (path, data) in volumes.iter().zip(bytes.iter()) {
+            assert_eq!(fs::read(path)?, *data);
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn extract_here_from_a_middle_zip64_part_keeps_the_entire_set() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let root = dir.path();
@@ -160,6 +267,84 @@ fn extract_here_from_a_middle_zip64_part_keeps_the_entire_set() -> Result<()> {
     for (part, original) in parts.iter().zip(before) {
         assert_eq!(fs::read(part)?, original);
     }
+    Ok(())
+}
+
+#[test]
+fn checksum_manifest_must_cover_every_physical_part() -> Result<()> {
+    use arcsafe_core::{SourceChecksum, plan_with_source_checksum};
+    let dir = tempfile::tempdir()?;
+    let large = vec![42; 4 * VOLUME];
+    let volumes = parts(dir.path(), "zip64", &[("payload.bin", &large)])?;
+    let job = Request {
+        archive: volumes[1].clone(),
+        output: dir.path().join("output"),
+        journal: None,
+        mode: Mode::Safe,
+    };
+    let sfv = dir.path().join("parts.sfv");
+    let mut lines = Vec::new();
+    for part in &volumes {
+        lines.push(format!(
+            "{} {:08X}\n",
+            part.file_name().unwrap().to_str().unwrap(),
+            crc32fast::hash(&fs::read(part)?)
+        ));
+    }
+    let checksum = SourceChecksum::File(sfv.clone());
+    fs::write(&sfv, lines[1..].concat())?;
+    assert!(plan_with_source_checksum(&job, Default::default(), Some(&checksum)).is_err());
+    fs::write(&sfv, lines.concat())?;
+    let report = plan_with_source_checksum(&job, Default::default(), Some(&checksum))?;
+    assert_eq!(report.checked_source_count(), volumes.len());
+    arcsafe_core::extract_checked(&job, &report, false, None, |_| Ok(()))?;
+    assert_eq!(fs::read(job.output.join("payload.bin"))?, large);
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs-split-zip"))]
+#[test]
+fn split_cut_rechecks_published_bytes_before_releasing_any_part() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let large = vec![42; 4 * VOLUME];
+    let volumes = parts(
+        root.path(),
+        "zip64",
+        &[("large", &large), ("last", b"right")],
+    )?;
+    let before = volumes
+        .iter()
+        .map(fs::read)
+        .collect::<std::io::Result<Vec<_>>>()?;
+    let job = Request {
+        archive: volumes[1].clone(),
+        output: root.path().join("out"),
+        journal: None,
+        mode: Mode::MaxSpace,
+    };
+    let report = plan(&job)?;
+    assert!(report.refusal.is_none(), "{:?}", report.refusal);
+    let err = arcsafe_core::extract_checked_with_checkpoints(
+        &job,
+        &report,
+        true,
+        None,
+        |_| Ok(()),
+        |point| {
+            if point == arcsafe_core::Boundary::BeforeTruncate {
+                fs::write(job.output.join("last"), b"wrong")?;
+            }
+            Ok(())
+        },
+    )
+    .unwrap_err();
+    assert!(format!("{err:#}").contains("checksum"), "{err:#}");
+    for (path, bytes) in volumes.iter().zip(before) {
+        assert_eq!(fs::read(path)?, bytes);
+    }
+    fs::write(job.output.join("last"), b"right")?;
+    resume(&report.journal, true, None, |_| Ok(()))?;
+    assert_eq!(fs::read(job.output.join("large"))?, large);
     Ok(())
 }
 
@@ -645,5 +830,131 @@ fn check_ntfs_split_recovery(profile: &str) -> Result<()> {
     assert!(verified_checkpoint(&journal)?["done"].as_bool().unwrap());
     assert_eq!(parts[0].metadata()?.len(), 0);
     assert!(parts[1..].iter().all(|part| !part.exists()));
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs-rar"))]
+#[test]
+fn experimental_rar_volumes_preserve_and_release_explicit_sets() -> Result<()> {
+    use arcsafe_core::{
+        Boundary, ExtractionOptions, extract_checked, extract_checked_with_checkpoints,
+        plan_selected_with_rar_parts, plan_with_rar_parts, preview_with_rar_parts,
+    };
+    let mut large = vec![0; 4 * VOLUME + 1234];
+    blake3::Hasher::new().finalize_xof().fill(&mut large);
+    let items: &[(&str, &[u8])] = &[
+        ("start.txt", b"first"),
+        ("big.bin", &large),
+        ("end.txt", b"last"),
+    ];
+    for profile in ["rar5", "rar4", "rar5-compressed", "rar4-compressed"] {
+        let dir = tempfile::tempdir()?;
+        let root = dir.path();
+        let mut volumes = parts(root, profile, items)?;
+        let remote = root.join("other folder");
+        fs::create_dir(&remote)?;
+        let moved = remote.join(volumes[1].file_name().unwrap());
+        fs::rename(&volumes[1], &moved)?;
+        volumes[1] = moved;
+        let extra: Vec<_> = volumes
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| *i != 1)
+            .map(|(_, p)| p.clone())
+            .collect();
+        let req = Request {
+            archive: volumes[1].clone(),
+            output: root.join("safe"),
+            journal: None,
+            mode: Mode::Safe,
+        };
+        let before = volumes
+            .iter()
+            .map(fs::read)
+            .collect::<std::io::Result<Vec<_>>>()?;
+        assert!(
+            plan_with_rar_parts(&req, ExtractionOptions::default(), None, &extra[1..]).is_err()
+        );
+        let review = plan_with_rar_parts(&req, ExtractionOptions::default(), None, &extra)?;
+        let journal = review.journal.clone();
+        let stopped = extract_checked_with_checkpoints(
+            &req,
+            &review,
+            false,
+            None,
+            |_| Ok(()),
+            |point| {
+                ensure!(point != Boundary::Published, "Stop after Safe publication");
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(format!("{stopped:#}").contains("Stop after Safe publication"));
+        resume(&journal, false, None, |_| Ok(()))?;
+        assert!(verified_checkpoint(&journal)?["done"].as_bool().unwrap());
+        for (name, bytes) in items {
+            assert_eq!(fs::read(req.output.join(name))?, *bytes);
+        }
+        let preview = std::sync::Arc::new(preview_with_rar_parts(&req.archive, &extra)?);
+        let selected = preview.select_paths(&["big.bin".to_owned()])?;
+        let selective = Request {
+            output: root.join("selected"),
+            ..req.clone()
+        };
+        let reviewed = plan_selected_with_rar_parts(
+            &selective,
+            preview,
+            selected,
+            ExtractionOptions::default(),
+            None,
+            &extra,
+        )?;
+        extract_checked(&selective, &reviewed, false, None, |_| Ok(()))?;
+        assert_eq!(fs::read(selective.output.join("big.bin"))?, large);
+        assert!(!selective.output.join("start.txt").exists());
+        for (part, bytes) in volumes.iter().zip(before) {
+            assert_eq!(fs::read(part)?, bytes);
+        }
+        let req = Request {
+            mode: Mode::MaxSpace,
+            output: root.join("max"),
+            ..req
+        };
+        let options = ExtractionOptions {
+            rar_split: true,
+            ..Default::default()
+        };
+        let review = plan_with_rar_parts(&req, options, None, &extra)?;
+        assert!(review.can_start(), "{profile}: {:?}", review.refusal);
+        assert!(extract_checked(&req, &review, false, None, |_| Ok(())).is_err());
+        let stopped = extract_checked_with_checkpoints(
+            &req,
+            &review,
+            true,
+            None,
+            |_| Ok(()),
+            |point| {
+                ensure!(
+                    point != Boundary::PartDeleted,
+                    "Stop after consumed RAR volume deletion"
+                );
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(format!("{stopped:#}").contains("Stop after consumed RAR volume deletion"));
+        verified_checkpoint(&review.journal)?;
+        resume(&review.journal, true, None, |_| Ok(()))?;
+        assert!(
+            verified_checkpoint(&review.journal)?["done"]
+                .as_bool()
+                .unwrap()
+        );
+        for &(name, data) in items {
+            assert_eq!(fs::read(root.join("max").join(name))?, data);
+        }
+        assert!(volumes[0].exists());
+        assert!(volumes[1..].iter().all(|p| !p.exists()));
+    }
     Ok(())
 }

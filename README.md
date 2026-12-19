@@ -33,12 +33,16 @@ scoop install .\bucket\arcsafe.json
 
 In the GUI, drop an archive onto the window or enter its path, choose a new output folder and run **Check archive and disk space**. If the check passes, select **Extract**. To continue a stopped job, open the **Resume** tab and select its journal. The language button is at the top of the window. [Windows guide in Arabic](docs/WINDOWS-ar.md)
 
-### New in v0.2.4
+### New in v0.2.5
 
-- `--keep-free` reserves disk space. Safe offers existing-file policies, and the CLI accepts multiple archives and checks each before extraction.
-- `--verify-first` checks payloads ahead of the first Max-Space cut. `restore` rebuilds a ZIP containing intact retained members from a Max-Space journal.
-- Windows Max-Space now handles more ZIP codecs, eligible plain TAR, eligible split 7z, and eligible non-solid RAR on fixed local NTFS. Supported RAR volume sets use Safe. [Format limits](LIMITATIONS.md)
-- Install from PowerShell, WinGet or Scoop. Tagged builds include GitHub build provenance for the Windows release files. [Windows release process](docs/WINDOWS-RELEASE.md#build-provenance)
+- Security and reliability: updated vulnerable dependencies, reread verified output before releasing source data, check trusted SHA-256 and SFV manifests, and reject damaged journals.
+- Experimental NTFS hole punching and large-file streaming release verified interior ranges of eligible ZIP/ZIP64 and plain TAR, with durable restart checkpoints and 64/128/256 MiB targets. Solid 7z streaming supports verified LZMA2 resets and numbered split sets, with whole-block fallback.
+- Adaptive Max-Space estimates peak space, chooses an eligible release strategy, adjusts batch targets and optionally waits for free space.
+- Advanced RAR supports eligible split RAR Max-Space and Stored sparse/streaming profiles. Safe accepts complete explicitly located volume sets.
+- Safe supports ZIP AES, ZipCrypto, 7z AES and encrypted RAR for supported layouts. Experimental ZIP AES Max-Space supports eligible single and numbered split ZIP/ZIP64 with authenticated members.
+- Experimental compressed TAR Max-Space supports eligible gzip, bzip2, XZ and Zstandard units on local NTFS.
+
+Safe remains the factory default. Experimental destructive profiles require explicit selection and Max-Space confirmation. The Windows NTFS lab completed 28 guest power-off cases for stages 23–26 and four actual disk-full cases, 29 RAR5 power-off cases, 40 ZIP AES cases and 44 compressed TAR cases. The recorded SHA-256, journal and allocation checks are linked in the [verification report](VERIFICATION_REPORT.md). Physical host/storage power loss remains untested.
 
 ### New in v0.2.3
 
@@ -100,7 +104,7 @@ The Windows 11 Explorer drag-out test matched the CLI output and preserved the s
 
 - **Safe** is the factory default in both interfaces. ArcSafe opens the original read-only and checks files before publishing them without replacing existing files.
 - **Max-Space** extracts, verifies and publishes one entry at a time, then permanently truncates the part of the original it no longer needs. It requires explicit confirmation. Keep a backup if you need the complete original, and keep the source path, output and journal together for recovery.
-- On Windows, Max-Space accepts verified, unencrypted ZIP and ZIP64 ranges using Stored, Deflate, Deflate64, Bzip2, LZMA or Zstandard. This includes eligible numbered and PKWARE sets. It also supports plain contiguous TAR, eligible Solid and non-solid 7z including numbered sets, and eligible single-volume non-solid RAR. The source, output and journal must share a fixed local NTFS volume. The account must be able to write and synchronize the required directories.
+- On Windows, Max-Space accepts verified, unencrypted ZIP and ZIP64 ranges using Stored, Deflate, Deflate64, Bzip2, LZMA or Zstandard. This includes eligible numbered and PKWARE sets. It also supports plain contiguous TAR, eligible Solid and non-solid 7z including numbered sets, and eligible non-solid RAR. RAR volume release and Stored RAR interior release are experimental opt-in profiles. The source, output and journal must share a fixed local NTFS volume. The account must be able to write and synchronize the required directories.
 - For Solid 7z, preflight shows the peak required for the job and the estimated free space needed by its most space-demanding block before it can release space. [Format limits](LIMITATIONS.md)
 - Linux Max-Space supports selected local filesystems. macOS provides Safe. [Full limitations](LIMITATIONS.md)
 
@@ -117,7 +121,21 @@ For a split archive, select any part in the same folder. Safe preserves the part
 
 Set **Keep free space** in the GUI or pass `--keep-free` to CLI preflight and extraction. ArcSafe budgets its output and journal writes above this floor and adds the usual 8 MiB output margin during preflight. Resume uses the value stored in its journal. Other processes can still consume free space on the same volume.
 
-For Max-Space, add `--mode max-space` to preflight and extraction. Add `--yes` to extraction and resume to confirm truncation. Use `arcsafe --help` for the remaining commands. For an encrypted ZIP, use Safe and provide the password again on resume. The CLI accepts the exact bytes of a password file via `--password-file`.
+For Max-Space, add `--mode max-space` to preflight and extraction. Add `--yes` to extraction and resume to confirm truncation. Use `arcsafe --help` for the remaining commands.
+
+### Encrypted archives
+
+Safe supports ZIP AES and ZipCrypto, 7z AES, and encrypted RAR4/RAR5, including supported complete multi-volume sets and encrypted 7z/RAR headers. Enter the password before preflight, preview, integrity checking or resume. The CLI reads the exact bytes of `--password-file`. On Windows, explicitly saving a verified password in the GUI or with `remember-password` stores it in the current user's Windows Credential Manager. Use `--use-saved-password` to retrieve it, or `forget-password` to remove it. Passwords are excluded from journals and settings.
+
+Experimental `--encrypted-zip` (the ZIP AES option in the GUI) enables Max-Space for eligible AES Stored/Deflate ZIP and ZIP64, including numbered `.zip.001` sets, on fixed local NTFS. Every member is authenticated before the first cut and retained members are authenticated again on resume. ZipCrypto, encrypted PKWARE `.z01` sets, 7z AES and encrypted RAR remain Safe-only. The portable Release CLI passed 40 Hyper-V power-off and resume cases across all four tested AES ZIP layouts using an ordinary account. The first recorded cut returned 3,100,672 bytes of source allocation in each layout. [Per-boot evidence](lab/ntfs/results/stage28-powerloss-34b356f252064dad901427833efcebe1/README.md) · [Limits](LIMITATIONS.md)
+
+```powershell
+.\arcsafe.exe verify .\secret.7z --password-file .\password.txt
+.\arcsafe.exe extract .\secret.7z -o .\unpacked --password-file .\password.txt
+.\arcsafe.exe remember-password .\secret.zip --password-file .\password.txt
+.\arcsafe.exe verify .\secret.zip --use-saved-password
+.\arcsafe.exe forget-password .\secret.zip
+```
 
 ```powershell
 .\arcsafe.exe extract .\sample.zip -o .\existing --skip-existing
@@ -129,42 +147,141 @@ For Max-Space, add `--mode max-space` to preflight and extraction. Add `--yes` t
 
 For several archives, `-o` is an existing parent folder. ArcSafe checks space immediately before each job, creates `<archive-name>.extracted`, and stops at the first error. `--verify-first` decodes and verifies the full archive before a new Max-Space job writes its journal or cuts the source. It refuses archives without checksums for all payload data. `restore` reads a Max-Space journal and its remaining source bytes to write a separate ZIP. The ZIP contains only intact members still present in those bytes.
 
-CLI exit codes are `0` success, `1` other error, `2` argument syntax, `3` insufficient space, `4` corruption, `5` missing or invalid password, `6` unsupported or insufficient checksum coverage, and `7` destination or journal conflict. `plan` and `--dry-run` print preflight refusals in their reports.
+### Source checksums
+
+Supply a trusted SHA-256 digest with `--sha256` (64 hexadecimal digits), or a checksum file with `--checksum-file`. The GUI's **SHA-256 or checksum file (optional)** field accepts either input, including when extracting a selection. Both Safe and Max-Space check the original archive bytes during preflight and again before starting extraction. A mismatch stops the operation before any output, journal or cut.
+
+```powershell
+.\arcsafe.exe plan .\sample.zip -o .\unpacked --checksum-file .\SHA256SUMS.txt
+.\arcsafe.exe extract .\sample.zip -o .\unpacked --checksum-file .\sample.sfv
+```
+
+Checksum files use UTF-8 and are limited to 1 MiB. SHA-256 files use the usual hash followed by filename (with an optional `*`), and `.sfv` files use the filename followed by eight hexadecimal CRC32 digits. Names must match the actual archive basenames. Every physical part of a split archive needs its own checksum, even when starting from the middle. Use a manifest for split sets or batch extraction. Missing, duplicate or malformed entries stop verification. SFV detects accidental corruption. Obtain SHA-256 values from a trusted source. Resume uses the journal's existing source and output fingerprints.
+
+### Experimental advanced RAR (stage 27)
+
+Select any part of a complete `.part1.rar` or `.rar` + `.r00` set. Safe keeps every part intact. If parts are in different folders, use **Add RAR volumes** in the Windows GUI, or repeat `--rar-part` for every other part in the CLI. The complete explicit set is required. `list`, `verify`, `plan`, `extract` and selective Safe extraction accept these paths. Resume uses the recorded paths from the journal. Explicitly located sets use a separate output folder.
+
+For independently decodable, unencrypted, non-solid RAR4 and RAR5/7 volume sets, `--rar-split` (or **Experimental split RAR** in the GUI) enables the experimental Max-Space profile on local NTFS. It verifies original and independent member decoding before the first cut, then removes fully consumed trailing parts after each durable cut record. All parts, output and journal must share one fixed NTFS volume. Max-Space still requires confirmation. Solid RAR remains Safe-only.
+
+```powershell
+.\arcsafe.exe plan .\sample.part2.rar -o .\out --mode max-space --rar-split --details
+.\arcsafe.exe extract .\sample.part2.rar -o .\out --mode max-space --rar-split --yes
+.\arcsafe.exe resume .\out.arcsafe-journal --yes
+# A distributed two-volume set in Safe mode:
+.\arcsafe.exe extract "C:\archives\sample.part1.rar" -o "C:\unpacked" --rar-part "D:\parts\sample.part2.rar"
+```
+
+For a single-volume Stored RAR, `--hole-punch` releases aligned interior payload ranges after publication, and `--stream=64` can release verified batches of a large file before its extraction completes. The explicitly selected profiles passed 29 Hyper-V guest power-off and resume cases on Windows Server 2025 with generated RAR5 archives and an ordinary account. At the first recorded 64 MiB streaming checkpoint, 65,998,848 bytes of source allocation remained released after cold boot. RAR4-specific guest power-loss tests remain pending. [Design and verification](ARCHITECTURE.md#advanced-rar-stage-27) · [Per-boot results](lab/ntfs/results/stage27-powerloss-bb7abe94a15a47089958f1326a12fed8/README.md) · [Limits](LIMITATIONS.md)
+
+### Experimental NTFS hole punching
+
+The CLI can release aligned interior payload ranges of eligible single-volume Stored ZIP/ZIP64 or plain TAR after each whole member is verified and published. This preserves the archive's logical size and modifies its contents. The option requires explicit Max-Space confirmation. The journal records the ranges and measured physical allocation release. Space estimation budgets the full output. The later guest matrix passed seven Stored ZIP power-off cases and an actual disk-full recovery test.
+
+```powershell
+.\arcsafe.exe plan .\generated.zip -o .\unpacked --mode max-space --hole-punch --details
+.\arcsafe.exe extract .\generated.zip -o .\unpacked --mode max-space --hole-punch --yes
+.\arcsafe.exe resume .\unpacked.arcsafe-journal --yes
+```
+
+[Sparse release protocol](ARCHITECTURE.md#experimental-ntfs-sparse-release-stage-23) · [Limitations](LIMITATIONS.md)
+
+### Experimental large-file streaming
+
+On local NTFS, the CLI can stream eligible Stored/Deflate ZIP/ZIP64 and plain TAR members, synchronizing verified partial output before releasing consumed ranges of the same member. `--stream` chooses a 64, 128 or 256 MiB target from the member size and usable preflight free space after reserves. Use `--stream=64`, `--stream=128` or `--stream=256` to choose a target explicitly. Deflate checkpoints occur at actual block boundaries, which can exceed the target. Resume reconstructs the decoder using the saved input position, output position and up to 32 KiB of already verified output. Keep the staging directory and journal for recovery. The later guest matrix passed seven ZIP Deflate power-off cases and actual disk-full recovery.
+
+```powershell
+.\arcsafe.exe plan .\generated.zip -o .\unpacked --mode max-space --stream=64 --details
+.\arcsafe.exe extract .\generated.zip -o .\unpacked --mode max-space --stream=64 --yes
+.\arcsafe.exe resume .\unpacked.arcsafe-journal --yes
+```
+
+[Streaming protocol](ARCHITECTURE.md#experimental-large-file-streaming-stage-24)
+
+### Experimental Solid 7z streaming
+
+Use the same `--stream` option for eligible unencrypted 7z and numbered `.7z.001` sets on local NTFS. ArcSafe detects full LZMA2 dictionary resets at member boundaries and verifies independent decoding against the original block decoder before allowing interior release. Each interval is published and synchronized before its aligned compressed ranges are released. Resume starts at a verified reset. Blocks without suitable validated points use the whole-block decoder and release after that block is complete. The physical volume lengths and names are preserved. Seven split Solid 7z guest power-off cases and actual disk-full recovery passed.
+
+```powershell
+.\arcsafe.exe plan .\generated.7z -o .\unpacked --mode max-space --stream --details
+.\arcsafe.exe extract .\generated.7z -o .\unpacked --mode max-space --stream --yes
+.\arcsafe.exe resume .\unpacked.arcsafe-journal --yes
+```
+
+[Solid streaming protocol](ARCHITECTURE.md#experimental-solid-7z-streaming-stage-25)
+
+### Adaptive space engine
+
+Enable the experimental **Adaptive Max-Space** option in Settings or use `--adaptive` in the CLI. Preflight compares the conservative peak additional allocation for truncation and eligible NTFS sparse streaming, reports both estimates and selects the lower-cost supported strategy. Split truncation accounts for cluster rounding on each physical volume and credits eligible allocation release when the original parts are fully allocated. ZIP/TAR streaming indexes verified restart points with a 16 MiB target and groups them into batches targeting 16, 64, 128 or 256 MiB using current free space after reserves. Natural compression boundaries can require larger batches. Solid 7z keeps its verified interval boundaries.
+
+Enable **Wait for disk space** or `--wait-for-space` to pause on insufficient space, including a configured `--keep-free` floor, and retry when space is available. The journal retains the selected strategy and waiting policy. The engine reopens and checks the journal, source and verified output when retrying an interrupted job. Safe is the default; destructive extraction requires explicit confirmation. Adaptive sparse release remains experimental. Seven adaptive grouped streaming guest power-off cases and actual full-volume waiting/recovery passed.
+
+```powershell
+.\arcsafe.exe plan .\generated.zip -o .\unpacked --mode max-space --adaptive --details
+.\arcsafe.exe extract .\generated.zip -o .\unpacked --mode max-space --adaptive --wait-for-space --yes
+.\arcsafe.exe resume .\unpacked.arcsafe-journal --yes
+```
+
+[Adaptive protocol](ARCHITECTURE.md#adaptive-space-engine-stage-26)
+
+CLI exit codes are `0` success, `1` other error, `2` argument syntax, `3` insufficient space, `4` corruption or checksum mismatch, `5` missing or invalid password, `6` unsupported or insufficient checksum coverage, and `7` destination or journal conflict. `plan` and `--dry-run` print preflight refusals in their reports.
 
 ## Supported formats
 
 | Format | Safe | Max-Space |
 | --- | --- | --- |
 | ZIP and ZIP64, unencrypted | Yes, for enabled codecs | Verified independent ranges. Windows supports Stored, Deflate, Deflate64, Bzip2, LZMA and Zstandard. Linux supports Stored and Deflate. |
-| Encrypted ZIP | Supported AES and legacy ZIP encryption | — |
+| Encrypted ZIP and ZIP64 | AES and ZipCrypto, including numbered and PKWARE sets | Experimental opt-in AES Stored/Deflate on fixed local Windows NTFS, single or numbered set. |
+| Encrypted 7z and RAR | AES, supported encrypted headers and complete multi-volume sets | Safe only. |
 | Plain TAR | Regular files and directories | Linux and fixed local Windows NTFS, for contiguous layouts with payload fingerprints |
-| tar.gz, tar.xz, tar.zst, tar.bz2 | Yes | — |
+| tar.gz, tar.xz, tar.zst, tar.bz2 | Yes | Experimental `--hole-punch` on fixed local Windows NTFS; complete checksummed compression streams/frames at TAR entry boundaries. |
 | Non-solid, unencrypted 7z | Yes | Linux or fixed local Windows NTFS, independently decodable and checksummed streams |
 | Solid, unencrypted 7z | Yes | Fixed local Windows NTFS, eligible single-volume archives, one cut per verified block |
-| Unencrypted RAR | Supported single-volume members | Fixed local Windows NTFS, eligible non-solid single-volume RAR4 and RAR5/7 with CRC32 per file. One cut per file. |
+| Unencrypted RAR | Supported single-volume members | Fixed local Windows NTFS, eligible non-solid single-volume RAR4 and RAR5/7 with CRC32 per file. One cut per file; experimental Stored sparse/streaming release. |
 | Numbered ZIP / ZIP64 (`.zip.001`) | Supported. Select any part in the same folder. | Fixed local Windows NTFS, with the same codec and range checks as single-volume ZIP |
 | PKWARE ZIP / ZIP64 (`.z01` + `.zip`) | Supported. Select any part in the same folder. | Fixed local Windows NTFS, with the same codec and range checks and with the central directory and end records on the final `.zip` |
-| Split 7z (`.7z.001`, `.7z.002`, …) | Supported for complete, unencrypted sets. | Fixed local Windows NTFS, for eligible Solid and non-solid blocks |
-| RAR volumes (`.part1.rar`, `.rar` + `.r00`) | Supported for complete, unencrypted RAR4/RAR5 sets with volume end records. | Disabled |
+| Split 7z (`.7z.001`, `.7z.002`, …) | Supported for complete sets, including AES. | Fixed local Windows NTFS, for eligible unencrypted Solid and non-solid blocks |
+| RAR volumes (`.part1.rar`, `.rar` + `.r00`) | Complete RAR4/RAR5 sets with volume end records, including encrypted sets and explicitly located parts. | Experimental `--rar-split`, unencrypted non-solid independent members on one local NTFS volume. |
 
 **RAR licensing.** ArcSafe decodes RAR with the independent Rust `rars` library (Apache-2.0). ArcSafe does not bundle or link RARLAB's UnRAR code or binaries. RARLAB's terms restrict using or reverse-engineering UnRAR to recreate the proprietary RAR compressor. [rars source and license](https://github.com/bitplane/rars) · [RARLAB license](https://www.rarlab.com/license.htm)
 
-Safe streams compressed TAR directly to the output without an intermediate TAR file. See the [compressed TAR review](LIMITATIONS.md#space-reclamation-in-compressed-tar) for the layouts that could allow incremental release.
+Safe streams compressed TAR directly to the output without an intermediate TAR file. Experimental Max-Space `--hole-punch` supports gzip members, bzip2 streams, checksummed XZ streams and checksummed Zstandard frames. ArcSafe groups units that cross TAR entries, verifies the original stream and independently verifies each restart group before punching aligned ranges from the beginning of the archive. A single compression stream may require the whole output before release. Keep the journal and output to resume; the archive retains its logical length. The Windows NTFS Release CLI passed 52 generated local cases, including 40 process interruptions and resumes, followed by 44 Hyper-V guest hard-power-off and resume cases using an ordinary account. The first recorded multi-unit release survived reboot with 2,035,712 bytes for gzip, XZ and Zstandard, and 2,064,384 bytes for bzip2. [Guest evidence](lab/ntfs/results/stage29-powerloss-5f96d01184ef46bea9be350c07557595/README.md) · [Local results](lab/ntfs/results/stage29-compressed-tar-ntfs-release/README.md) · [Limits](LIMITATIONS.md#space-reclamation-in-compressed-tar)
+
+```powershell
+.\arcsafe.exe plan .\sample.tar.gz -o .\unpacked --mode max-space --hole-punch --details
+.\arcsafe.exe extract .\sample.tar.gz -o .\unpacked --mode max-space --hole-punch --yes
+```
 
 ## Build and verification
 
-Rust 1.92 or later and a native toolchain are required. For Windows x64, use the MSVC toolchain, C++ Build Tools and Windows SDK.
+Rust 1.93 or later and a native toolchain are required. For Windows x64, use the MSVC toolchain, C++ Build Tools and Windows SDK.
 
 ```powershell
 cargo test --locked --workspace
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo fmt --all --check
+cargo deny --locked check advisories licenses sources
 $env:RUSTFLAGS = '-C target-feature=+crt-static'
 cargo build --locked --release --workspace --target x86_64-pc-windows-msvc
 ```
 
 The binaries are in `target\x86_64-pc-windows-msvc\release`. The Linux desktop uses X11 or Wayland and OpenGL. [Windows packaging and optional signing](docs/WINDOWS-RELEASE.md)
 
+CI runs the workspace tests, Clippy and formatting checks on Ubuntu, Windows and macOS for pushes and pull requests. The dependency job checks the locked graph against RustSec and the project license and source policy. A matching `v*` tag adds GitHub build provenance for the checked Windows release files after CI passes. [CI configuration](.github/workflows/ci.yml) · [Verify provenance](docs/WINDOWS-RELEASE.md#build-provenance)
+
+Use `cargo deny --locked list` for the dependency license inventory and `cargo update --dry-run` to see available updates within the declared constraints.
+
 Windows validation covered Safe and Max-Space on generated ZIP and ZIP64. The NTFS lab recorded 20 single-volume Release CLI guest power-off and resume cases and a first-cut GUI case per format. For both numbered and PKWARE sets it recorded 24 Release CLI guest power-off and resume cases per layout across two cuts, and measured the space returned at each cut. [Lab results](lab/ntfs/README.md) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md)
+
+## Performance on Windows
+
+Measured on 15 December 2026 with the x64 Release CLI built using Rust 1.100.0. Each archive held 12 generated files totalling 72 MiB. Figures are medians of five runs per worker count with alternating run order. Timing covers preflight, decode, writing and journal synchronization, plus truncation in Max-Space. Source copies and SHA-256 checks were outside the timer. The OS disk cache was left in its normal state. [Raw timings](lab/performance/results/2026-12-15-stage20/timings.csv) · [CLI and fixture hashes](lab/performance/results/2026-12-15-stage20/report.json)
+
+| Dataset and mode | 1 worker | Parallel workers | Test machine |
+| --- | ---: | ---: | --- |
+| ZIP64 Deflate, Safe | 0.426 s | 0.390 s (4) | Intel Core i5-12400F (6 cores, 12 threads), 31.8 GiB visible RAM, Lexar NM620 NVMe on NTFS, Windows 11 Pro build 26200 |
+| ZIP64 Deflate, Max-Space | 0.741 s | 0.717 s (4) | Intel Core i5-12400F (6 cores, 12 threads), 31.8 GiB visible RAM, Lexar NM620 NVMe on NTFS, Windows 11 Pro build 26200 |
+| 7z Solid LZMA2, Safe | 0.981 s | 0.689 s (2) | Intel Core i5-12400F (6 cores, 12 threads), 31.8 GiB visible RAM, Lexar NM620 NVMe on NTFS, Windows 11 Pro build 26200 |
+| 7z Solid LZMA2, Max-Space | 1.247 s | 0.921 s (2) | Intel Core i5-12400F (6 cores, 12 threads), 31.8 GiB visible RAM, Lexar NM620 NVMe on NTFS, Windows 11 Pro build 26200 |
 
 Licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

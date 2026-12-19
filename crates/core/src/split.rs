@@ -21,7 +21,8 @@ fn cut_allowed(kind: VolumeKind, count: usize) -> bool {
             || (kind == VolumeKind::ZipDisks
                 && cfg!(all(windows, feature = "windows-ntfs-zip-disks")))
             || (kind == VolumeKind::SevenChunks
-                && cfg!(all(windows, feature = "windows-ntfs-split-seven"))))
+                && cfg!(all(windows, feature = "windows-ntfs-split-seven")))
+            || (kind == VolumeKind::Rar && cfg!(all(windows, feature = "windows-ntfs-rar"))))
 }
 
 pub(crate) fn cut_disabled() -> Refusal {
@@ -39,6 +40,9 @@ pub(crate) struct PartStamp {
 }
 
 impl PartStamp {
+    pub(crate) fn length(&self) -> u64 {
+        self.length
+    }
     pub fn journal_bytes(&self) -> u64 {
         self.path.as_os_str().len() as u64 * 6 + 256
     }
@@ -49,9 +53,17 @@ pub(crate) struct Manifest {
     kind: VolumeKind,
     parts: Vec<PartStamp>,
     digests: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    explicit_paths: bool,
 }
 
 impl Manifest {
+    pub(crate) fn explicit_paths(&self) -> bool {
+        self.explicit_paths
+    }
+    pub(crate) fn lengths(&self) -> Vec<u64> {
+        self.parts.iter().map(|part| part.length).collect()
+    }
     pub fn paths(&self) -> impl Iterator<Item = &Path> {
         self.parts.iter().map(|part| part.path.as_path())
     }
@@ -82,7 +94,8 @@ impl Manifest {
         archive_parent: bool,
     ) -> Result<()> {
         ensure!(
-            self.kind.format() == format
+            (!self.explicit_paths || (self.kind == VolumeKind::Rar && !archive_parent))
+                && self.kind.format() == format
                 && !self.parts.is_empty()
                 && self.parts.len() <= MAX_VOLUMES
                 && self.parts.len() == self.digests.len()
@@ -112,7 +125,7 @@ impl Manifest {
                 .and_then(|name| name.to_str())
                 .and_then(parse);
             ensure!(
-                part.path.parent() == first.parent()
+                (part.path.parent() == first.parent() || self.explicit_paths)
                     && part.path.is_absolute()
                     && unique.insert(&part.path)
                     && (archive_parent || !part.path.starts_with(output))
@@ -141,6 +154,7 @@ pub(crate) struct Volumes {
     parts: Vec<PartStamp>,
     files: Vec<File>,
     bytes: u64,
+    explicit_paths: bool,
 }
 
 impl Volumes {
@@ -151,13 +165,92 @@ impl Volumes {
         Ok(Some(Self::open_parts(kind, ordered, false, false, false)?))
     }
 
-    pub fn for_extract(path: &Path, max: bool) -> Result<Option<Self>> {
+    pub fn open_explicit_rar(path: &Path, extra: &[PathBuf]) -> Result<Self> {
+        let (family, stem, _) = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .and_then(parse)
+            .context("Expected a numbered RAR volume")?;
+        ensure!(
+            family.kind() == VolumeKind::Rar,
+            "Explicit volumes require RAR"
+        );
+        let mut numbered = BTreeMap::new();
+        ensure!(
+            !extra.is_empty() && extra.len() < MAX_VOLUMES,
+            "Invalid explicit volume count"
+        );
+        for part in std::iter::once(path).chain(extra.iter().map(PathBuf::as_path)) {
+            let part = fsops::target(part)?;
+            let (candidate, prefix, position) = part
+                .file_name()
+                .and_then(|n| n.to_str())
+                .and_then(parse)
+                .context("Invalid RAR volume name")?;
+            ensure!(
+                candidate == family && same_stem(stem, prefix),
+                "RAR volume names belong to different sets"
+            );
+            let Position::Number(index) = position else {
+                anyhow::bail!("Invalid RAR volume number");
+            };
+            ensure!(
+                index > 0 && numbered.insert(index, part).is_none(),
+                "Duplicate RAR volume {index}"
+            );
+        }
+        ensure!(
+            numbered.keys().copied().eq(1..=numbered.len()),
+            "Missing RAR volume in explicit set"
+        );
+        let mut volumes = Self::open_parts(
+            VolumeKind::Rar,
+            numbered.into_values().collect(),
+            false,
+            false,
+            false,
+        )?;
+        volumes.explicit_paths = true;
+        Ok(volumes)
+    }
+
+    pub fn open_reviewed_rar(stamps: &[PartStamp], write: bool, delete: bool) -> Result<Self> {
+        let mut volumes = Self::open_parts(
+            VolumeKind::Rar,
+            stamps.iter().map(|p| p.path.clone()).collect(),
+            write,
+            false,
+            write && delete,
+        )?;
+        volumes.explicit_paths = true;
+        Ok(volumes)
+    }
+
+    pub fn reopen_safe(recorded: &Manifest, first: &Path) -> Result<Self> {
+        if recorded.explicit_paths {
+            Self::open_reviewed_rar(&recorded.parts, false, false)
+        } else {
+            Self::open(first)?.context("The original archive volume set is missing")
+        }
+    }
+
+    pub fn for_extract(
+        path: &Path,
+        max: bool,
+        delete_consumed: bool,
+        rar_split: bool,
+    ) -> Result<Option<Self>> {
         let Some((kind, ordered)) = discover(path)? else {
             return Ok(None);
         };
-        let writable = max && cut_allowed(kind, ordered.len());
+        let writable =
+            max && cut_allowed(kind, ordered.len()) && (kind != VolumeKind::Rar || rar_split);
         Ok(Some(Self::open_parts(
-            kind, ordered, writable, false, writable,
+            kind,
+            ordered,
+            writable,
+            false,
+            writable && delete_consumed,
         )?))
     }
 
@@ -194,7 +287,10 @@ impl Volumes {
                 }
                 base += part.length;
             }
-            return Self::open_parts(recorded.kind, ordered, write, true, delete_consumed);
+            let mut volumes =
+                Self::open_parts(recorded.kind, ordered, write, true, delete_consumed)?;
+            volumes.explicit_paths = recorded.explicit_paths;
+            return Ok(volumes);
         }
         let (kind, ordered) =
             discover(first)?.context("The original archive part set is missing")?;
@@ -239,9 +335,24 @@ impl Volumes {
             parts,
             files,
             bytes,
+            explicit_paths: false,
         })
     }
 
+    pub(crate) fn is_rar(&self) -> bool {
+        self.kind == VolumeKind::Rar
+    }
+    pub(crate) fn explicit_paths(&self) -> bool {
+        self.explicit_paths
+    }
+    pub(crate) fn decode_rar(
+        &self,
+        entry: &arcsafe_formats::Entry,
+        cut: &arcsafe_formats::RarCut,
+        visit: impl FnOnce(&mut dyn Read) -> Result<()>,
+    ) -> Result<()> {
+        arcsafe_formats::decode_split_rar_range(&self.files, entry, cut, visit)
+    }
     pub fn cut_candidate(&self) -> bool {
         cut_allowed(self.kind, self.parts.len())
     }
@@ -252,7 +363,7 @@ impl Volumes {
                 self.unchanged()?;
                 Ok(result)
             }
-            Err(error) if self.kind == VolumeKind::ZipDisks => {
+            Err(error) if matches!(self.kind, VolumeKind::ZipDisks | VolumeKind::Rar) => {
                 let mut result = self.inspect()?;
                 result.max_refusal = Some(format!("{error:#}"));
                 Ok(result)
@@ -272,14 +383,93 @@ impl Volumes {
         })
     }
 
+    #[cfg(windows)]
+    pub(crate) fn fully_allocated(&self, unit: u64) -> Result<bool> {
+        for (file, part) in self.files.iter().zip(&self.parts) {
+            let required = part
+                .length
+                .div_ceil(unit)
+                .checked_mul(unit)
+                .context("Volume allocation overflow")?;
+            if fsops::allocated_bytes(file)?.is_none_or(|bytes| bytes < required) {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
     pub fn check_cut_paths(&self, output: &Path, journal: &Path, sync: bool) -> Result<()> {
         for (file, part) in self.files.iter().zip(&self.parts) {
             if sync {
                 file.sync_all()?;
             }
             fsops::max_reason(file, &part.path, output, journal)?;
+            #[cfg(windows)]
+            if sync && self.explicit_paths {
+                let parent = part.path.parent().context("Missing RAR volume directory")?;
+                fsops::flush_dir(file, parent)?;
+                if let Some(parent) = parent.parent() {
+                    fsops::flush_dir(file, parent)?;
+                }
+            }
         }
         Ok(())
+    }
+
+    pub(crate) fn check_sparse_paths(&self, output: &Path, journal: &Path) -> Result<()> {
+        #[cfg(windows)]
+        {
+            for (file, part) in self.files.iter().zip(&self.parts) {
+                fsops::max_reason_sparse(file, &part.path, output, journal, true)?;
+            }
+            Ok(())
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = (output, journal);
+            anyhow::bail!("Solid sparse release requires Windows NTFS")
+        }
+    }
+
+    pub(crate) fn verify_sparse_layout(
+        &self,
+        manifest: &Manifest,
+        ids: &[NtfsPartId],
+    ) -> Result<()> {
+        ensure!(
+            self.files.len() == manifest.parts.len() && self.files.len() == ids.len(),
+            "Solid volume count changed"
+        );
+        self.check_ids(ids)?;
+        for (file, part) in self.files.iter().zip(&manifest.parts) {
+            fsops::identity_matches(file, &part.path)?;
+            ensure!(
+                file.metadata()?.len() == part.length,
+                "Solid volume length changed"
+            );
+        }
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn sparse_range(
+        &self,
+        manifest: &Manifest,
+        start: u64,
+        end: u64,
+        mut release: impl FnMut(&File, &Path, u64, u64) -> Result<()>,
+    ) -> Result<()> {
+        let mut base = 0;
+        for (file, part) in self.files.iter().zip(&manifest.parts) {
+            let limit = base + part.length;
+            if start >= base && start < end && end <= limit {
+                fsops::identity_matches(file, &part.path)?;
+                fsops::single_link(file)?;
+                return release(file, &part.path, start - base, end - base);
+            }
+            base = limit;
+        }
+        anyhow::bail!("Sparse range crosses a physical volume boundary")
     }
 
     pub fn ids(&self) -> Result<Vec<NtfsPartId>> {
@@ -413,6 +603,19 @@ impl Volumes {
         Ok(())
     }
 
+    pub(crate) fn verify_source_checks(&mut self, checks: &crate::checksum::Checks) -> Result<()> {
+        ensure!(
+            checks.len() == self.parts.len(),
+            "Archive volume set changed since checksum review"
+        );
+        for (file, part) in self.files.iter_mut().zip(&self.parts) {
+            checks
+                .verify(&part.path, file)
+                .with_context(|| format!("Checking {}", part.path.display()))?;
+        }
+        self.unchanged()
+    }
+
     pub fn fingerprint(&mut self) -> Result<Manifest> {
         let mut digests = Vec::with_capacity(self.files.len());
         for (file, stamp) in self.files.iter_mut().zip(&self.parts) {
@@ -430,6 +633,7 @@ impl Volumes {
             kind: self.kind,
             parts: self.parts.clone(),
             digests,
+            explicit_paths: self.explicit_paths,
         })
     }
 
@@ -451,7 +655,12 @@ impl Volumes {
     }
 
     pub fn inspect(&mut self) -> Result<Inspection> {
-        let info = arcsafe_formats::inspect_volumes(self.kind, &mut self.files)?;
+        self.inspect_with_password(None)
+    }
+
+    pub fn inspect_with_password(&mut self, password: Option<&[u8]>) -> Result<Inspection> {
+        let info =
+            arcsafe_formats::inspect_volumes_with_password(self.kind, &mut self.files, password)?;
         self.unchanged()?;
         Ok(info)
     }

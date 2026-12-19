@@ -9,6 +9,15 @@ pub struct SpaceEstimate {
     pub expected_allocated_release: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub largest_seven_block: Option<SevenBlockSpace>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adaptive: Option<AdaptiveEstimate>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AdaptiveEstimate {
+    pub truncation_required: Option<u64>,
+    pub sparse_required: Option<u64>,
+    pub sparse_selected: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

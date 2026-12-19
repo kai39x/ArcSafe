@@ -235,6 +235,140 @@ fn encrypted_zip_and_password_retry() -> Result<()> {
 }
 
 #[test]
+fn encrypted_rar_headers_require_password_and_preserve_source() -> Result<()> {
+    let password = b"fixture-password";
+    for version in [rars::ArchiveVersion::Rar40, rars::ArchiveVersion::Rar50] {
+        let base = tempfile::tempdir()?;
+        let req = request(base.path(), "encrypted.rar", Mode::Safe);
+        let mut builder = rars::Builder::new(version)
+            .store(true)
+            .password(Some(password.to_vec()))
+            .header_encryption(true);
+        for &(name, bytes) in ITEMS {
+            builder.add_bytes(name.as_bytes().to_vec(), bytes.to_vec(), None, None)?;
+        }
+        builder.write_to_path(&req.archive, None)?;
+        let original = fs::read(&req.archive)?;
+        assert!(inspect(&req.archive).is_err());
+        let preview = arcsafe_core::preview_with_credentials(&req.archive, &[], Some(password))?;
+        assert!(preview.encrypted());
+        assert_eq!(preview.entries().len(), ITEMS.len());
+        assert!(extract(&req, false, Some(b"wrong"), |_| Ok(())).is_err());
+        assert!(!req.output.exists());
+        let reviewed = arcsafe_core::plan_with_credentials(
+            &req,
+            Default::default(),
+            None,
+            &[],
+            Some(password),
+        )?;
+        let interrupted = arcsafe_core::extract_checked_with_checkpoints(
+            &req,
+            &reviewed,
+            false,
+            Some(password),
+            |_| Ok(()),
+            |point| {
+                anyhow::ensure!(
+                    point != arcsafe_core::Boundary::Published,
+                    "Stop after publication"
+                );
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(format!("{interrupted:#}").contains("Stop after publication"));
+        assert!(
+            arcsafe_core::resume(&reviewed.journal, false, Some(b"wrong"), |_| Ok(())).is_err()
+        );
+        arcsafe_core::resume(&reviewed.journal, false, Some(password), |_| Ok(()))?;
+        check_output(&req)?;
+        assert_eq!(fs::read(&req.archive)?, original);
+        assert!(
+            !fs::read(&reviewed.journal)?
+                .windows(password.len())
+                .any(|w| w == password)
+        );
+    }
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn zip64_aes_authentication_precedes_any_cut_and_survives_resume() -> Result<()> {
+    use arcsafe_core::{
+        Boundary, ExtractionOptions, extract_checked_with_checkpoints, plan_with_credentials,
+    };
+    let base = tempfile::tempdir()?;
+    let req = request(base.path(), "encrypted.zip", Mode::MaxSpace);
+    let password = b"fixture-password";
+    let first = vec![13; 260_000];
+    let second = vec![87; 270_000];
+    fixture::zip(
+        &req.archive,
+        &[("first.bin", &first), ("second.bin", &second)],
+        false,
+        true,
+        Some(std::str::from_utf8(password)?),
+    )?;
+    let original = fs::read(&req.archive)?;
+    let options = ExtractionOptions {
+        encrypted_zip: true,
+        ..Default::default()
+    };
+    assert!(plan_with_credentials(&req, options, None, &[], None).is_err());
+    let review = plan_with_credentials(&req, options, None, &[], Some(password))?;
+    assert!(review.can_start(), "{:?}", review.refusal);
+    let journal = review.journal.clone();
+    assert!(
+        arcsafe_core::extract_checked(&req, &review, true, Some(b"wrong"), |_| Ok(())).is_err()
+    );
+    assert_eq!(fs::read(&req.archive)?, original);
+    assert!(!journal.exists() && !req.output.exists());
+    let mut tampered = original.clone();
+    let extent = review.inspection.entries[0].extent.as_ref().unwrap();
+    tampered[(extent.data + extent.packed - 1) as usize] ^= 1;
+    fs::write(&req.archive, &tampered)?;
+    let damaged = plan_with_credentials(&req, options, None, &[], Some(password))?;
+    assert!(
+        arcsafe_core::extract_checked(&req, &damaged, true, Some(password), |_| Ok(())).is_err()
+    );
+    assert_eq!(fs::read(&req.archive)?, tampered);
+    assert!(!journal.exists() && !req.output.exists());
+    fs::write(&req.archive, &original)?;
+    let review = plan_with_credentials(&req, options, None, &[], Some(password))?;
+    let interrupted = extract_checked_with_checkpoints(
+        &req,
+        &review,
+        true,
+        Some(password),
+        |_| Ok(()),
+        |point| {
+            anyhow::ensure!(point != Boundary::CutSynced, "Stop after authenticated cut");
+            Ok(())
+        },
+    )
+    .unwrap_err();
+    assert!(format!("{interrupted:#}").contains("Stop after authenticated cut"));
+    let retained = fs::read(&req.archive)?;
+    assert!(retained.len() < original.len() && original.starts_with(&retained));
+    assert!(arcsafe_core::resume(&journal, true, Some(b"wrong"), |_| Ok(())).is_err());
+    assert_eq!(fs::read(&req.archive)?, retained);
+    arcsafe_core::resume(&journal, true, Some(password), |_| Ok(()))?;
+    assert_eq!(fs::read(req.output.join("first.bin"))?, first);
+    assert_eq!(fs::read(req.output.join("second.bin"))?, second);
+    assert!(
+        arcsafe_core::verified_checkpoint(&journal)?["done"]
+            .as_bool()
+            .unwrap()
+    );
+    let journal_bytes = fs::read(&journal)?;
+    assert_eq!(&journal_bytes[..9], b"ARCSAFE\x10\n");
+    assert!(!journal_bytes.windows(password.len()).any(|w| w == password));
+    Ok(())
+}
+
+#[test]
 fn integrity_check_distinguishes_damage_from_unverified_and_only_reads() -> Result<()> {
     let temp = tempfile::tempdir()?;
     let good = temp.path().join("سليم.zip");
@@ -291,6 +425,60 @@ fn integrity_check_distinguishes_damage_from_unverified_and_only_reads() -> Resu
     assert_eq!(fs::read(&good)?, original);
     assert_eq!(fs::read(&bad)?, damaged);
     assert_eq!(fs::read_dir(temp.path())?.count(), 6);
+    Ok(())
+}
+
+#[test]
+fn incomplete_archives_are_never_reported_healthy() -> Result<()> {
+    let base = tempfile::tempdir()?;
+    let payload = vec![42; 8192];
+    let entries: &[(&str, &[u8])] = &[("data.bin", &payload)];
+    let tar = base.path().join("sample.tar");
+    fixture::tar(&tar, entries)?;
+    fixture::gzip(&tar, &base.path().join("sample.tar.gz"))?;
+    fixture::xz(&tar, &base.path().join("sample.tar.xz"))?;
+    fixture::bzip2(&tar, &base.path().join("sample.tar.bz2"))?;
+    fixture::zstd(&tar, &base.path().join("sample.tar.zst"))?;
+    fixture::seven_zip(&base.path().join("sample.7z"), entries, false)?;
+    fixture::rar(&base.path().join("sample.rar"), "data.bin", &payload)?;
+    fixture::zip(&base.path().join("sample.zip"), entries, false, true, None)?;
+    fixture::zip(
+        &base.path().join("encrypted.zip"),
+        entries,
+        false,
+        false,
+        Some("test-password"),
+    )?;
+    for name in [
+        "sample.tar",
+        "sample.tar.gz",
+        "sample.tar.xz",
+        "sample.tar.bz2",
+        "sample.tar.zst",
+        "sample.7z",
+        "sample.rar",
+        "sample.zip",
+        "encrypted.zip",
+    ] {
+        let job = request(base.path(), name, Mode::Safe);
+        let mut bytes = fs::read(&job.archive)?;
+        bytes.truncate(bytes.len() / 2);
+        fs::write(&job.archive, &bytes)?;
+        let password = (name == "encrypted.zip").then_some(b"test-password".as_slice());
+        assert!(
+            !matches!(
+                check_integrity(&job.archive, password),
+                IntegrityReport::Healthy { .. }
+            ),
+            "{name}"
+        );
+        assert!(
+            extract(&job, false, password, |_| Ok(())).is_err(),
+            "{name}"
+        );
+        assert!(!job.output.join("data.bin").exists(), "{name}");
+        assert_eq!(fs::read(&job.archive)?, bytes);
+    }
     Ok(())
 }
 
@@ -430,6 +618,124 @@ fn refusal_reasons_and_split_signature() -> Result<()> {
             .to_string()
             .contains("Unrecognized")
     );
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn compressed_tar_forward_release_and_resume() -> Result<()> {
+    use arcsafe_core::{
+        Boundary, ExtractionOptions, extract_checked_with_checkpoints, plan_with_options,
+    };
+    use fs2::FileExt;
+    let base = tempfile::tempdir()?;
+    let mut state = 29u64;
+    let mut payload = || {
+        (0..(2 * 1024 * 1024 + 17000))
+            .map(|_| {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                state as u8
+            })
+            .collect::<Vec<_>>()
+    };
+    let a = payload();
+    let b = payload();
+    let c = payload();
+    let items = [
+        ("first.bin", a.as_slice()),
+        ("folder/", &[][..]),
+        ("folder/second.bin", b.as_slice()),
+        ("third.bin", c.as_slice()),
+    ];
+    let raw_path = base.path().join("reference.tar");
+    fixture::tar(&raw_path, &items)?;
+    let raw = fs::read(raw_path)?;
+    let end_a = 512 + a.len().div_ceil(512) * 512;
+    let end_b = end_a + 512 + 512 + b.len().div_ceil(512) * 512;
+    let options = ExtractionOptions {
+        hole_punch: true,
+        ..Default::default()
+    };
+    for codec in ["gz", "bz2", "xz", "zst"] {
+        let dir = tempfile::tempdir_in(base.path())?;
+        let req = request(dir.path(), &format!("sample.tar.{codec}"), Mode::MaxSpace);
+        // The second entry spans two compression units; the first restart is
+        // safe only at a complete TAR entry, and the last includes end markers.
+        fixture::compressed_tar_units(
+            &req.archive,
+            codec,
+            &[
+                &raw[..end_a],
+                &raw[end_a..end_a + 8192],
+                &raw[end_a + 8192..end_b],
+                &raw[end_b..],
+            ],
+            true,
+        )?;
+        let original = fs::read(&req.archive)?;
+        let original_allocation = fs::File::open(&req.archive)?.allocated_size()?;
+        let report = plan_with_options(&req, options)?;
+        assert!(report.can_start(), "{codec}: {:?}", report.refusal);
+        assert_eq!(report.solid_segment_counts(), (3, 0), "{codec}");
+        assert_eq!(report.solid_segment_at(0).unwrap().0, 0);
+        let failure = extract_checked_with_checkpoints(
+            &req,
+            &report,
+            true,
+            None,
+            |_| Ok(()),
+            |point| {
+                anyhow::ensure!(
+                    point != Boundary::SolidRecorded,
+                    "stop after first group release"
+                );
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(
+            format!("{failure:#}").contains("stop after first group release"),
+            "{codec}: {failure:#}"
+        );
+        let cold = arcsafe_core::verified_checkpoint(&report.journal)?;
+        assert_eq!(cold["solidSegments"], 1);
+        let retained = fs::read(&req.archive)?;
+        assert_eq!(retained.len(), original.len());
+        assert!(retained[..1024 * 1024].iter().all(|&byte| byte == 0));
+        assert!(fs::File::open(&req.archive)?.allocated_size()? < original_allocation);
+        assert_eq!(fs::read(req.output.join("first.bin"))?, a);
+        assert!(!req.output.join("folder/second.bin").exists());
+        let restored = dir.path().join("remaining.zip");
+        assert_eq!(arcsafe_core::restore(&report.journal, &restored)?, 3);
+        arcsafe_core::resume(&report.journal, true, None, |_| Ok(()))?;
+        for (name, payload) in items.iter().filter(|(name, _)| !name.ends_with('/')) {
+            assert_eq!(fs::read(req.output.join(name))?, *payload);
+        }
+        let status = arcsafe_core::journal_status(&report.journal)?;
+        assert!(status.done && status.recorded_allocated_release.unwrap() > 0);
+        assert!(fs::read(&report.journal)?.starts_with(b"ARCSAFE\x11\n"));
+
+        let single = request(dir.path(), &format!("single.tar.{codec}"), Mode::MaxSpace);
+        fixture::compressed_tar_units(&single.archive, codec, &[&raw], true)?;
+        let review = plan_with_options(&single, options)?;
+        assert!(review.can_start(), "{codec}: {:?}", review.refusal);
+        assert_eq!(review.solid_segment_counts(), (1, 0));
+    }
+    for codec in ["xz", "zst"] {
+        let dir = tempfile::tempdir_in(base.path())?;
+        let req = request(
+            dir.path(),
+            &format!("unchecked.tar.{codec}"),
+            Mode::MaxSpace,
+        );
+        fixture::compressed_tar_units(&req.archive, codec, &[&raw], false)?;
+        let before = fs::read(&req.archive)?;
+        assert!(!plan_with_options(&req, options)?.can_start());
+        assert_eq!(fs::read(&req.archive)?, before);
+        assert!(!req.output.exists());
+    }
     Ok(())
 }
 
