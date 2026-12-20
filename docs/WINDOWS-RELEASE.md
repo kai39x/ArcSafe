@@ -48,8 +48,8 @@ gh attestation verify .\ArcSafe-Windows-x64.zip --repo kai39x/ArcSafe `
 
 ## PowerShell, WinGet and Scoop
 
-- Run `.\install.ps1` from the repository on Windows x64 to download, verify and install the current stable MSI for your account. Use `-Version 0.2.5` to select that version, or `-WhatIf` to download and verify without launching Windows Installer.
-- The [WinGet manifests](../packaging/winget/k/Kai39x/ArcSafe/0.2.5) install the MSI at user scope. For a new version, copy the manifest directory to the new version, update all `PackageVersion` fields, the MSI URL and `InstallerSha256`, and run `winget validate --manifest <directory>`. A submission to the WinGet community repository is a separate publication step. [Microsoft manifest documentation](https://learn.microsoft.com/en-us/windows/package-manager/package/manifest)
+- Run `.\install.ps1` from the repository on Windows x64 to download, verify and install the current stable MSI for your account. Use `-Version 0.2.6` to select that version, or `-WhatIf` to download and verify without launching Windows Installer.
+- The [WinGet manifests](../packaging/winget/k/Kai39x/ArcSafe/0.2.6) install the MSI at user scope. For a new version, copy the manifest directory to the new version, update all `PackageVersion` fields, the MSI URL and `InstallerSha256`, and run `winget validate --manifest <directory>`. A submission to the WinGet community repository is a separate publication step. [Microsoft manifest documentation](https://learn.microsoft.com/en-us/windows/package-manager/package/manifest)
 - The [Scoop manifest](../bucket/arcsafe.json) installs the x64 portable ZIP and adds a CLI shim and a GUI shortcut. Update its version, asset URL and SHA-256 with the release. Scoop's update definition reads the hash for the ZIP from `SHA256SUMS.txt`. [Scoop manifest documentation](https://github.com/ScoopInstaller/Scoop/wiki/App-Manifests)
 
 ## Verification
