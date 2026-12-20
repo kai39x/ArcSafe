@@ -29,9 +29,9 @@ jobs:
       - run: cargo +stable fmt --all --check
       - run: cargo +stable clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo +stable test --locked --workspace
-        if: runner.os != 'Linux'
-      - name: Test the workspace on Ubuntu
-        if: runner.os == 'Linux'
+        if: runner.os == 'Windows'
+      - name: Test the workspace on Unix
+        if: runner.os != 'Windows'
         # The crash tests spawn workers while other tests can hold flock locks.
         # A child can briefly inherit those locks between fork and exec.
         run: cargo +stable test --locked --workspace -- --test-threads=1
