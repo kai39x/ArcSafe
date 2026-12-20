@@ -4,6 +4,7 @@ mod checksum;
 mod compressed_tar;
 mod credentials;
 mod engine;
+mod filesystem;
 mod fsops;
 mod integrity;
 mod journal;
@@ -24,6 +25,7 @@ pub use engine::{
     extract_checked_with_checkpoints, extract_with_checkpoints, journal_contains_source,
     journal_status, restore, restore_with_password, resume, resume_checked, verified_checkpoint,
 };
+pub use filesystem::FilesystemCapabilities;
 pub use fsops::doctor;
 pub use integrity::{
     IntegrityReport, check_integrity, check_integrity_with_rar_parts, verify_integrity,

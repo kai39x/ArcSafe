@@ -7,7 +7,12 @@ param(
     [Parameter(Mandatory)][string]$Evidence,
     [switch]$Stage27,
     [switch]$Stage28,
-    [switch]$Stage29
+    [switch]$Stage29,
+    [switch]$Stage30,
+    [switch]$Stage31,
+    [ValidateSet('NTFS','exFAT','FAT32','ReFS')][string]$Filesystem = 'NTFS',
+    [switch]$Stage32,
+    [switch]$Stage32Diagnostic
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
@@ -76,7 +81,8 @@ try {
     }
 } finally { Dismount-VHD -Path $osDisk }
 
-$data = New-VHD -Dynamic -SizeBytes 8GB -Path "$root\data.vhdx"
+$dataSize = if ($Filesystem -eq 'ReFS') {64GB} else {8GB}
+$data = New-VHD -Dynamic -SizeBytes $dataSize -Path "$root\data.vhdx"
 $vm = New-VM -Name $name -Generation $generation -Path $root -MemoryStartupBytes 3GB -VHDPath $osDisk
 Set-VMProcessor -VM $vm -Count 2
 Set-VM -VM $vm -AutomaticCheckpointsEnabled $false -CheckpointType Disabled -AutomaticStartAction Nothing
@@ -126,8 +132,8 @@ try {
     })
     if ($old.Count -ne 1) { throw 'Guest has unexpected extra disks' }
     Add-VMHardDiskDrive -VM $vm -ControllerType SCSI -Path $data.Path
-    $guest = Invoke-Command -Session $session -ArgumentList $old[0],$workerPassword -ScriptBlock {
-        param($old,$password)
+    $guest = Invoke-Command -Session $session -ArgumentList $old[0],$workerPassword,$Filesystem,$dataSize -ScriptBlock {
+        param($old,$password,$filesystem,$dataSize)
         $deadline = (Get-Date).AddSeconds(45)
         do {
             Update-HostStorageCache
@@ -135,14 +141,14 @@ try {
             if ($new.Count) { break }
             Start-Sleep -Milliseconds 300
         } until ((Get-Date) -gt $deadline)
-        if ($new.Count -ne 1 -or $new[0].PartitionStyle -ne 'RAW' -or $new[0].Size -ne 8GB -or
+        if ($new.Count -ne 1 -or $new[0].PartitionStyle -ne 'RAW' -or $new[0].Size -ne $dataSize -or
             $new[0].IsBoot -or $new[0].IsSystem) { throw 'Unexpected disposable guest data disk' }
         $number = $new[0].Number
         if ($new[0].IsOffline) { Set-Disk -Number $number -IsOffline $false }
         if ((Get-Disk -Number $number).IsReadOnly) { Set-Disk -Number $number -IsReadOnly $false }
         Initialize-Disk -Number $number -PartitionStyle GPT
         New-Partition -DiskNumber $number -UseMaximumSize -DriveLetter R |
-            Format-Volume -FileSystem NTFS -AllocationUnitSize 4096 -NewFileSystemLabel ArcSafeLab -Confirm:$false | Out-Null
+            Format-Volume -FileSystem $filesystem -AllocationUnitSize 4096 -NewFileSystemLabel ArcSafeLab -Confirm:$false | Out-Null
         New-Item -ItemType Directory C:\ArcSafeLab | Out-Null
         $user = New-LocalUser -Name ArcSafeWorker -Password $password -PasswordNeverExpires
         $users = Get-LocalGroup -SID 'S-1-5-32-545'
@@ -157,8 +163,11 @@ try {
         Set-Item WSMan:\localhost\Client\TrustedHosts -Value 'localhost' -Force
         Register-PSSessionConfiguration -Name ArcSafeWorker -SecurityDescriptorSddl "O:NSG:BAD:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GX;;;$sid)" -NoServiceRestart -Force | Out-Null
         New-Item -ItemType Directory R:\ArcSafeCases | Out-Null
-        & icacls.exe R:\ArcSafeCases /grant ("*" + $sid + ":(OI)(CI)M") | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw 'Worker permissions could not be set' }
+        if ($filesystem -in 'NTFS','ReFS') {
+            & icacls.exe R:\ArcSafeCases /grant ("*" + $sid + ":(OI)(CI)M") | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'Worker permissions could not be set' }
+        }
+        if ((Get-Volume -DriveLetter R).FileSystem -ine $filesystem) { throw 'Unexpected formatted filesystem' }
         @{os=(Get-CimInstance Win32_OperatingSystem).Version; workerSid=$sid;
           disk=(Get-Disk -Number $number).UniqueId; partition=[string](Get-Partition -DriveLetter R).Guid;
           serial=(Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='R:'").VolumeSerialNumber}
@@ -228,7 +237,55 @@ try {
             $matrix += ,@(29,'SolidRecorded',1,"tar-$codec-single")
         }
     }
+    if ($Stage30) {
+        $matrix = @()
+        foreach ($codec in @('gz','bz2','xz','zst')) {
+            $profile = "file-$codec-multi"
+            foreach ($point in @('StreamBatchWriting','JournalBeforeWrite','JournalMidWrite','JournalAfterSync',
+                'StreamChunkReady','StreamSparseMarked','StreamHoleZeroed','StreamHoleSynced',
+                'StreamChunkRecorded','Published','HoleZeroed','HoleRecorded')) {
+                $matrix += ,@(30,$point,1,$profile)
+            }
+            $matrix += ,@(30,'StreamBatchWriting',2,$profile)
+            $matrix += ,@(30,'StreamChunkRecorded',2,$profile)
+            $matrix += ,@(30,'Published',1,"file-$codec-single")
+            $matrix += ,@(30,'HoleZeroed',1,"file-$codec-single")
+        }
+    }
+    if ($Stage31) {
+        $matrix = @()
+        foreach ($profile in @('ar','xz.zip','xz.zip64')) {
+            foreach ($occurrence in 1,2) {
+                foreach ($point in @('StageWriting','Renamed','Published','BeforeTruncate','Truncated','BeforeAllocation','CutSynced','CutRecorded')) {
+                    $matrix += ,@(31,$point,$occurrence,$profile)
+                }
+            }
+            foreach ($frame in 2,3,5,6) { $matrix += ,@(31,'JournalMidWrite',$frame,$profile) }
+        }
+    }
+    if ($Stage32) {
+        $matrix = @()
+        foreach ($profile in @('filesystem-zip','filesystem-zip64')) {
+            foreach ($occurrence in 1,2) {
+                foreach ($point in @('Truncated','CutSynced','CutRecorded','BeforeAllocation','Published','BeforeTruncate','Renamed','StageWriting')) {
+                    $matrix += ,@(32,$point,$occurrence,$profile)
+                }
+            }
+            foreach ($frame in 2,3,5,6) { $matrix += ,@(32,'JournalMidWrite',$frame,$profile) }
+        }
+    }
+    if ($Stage32Diagnostic) {
+        $matrix = @()
+        foreach ($profile in @('filesystem-zip','filesystem-zip64')) {
+            foreach ($point in @('CutSynced','CutRecorded')) {
+                $matrix += ,@(32,$point,1,$profile)
+            }
+        }
+    }
     $cases = @()
+    $failedCases = @()
+    @{vm=$name; id=[string]$vm.Id; passed=$cases; failed=$failedCases; total=$matrix.Count; filesystem=$Filesystem} |
+        ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$Evidence\vm-progress.json" -Encoding UTF8
     foreach ($case in $matrix) {
         $phase,$boundary,$occurrence,$profile = $case
         $label = if ($profile) { "$profile-$boundary-$occurrence" } else { "phase$phase-$boundary-$occurrence" }
@@ -241,7 +298,7 @@ try {
             $report = Join-Path $Evidence "$attemptLabel.json"
             $arguments = @{VMName=$name; GuestCredential=$credential; Phase=$phase; Boundary=$boundary; Occurrence=$occurrence;
                 CliPath=$CliPath; ReportPath=$report; ConfirmLabPowerOff=$true; WorkerPassword=$workerPassword;
-                BootBaseline=$osDisk; DataDiskPath=$data.Path}
+                BootBaseline=$osDisk; DataDiskPath=$data.Path; Filesystem=$Filesystem}
             if ($profile) { $arguments.Profile = $profile }
             try {
                 & "$PSScriptRoot\verification-powerloss.ps1" @arguments
@@ -252,6 +309,11 @@ try {
                 Write-Host "Case failed $attemptLabel : $($_.Exception.Message)"
                 $_ | Out-String | Set-Content -LiteralPath "$report.error.txt"
                 "case-failed $attemptLabel" | Set-Content -LiteralPath "$root\vm-state.txt"
+                if ($Stage32Diagnostic) {
+                    $failedCases += $attemptLabel
+                    break
+                }
+                if ($Stage32) { throw }
                 $deadline = (Get-Date).AddMinutes(20)
                 $retry = "$root\retry-vm-$attemptLabel"
                 while (!(Test-Path -LiteralPath $retry) -and !(Test-Path -LiteralPath "$root\stop") -and (Get-Date) -lt $deadline) {
@@ -264,11 +326,12 @@ try {
                 $session = $null
             }
         } until ($passed)
-        $cases += $attemptLabel
-        @{vm=$name; id=[string]$vm.Id; passed=$cases; total=$matrix.Count} |
+        if ($passed) { $cases += $attemptLabel }
+        @{vm=$name; id=[string]$vm.Id; passed=$cases; failed=$failedCases; total=$matrix.Count} |
             ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$Evidence\vm-progress.json" -Encoding UTF8
-        Write-Host "PASS $label ($($cases.Count)/$($matrix.Count))"
+        if ($passed) { Write-Host "PASS $label ($($cases.Count)/$($matrix.Count))" }
     }
+    if ($failedCases.Count) { throw "$($failedCases.Count) diagnostic cold-boot cases failed" }
     'complete' | Set-Content -LiteralPath "$root\vm-state.txt"
 } finally {
     if ($session) { Remove-PSSession $session -ErrorAction SilentlyContinue }

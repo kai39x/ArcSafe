@@ -1,0 +1,34 @@
+{
+  "filesystem": "FAT32",
+  "doctor": "Platform: windows\nDirectory: \\\\?\\E:\\ArcSafe-stage32-vr402hzn\nFree bytes: 2126430208\nAllocation unit: 4096 bytes\nDirectory sync: available\nFilesystem: FAT32\nMaximum file bytes: 4294967295\nSparse files: no\nHard links: no\nQualified truncation: no\nQualified hole punching: no\n",
+  "plan": "Source filesystem: FAT32\nOutput filesystem: FAT32\nOutput maximum file size: 4294967295 bytes\nQualified source release: truncation=false, hole punching=false\nFormat: ZIP\nMode: safe\nArchive bytes: 1171639\nOutput bytes: 268435489\nFree bytes: 2125254656\nEstimated peak additional bytes: 276877312\nLogical source bytes eligible for release: 0\nOutput: \\\\?\\E:\\ArcSafe-stage32-vr402hzn\\out\nJournal: \\\\?\\E:\\ArcSafe-stage32-vr402hzn\\job.journal\nAccepted: the source will be opened read-only.\n",
+  "max_space_refusal": "Source filesystem: FAT32\nOutput filesystem: FAT32\nOutput maximum file size: 4294967295 bytes\nQualified source release: truncation=false, hole punching=false\nAdaptive strategy: Truncation\nTruncation estimate: unavailable\nSparse streaming estimate: unavailable\nFormat: ZIP\nMode: max-space\nArchive bytes: 1171639\nOutput bytes: 268435489\nFree bytes: 2125254656\nExpected source allocation release: unavailable\nOutput: \\\\?\\E:\\ArcSafe-stage32-vr402hzn\\out\nJournal: \\\\?\\E:\\ArcSafe-stage32-vr402hzn\\out.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nRefused: FAT32 lacks a qualified durable truncation release protocol on this volume. Choose Safe.\nTry --mode safe with enough free space.\n",
+  "source_sha256": "f0efdcb889b387335e39444b5a218d31ebba32db77d4a872c487f5756f0a9bf4",
+  "outputs": {
+    "日本語 文件.txt": "5ea416b98586633545fd6ddf9ba0ae9d816db67957260808666cff2e7308b257",
+    "large.bin": "e4df41e65555a12fcafa8ff3010e144dd14ab557a50e462ef528923214ad8f1f"
+  },
+  "process_kill": true,
+  "cold_journal_sha256": "5d09db851f122d33b7c5e65a2b6a16d3a7a54948b48f96f34b8075efd856a15c",
+  "final_journal_sha256": "ae516d60be3ea986cb740a17092a7f1c60f51326b1552095f2b044ba450143b8",
+  "cold_checkpoint": {
+    "completed": 1,
+    "done": false,
+    "index": null,
+    "pending": null,
+    "recordedLength": 1171639
+  },
+  "final_checkpoint": {
+    "completed": 2,
+    "done": true,
+    "index": null,
+    "pending": null,
+    "recordedLength": 1171639
+  },
+  "cli_sha256": "12c460613380f63690fe16ddf68e06b175b2c70dce57d273d4b620c5278cc4b9",
+  "fat32_limit": {
+    "refusal": "Source filesystem: FAT32\nOutput filesystem: FAT32\nOutput maximum file size: 4294967295 bytes\nQualified source release: truncation=false, hole punching=false\nFormat: ZIP\nMode: safe\nArchive bytes: 18742082\nOutput bytes: 4294967329\nFree bytes: 1838059520\nOutput: \\\\?\\E:\\ArcSafe-stage32-vr402hzn\\limit-out\nJournal: \\\\?\\E:\\ArcSafe-stage32-vr402hzn\\limit-out.arcsafe-journal\nRefused: FAT32 cannot store \"too-large.bin\": 4294967296 bytes exceeds its maximum file size of 4294967295 bytes\n",
+    "source_sha256": "1ff22c1a40090ac84cdc28c3d8152154b77794176b03df5d1759159b7fa7128e",
+    "selected_small_passed": true
+  }
+}

@@ -50,6 +50,7 @@ pub enum RefusalKind {
     UnsafeEntries,
     OutputExists,
     JournalExists,
+    FileSizeLimit,
     OutputSpace { available: u64, required: u64 },
     JournalSpace { available: u64, required: u64 },
 }

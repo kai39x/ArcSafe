@@ -1,0 +1,23 @@
+﻿[
+    {
+        "filesystem":  "exFAT",
+        "status":  "PASS",
+        "reason":  null,
+        "format":  "standard",
+        "volume":  "E"
+    },
+    {
+        "filesystem":  "FAT32",
+        "status":  "PASS",
+        "reason":  null,
+        "format":  "standard",
+        "volume":  "E"
+    },
+    {
+        "filesystem":  "ReFS",
+        "status":  "PASS",
+        "reason":  null,
+        "format":  "DevDrive",
+        "volume":  "E"
+    }
+]

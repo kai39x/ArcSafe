@@ -1,5 +1,9 @@
 # Security
 
+Stage 30 single compressed payloads use the selected file's basename minus its compression suffix. An embedded gzip filename has no authority over the destination. The preflight hashes the full decoded payload. Max-Space requires complete checksummed units and verifies independently decoded interval fingerprints before authorizing interior source ranges. Journal version 18 keeps the verified staged prefix essential to recovery until final publication. The Safe default and explicit Max-Space confirmation remain required.
+
+The single-file Max-Space follow-up passed 64 forced Hyper-V guest power-off and resume cases on the exact portable Release CLI. The host checked the authorized prefix or published file, source bytes and journal before each resume, then verified final SHA-256 and actual allocated release. Physical host/storage power loss remains outside the guest matrix. [Evidence](lab/ntfs/results/stage30-powerloss-d2c40ed42b8b45f28bec67a0ab72f0d8/README.md)
+
 ## Threat model
 
 Input archives may be malformed or hostile. Choose a local parent directory controlled by your account. Run with ordinary privileges. ArcSafe rejects absolute or traversing archive paths, special entries, links, reparse points, nonportable names, duplicate destinations and common case-equivalent names. It does not restore executable permissions, device entries, owners, extended attributes or archive ACLs. Safe refuses existing files by default and allows replacement of reviewed regular files when explicitly selected. Max-Space requires a new output tree.
@@ -25,6 +29,8 @@ Version 12 Solid 7z streaming verifies eligible LZMA2 segments against the exist
 For a stopped job, retain the source, output and journal. Use `status` to see the recorded checkpoint, `resume` to validate and continue, or `clean` to remove private staged data when it can be regenerated. Never delete a journal for a partly truncated archive.
 
 On Windows, Safe keeps the source read-only even during recovery. After a power failure, a missing final name or journal can require a fresh extraction from the original. Windows Max-Space requires a verified archive layout on local NTFS, uses writable directory handles for namespace barriers and stops if synchronization or identity checks fail. [NTFS durability decision](ARCHITECTURE.md#windows-and-local-ntfs)
+
+Stage 32 exposes filesystem features separately from qualified destructive protocols. FAT32/exFAT and ReFS on Windows and APFS on macOS remain Safe-only. An advertised sparse-file or rename capability cannot bypass identity, namespace synchronization, journal and retained-source verification. [Filesystem limits](LIMITATIONS.md#filesystem-capabilities-stage-32)
 
 Core, the archive adapters and both interfaces forbid `unsafe`. The small Windows-only `arcsafe-ntfs` crate wraps Win32 calls on borrowed handles and documents each unsafe call. The `arcsafe-deflate` adapter documents the lifetime and initialization conditions for its low-level decoder calls. Native dependencies and codecs may also use unsafe code. The application makes no network requests. Archive paths, passwords and contents are processed locally. Journals store paths, sizes and digests, and 7z Max-Space journals store the archive's metadata tail.
 

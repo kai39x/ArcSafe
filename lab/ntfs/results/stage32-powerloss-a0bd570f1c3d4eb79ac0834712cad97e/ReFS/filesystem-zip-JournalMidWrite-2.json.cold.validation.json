@@ -1,0 +1,24 @@
+{
+  "source_sha256": {
+    "sample.zip": "24fbf19758350627e175ea3f665d40050753b7c7ba2d9c2decb39c72d02f7d58"
+  },
+  "journal_sha256": "994b57afc130625ad588d005cc86e01a43d2ba1428d845e46e368b9f7878dccc",
+  "torn_journal_bytes": 0,
+  "source_length": 8390102,
+  "whole_source_matches_reference": true,
+  "retained_verified_length": 8390102,
+  "retained_prefix_sha256": "24fbf19758350627e175ea3f665d40050753b7c7ba2d9c2decb39c72d02f7d58",
+  "allocation_released_bytes": 0,
+  "volume_free_delta_bytes": 10530816,
+  "published_sha256": {
+    "second.bin": "416cfff80cdfe5629ba055d12571177c329e7e9700148d2faf8eff595f197362"
+  },
+  "checkpoint": {
+    "completed": 0,
+    "done": false,
+    "index": 0,
+    "pending": "Staged",
+    "recordedLength": 8390102
+  },
+  "staged_checks": {}
+}

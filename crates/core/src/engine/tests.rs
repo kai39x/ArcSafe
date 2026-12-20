@@ -1316,7 +1316,7 @@ fn failed_publication_preserves_existing_name_and_staged_payload() -> Result<()>
     let final_path = root.path().join("final");
     fs::write(&staged, b"verified payload")?;
     fs::write(&final_path, b"already present")?;
-    assert!(fsops::publish(&staged, &final_path).is_err());
+    assert!(fsops::publish(&staged, &final_path, Mode::Safe).is_err());
     assert_eq!(fs::read(staged)?, b"verified payload");
     assert_eq!(fs::read(final_path)?, b"already present");
     Ok(())

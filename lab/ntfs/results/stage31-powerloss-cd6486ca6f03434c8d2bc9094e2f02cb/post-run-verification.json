@@ -1,0 +1,11 @@
+{
+  "official_base_sha256": "2d175924c8e647969a82e36f931b22397108bd94a030e0e947b7e66e47e0be9a",
+  "portable_sha256": {
+    "ArcSafe-Windows-x64.zip": "37619e417a3bd9a4bc05754a3aa6440fa5f64f5bc72def583f94a0e26aa45899",
+    "ArcSafe-Windows-x64/arcsafe.exe": "e2957e0dc63825d0e5c2ecdaa4b3662104412bc6ad22164873803a19d2af29d6",
+    "ArcSafe-Windows-x64/arcsafe-gui.exe": "4de417d670994821bb91e37b43a12da83c126a5ac3be946f8d1d0531a2a3cdab"
+  },
+  "verified_after_run": true,
+  "factory_default": "Safe",
+  "run_status": "all-passed"
+}

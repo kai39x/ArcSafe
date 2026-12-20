@@ -1,0 +1,8 @@
+Copy-Item : The parameter is incorrect
+At C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\verification-powerloss.ps1:273 char:5
++     Copy-Item -FromSession $session -LiteralPath "$guestRoot\journal" ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Get-Item], Win32Exception
+    + FullyQualifiedErrorId : System.ComponentModel.Win32Exception,Microsoft.PowerShell.Commands.GetItemCommand
+ 
+

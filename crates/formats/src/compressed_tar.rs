@@ -1,5 +1,6 @@
 //! Locate independently checksummed gzip members, bzip2 streams, XZ streams
-//! and Zstandard frames. TAR groups can restart only at a complete entry.
+//! and Zstandard frames. TAR groups restart at complete entries; single files
+//! can restart at the end of any verified complete compression unit.
 use super::{Check, Entry, Format, MAX_ENTRIES, tar_decoder};
 use anyhow::{Context, Result, ensure};
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
@@ -11,18 +12,21 @@ pub struct Unit {
 }
 
 pub fn units(file: &mut (impl Read + Seek), format: Format) -> Result<Vec<Unit>> {
-    ensure!(format.compressed_tar(), "Expected compressed TAR");
+    ensure!(
+        format.compressed_tar() || format.single_compressed(),
+        "Expected compressed stream"
+    );
     let length = file.seek(SeekFrom::End(0))?;
     let mut input = BufReader::with_capacity(128 * 1024, file);
     let mut start = 0;
     let mut decoded_end = 0u64;
     let mut result = Vec::new();
     while start < length {
-        ensure!(result.len() < MAX_ENTRIES, "Too many compressed TAR units");
+        ensure!(result.len() < MAX_ENTRIES, "Too many compression units");
         input.seek(SeekFrom::Start(start))?;
         let header = input.fill_buf()?;
         let size = match format {
-            Format::TarGzip => {
+            Format::TarGzip | Format::Gzip => {
                 ensure!(
                     header.starts_with(b"\x1f\x8b\x08"),
                     "Invalid gzip member boundary"
@@ -32,14 +36,14 @@ pub fn units(file: &mut (impl Read + Seek), format: Format) -> Result<Vec<Unit>>
                     &mut io::sink(),
                 )?
             }
-            Format::TarBzip2 => {
+            Format::TarBzip2 | Format::Bzip2 => {
                 ensure!(header.starts_with(b"BZh"), "Invalid bzip2 stream boundary");
                 io::copy(
                     &mut bzip2::bufread::BzDecoder::new(&mut input),
                     &mut io::sink(),
                 )?
             }
-            Format::TarXz => {
+            Format::TarXz | Format::Xz => {
                 ensure!(
                     header.starts_with(b"\xfd7zXZ\0")
                         && header.get(7).is_some_and(|b| matches!(b, 1 | 4 | 10)),
@@ -47,7 +51,7 @@ pub fn units(file: &mut (impl Read + Seek), format: Format) -> Result<Vec<Unit>>
                 );
                 xz_unit(&mut input)?
             }
-            Format::TarZstd => {
+            Format::TarZstd | Format::Zstd => {
                 ensure!(
                     header.starts_with(b"\x28\xb5\x2f\xfd")
                         && header.get(4).is_some_and(|b| b & 4 != 0),
@@ -63,15 +67,45 @@ pub fn units(file: &mut (impl Read + Seek), format: Format) -> Result<Vec<Unit>>
         let end = input.stream_position()?;
         ensure!(
             end > start && end <= length,
-            "Invalid compressed TAR unit extent"
+            "Invalid compression unit extent"
         );
         decoded_end = decoded_end
             .checked_add(size)
-            .context("Decoded TAR length overflow")?;
+            .context("Decoded compression unit length overflow")?;
         result.push(Unit { end, decoded_end });
         start = end;
     }
     Ok(result)
+}
+
+/// Replay complete independent compression units, bounded by the original
+/// compressed byte offsets. No decoder state is required from earlier units.
+pub fn decode_single(
+    file: &mut (impl Read + Seek),
+    format: Format,
+    start: u64,
+    end: u64,
+    visit: impl FnOnce(&mut dyn Read) -> Result<()>,
+) -> Result<()> {
+    ensure!(
+        format.single_compressed() && start < end,
+        "Invalid compressed file interval"
+    );
+    file.seek(SeekFrom::Start(start))?;
+    let mut bounded = file.take(end - start);
+    {
+        let mut decoder = tar_decoder(&mut bounded, format)?;
+        visit(&mut decoder)?;
+        ensure!(
+            io::copy(&mut decoder, &mut io::sink())? == 0,
+            "Incomplete compressed interval"
+        );
+    }
+    ensure!(
+        bounded.limit() == 0,
+        "Compressed interval was not fully consumed"
+    );
+    Ok(())
 }
 
 // The XZ streaming API reports StreamEnd explicitly, even if more streams

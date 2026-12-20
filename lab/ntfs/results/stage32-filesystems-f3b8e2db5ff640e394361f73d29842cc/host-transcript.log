@@ -1,0 +1,28 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261220124853
+Username: KAI\PCD
+RunAs User: KAI\PCD
+Configuration Name: 
+Machine: KAI (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\stage32-volume-lab.ps1 -RunId f3b8e2db5ff640e394361f73d29842cc
+Process ID: 29032
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+PASS exFAT: Safe process interruption, resume, SHA-256 and capability refusal
+PASS FAT32: Safe process interruption, resume, SHA-256 and capability refusal
+PS>TerminatingError(Format-Volume): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The specified file system is not supported
+Activity ID: {e186565d-900c-0009-90a7-86e10c90dd01}"
+PASS ReFS: Safe process interruption, resume, SHA-256 and capability refusal
+ Format-Volume -Partition $partition -FileSystem $filesystem -NewFileSystemLabel 'ArcSafe32' -Confirm:$false
+**********************
+Windows PowerShell transcript end
+End time: 20261220124924
+**********************

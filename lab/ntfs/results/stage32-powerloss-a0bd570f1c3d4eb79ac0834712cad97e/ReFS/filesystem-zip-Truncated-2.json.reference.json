@@ -1,0 +1,25 @@
+{
+  "phase": 32,
+  "profile": "filesystem-zip",
+  "parts": [
+    "sample.zip"
+  ],
+  "selected": "sample.zip",
+  "sourceHashes": {
+    "sample.zip": "dca9a78f3d4190f7bd0ee85459032a7a15547d3d7452369c4f818b67345fa178"
+  },
+  "expected": {
+    "first.bin": "43cd642b49db37ee0564adcd90d914995dfbcdba36cd976e0822614c916364dc",
+    "second.bin": "416cfff80cdfe5629ba055d12571177c329e7e9700148d2faf8eff595f197362"
+  },
+  "cuts": [
+    4194344,
+    0
+  ],
+  "prefixHashes": {
+    "8390102": "dca9a78f3d4190f7bd0ee85459032a7a15547d3d7452369c4f818b67345fa178",
+    "4194344": "e934f3f17949d907d27a619d0ea52ba3446c367a6d8578e8ac806bd3566b8cb8",
+    "0": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "flags": []
+}

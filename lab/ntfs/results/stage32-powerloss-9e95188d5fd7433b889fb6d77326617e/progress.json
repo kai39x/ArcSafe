@@ -1,0 +1,9 @@
+﻿[
+    {
+        "filesystem":  "exFAT",
+        "root":  "C:\\Users\\PCD\\Downloads\\ArcSafe\\target\\verification-privileged-a8308ff3eb7b4e78880e6f40331c6771",
+        "cliSha256":  "92064D6DBBA4E7BC65F08B769C342B1C9332A4CC3295EC4E0A70BDCF26A2B9A5",
+        "status":  "FAIL",
+        "error":  "4 diagnostic cold-boot cases failed"
+    }
+]

@@ -1,0 +1,26 @@
+{
+  "phase": 30,
+  "profile": "file-zst-single",
+  "codec": "zst",
+  "layout": "single",
+  "parts": [
+    "disk.img.zst"
+  ],
+  "selected": "disk.img.zst",
+  "sourceHashes": {
+    "disk.img.zst": "c7f2e0297fee21e912327dedb9f9b33e8deeacfba2c84ab39480eb64fd10732c"
+  },
+  "expected": {
+    "disk.img": "eda7d1388fd91abf17fe17adbbb513d8c08060eb93ef6e8b88c154e8342eab63"
+  },
+  "checkpoints": [
+    {
+      "input": 2132033,
+      "output": 2131968,
+      "prefixSha256": "eda7d1388fd91abf17fe17adbbb513d8c08060eb93ef6e8b88c154e8342eab63"
+    }
+  ],
+  "flags": [
+    "--hole-punch"
+  ]
+}

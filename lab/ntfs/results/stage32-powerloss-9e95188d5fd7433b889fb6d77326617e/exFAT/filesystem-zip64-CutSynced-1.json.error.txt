@@ -1,0 +1,20 @@
+Cold-boot verification failed: arcsafe.exe : ArcSafe: Expected output is missing at 
+\\?\R:\ArcSafeCases\Verification-d80679ef7c3e4910867bc6d5347cf0df\out\second.bin
+At line:60 char:29
++ ... { $status = & "$root\arcsafe.exe" status "$root\journal" --verify-jso ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ArcSafe: Expect...\out\second.bin:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+At C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\verification-powerloss.ps1:422 char:35
++ ... tusError) { throw "Cold-boot verification failed: $($after.statusErro ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Cold-boot verif...iveCommandError:String) [], RuntimeException
+    + FullyQualifiedErrorId : Cold-boot verification failed: arcsafe.exe : ArcSafe: Expected output is missing at 
+\\?\R:\ArcSafeCases\Verification-d80679ef7c3e4910867bc6d5347cf0df\out\second.bin
+At line:60 char:29
++ ... { $status = & "$root\arcsafe.exe" status "$root\journal" --verify-jso ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ArcSafe: Expect...\out\second.bin:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+

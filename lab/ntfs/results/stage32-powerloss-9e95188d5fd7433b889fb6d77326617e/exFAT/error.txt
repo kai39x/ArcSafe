@@ -1,0 +1,8 @@
+4 diagnostic cold-boot cases failed
+At C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\verification-vm-matrix.ps1:334 char:31
++ ... es.Count) { throw "$($failedCases.Count) diagnostic cold-boot cases f ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (4 diagnostic cold-boot cases failed:String) [], RuntimeException
+    + FullyQualifiedErrorId : 4 diagnostic cold-boot cases failed
+ 
+

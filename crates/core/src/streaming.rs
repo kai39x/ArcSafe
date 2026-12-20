@@ -3,7 +3,7 @@
 //! The dictionary is recovered from the verified durable output prefix.
 use anyhow::{Context, Result, ensure};
 use arcsafe_deflate::Decoder;
-use arcsafe_formats::{Check, Damage, Entry};
+use arcsafe_formats::{Check, Damage, Entry, Format};
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 
@@ -64,6 +64,9 @@ pub(crate) fn index(
     target: u64,
 ) -> Result<Vec<Chunk>> {
     let extent = entry.extent.as_ref().context("Missing Deflate extent")?;
+    if let Some(format) = Format::from_single_method(extent.method) {
+        return index_single(source, entry, format);
+    }
     if extent.method == 0 {
         return index_stored(source, entry, target);
     }
@@ -121,6 +124,79 @@ pub(crate) fn index(
         matches!(entry.check, Check::Crc32(expected) if expected == crc.finalize()),
         Damage("Archive payload CRC mismatch")
     );
+    Ok(chunks)
+}
+
+fn index_single(
+    source: &mut (impl Read + Seek),
+    entry: &Entry,
+    format: Format,
+) -> Result<Vec<Chunk>> {
+    let extent = entry.extent.as_ref().context("Missing compressed extent")?;
+    let units = arcsafe_formats::compressed_tar::units(source, format)?;
+    let mut chunks = Vec::new();
+    let mut input = 0u64;
+    let mut output = 0u64;
+    let mut total = blake3::Hasher::new();
+    let mut buffer = vec![0; 128 * 1024];
+    for unit in units {
+        // Keep empty or very small units with a following interval, so each
+        // intermediate authorization advances the output and releases clusters.
+        if unit.end != extent.packed
+            && (unit.decoded_end == output || unit.end / MIB == input / MIB)
+        {
+            continue;
+        }
+        let mut hash = blake3::Hasher::new();
+        let mut decoded = 0u64;
+        arcsafe_formats::compressed_tar::decode_single(
+            source,
+            format,
+            input,
+            unit.end,
+            |reader| {
+                loop {
+                    let n = reader.read(&mut buffer)?;
+                    if n == 0 {
+                        break;
+                    }
+                    decoded = decoded
+                        .checked_add(n as u64)
+                        .context("Compressed payload length overflow")?;
+                    ensure!(
+                        decoded <= unit.decoded_end - output,
+                        Damage("Compressed unit exceeded planned output")
+                    );
+                    hash.update(&buffer[..n]);
+                    total.update(&buffer[..n]);
+                }
+                Ok(())
+            },
+        )?;
+        ensure!(
+            decoded == unit.decoded_end - output,
+            Damage("Invalid compressed unit length")
+        );
+        chunks.push(Chunk {
+            input: unit.end,
+            output: unit.decoded_end,
+            bits: 0,
+            hash: hash.finalize().to_hex().to_string(),
+        });
+        input = unit.end;
+        output = unit.decoded_end;
+    }
+    ensure!(
+        input == extent.packed
+            && output == entry.size
+            && matches!(&entry.check, Check::Blake3(expected) if expected == total.finalize().to_hex().as_str()),
+        Damage("Compressed file restart index differs from the Safe inventory")
+    );
+    ensure!(
+        extent.packed >= MIB,
+        "Compressed file has no aligned release range"
+    );
+    validate(entry, &chunks)?;
     Ok(chunks)
 }
 
@@ -184,6 +260,41 @@ pub(crate) fn decode(
     let start_in = previous.map_or(0, |p| p.input);
     let start_out = previous.map_or(0, |p| p.output);
     let bits = previous.map_or(0, |p| p.bits);
+    if let Some(format) = Format::from_single_method(extent.method) {
+        let target = &chunks[index];
+        let mut size = 0u64;
+        let mut hash = blake3::Hasher::new();
+        let mut buffer = vec![0; 128 * 1024];
+        arcsafe_formats::compressed_tar::decode_single(
+            source,
+            format,
+            start_in,
+            target.input,
+            |reader| {
+                loop {
+                    let n = reader.read(&mut buffer)?;
+                    if n == 0 {
+                        break;
+                    }
+                    size = size
+                        .checked_add(n as u64)
+                        .context("Compressed checkpoint overflow")?;
+                    ensure!(
+                        size <= target.output - start_out,
+                        Damage("Compressed checkpoint output exceeded")
+                    );
+                    hash.update(&buffer[..n]);
+                    write(&buffer[..n])?;
+                }
+                Ok(())
+            },
+        )?;
+        ensure!(
+            size == target.output - start_out && hash.finalize().to_hex().as_str() == target.hash,
+            Damage("Compressed checkpoint digest differs")
+        );
+        return Ok(());
+    }
     if extent.method == 0 {
         let target = &chunks[index];
         source.seek(SeekFrom::Start(extent.data + start_in))?;
@@ -266,7 +377,8 @@ pub(crate) fn decode(
 pub(crate) fn validate(entry: &Entry, chunks: &[Chunk]) -> Result<()> {
     let extent = entry.extent.as_ref().context("Missing Deflate extent")?;
     ensure!(
-        matches!(extent.method, 0 | 8) && !chunks.is_empty(),
+        (matches!(extent.method, 0 | 8) || Format::from_single_method(extent.method).is_some())
+            && !chunks.is_empty(),
         "Invalid streaming index"
     );
     let mut input = 0;
@@ -288,6 +400,10 @@ pub(crate) fn validate(entry: &Entry, chunks: &[Chunk]) -> Result<()> {
         ensure!(
             extent.method != 0 || (c.input == c.output && c.bits == 0),
             "Invalid stored checkpoint"
+        );
+        ensure!(
+            Format::from_single_method(extent.method).is_none() || (c.input > input && c.bits == 0),
+            "Invalid independent compressed unit checkpoint"
         );
         let bit_position = u128::from(c.input) * 8 - u128::from(c.bits);
         ensure!(

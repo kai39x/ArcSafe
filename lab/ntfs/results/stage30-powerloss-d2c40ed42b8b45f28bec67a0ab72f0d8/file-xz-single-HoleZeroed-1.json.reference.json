@@ -1,0 +1,26 @@
+{
+  "phase": 30,
+  "profile": "file-xz-single",
+  "codec": "xz",
+  "layout": "single",
+  "parts": [
+    "disk.img.xz"
+  ],
+  "selected": "disk.img.xz",
+  "sourceHashes": {
+    "disk.img.xz": "e6231d84c0b47971d87a4b9a70b0eface2b05da47f1998de610f476f131709dc"
+  },
+  "expected": {
+    "disk.img": "eda7d1388fd91abf17fe17adbbb513d8c08060eb93ef6e8b88c154e8342eab63"
+  },
+  "checkpoints": [
+    {
+      "input": 2130956,
+      "output": 2131968,
+      "prefixSha256": "eda7d1388fd91abf17fe17adbbb513d8c08060eb93ef6e8b88c154e8342eab63"
+    }
+  ],
+  "flags": [
+    "--hole-punch"
+  ]
+}

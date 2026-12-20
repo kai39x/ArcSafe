@@ -1,0 +1,93 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261220125850
+Username: KAI\PCD
+RunAs User: KAI\PCD
+Configuration Name: 
+Machine: KAI (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\stage32-privileged.ps1 -RunId 0244e43a17094e1a8f99e10052ac884f
+Process ID: 5532
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-b7436c6c3c9842dbb8d31477ad65fc3d] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-b7436c6c3c9842dbb8d31477ad65fc3d] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-b7436c6c3c9842dbb8d31477ad65fc3d] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+cold: source prefix, journal and outputs verified; 0 source allocation bytes released
+final: source prefix, journal and outputs verified; 8392704 source allocation bytes released
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage32-powerloss-0244e43a17094e1a8f99e10052ac884f\ReFS\filesystem-zip-StageWriting-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-2896144be6014c3ea819f62cf22d3bb9
+PASS filesystem-zip-StageWriting-1 (1/40)
+
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-b7436c6c3c9842dbb8d31477ad65fc3d] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+cold: source prefix, journal and outputs verified; 0 source allocation bytes released
+final: source prefix, journal and outputs verified; 8392704 source allocation bytes released
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage32-powerloss-0244e43a17094e1a8f99e10052ac884f\ReFS\filesystem-zip-Renamed-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-91cf079318ed4a3bbb1b561a06eda6a5
+PASS filesystem-zip-Renamed-1 (2/40)
+
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-b7436c6c3c9842dbb8d31477ad65fc3d] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+cold: source prefix, journal and outputs verified; 0 source allocation bytes released
+final: source prefix, journal and outputs verified; 8392704 source allocation bytes released
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage32-powerloss-0244e43a17094e1a8f99e10052ac884f\ReFS\filesystem-zip-Published-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-2217e6cdb81040f58206b705d64dfb7a
+PASS filesystem-zip-Published-1 (3/40)
+
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-b7436c6c3c9842dbb8d31477ad65fc3d] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+cold: source prefix, journal and outputs verified; 0 source allocation bytes released
+final: source prefix, journal and outputs verified; 8392704 source allocation bytes released
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage32-powerloss-0244e43a17094e1a8f99e10052ac884f\ReFS\filesystem-zip-BeforeTruncate-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-91ae802afb114e31a70ab1c579cf1583
+PASS filesystem-zip-BeforeTruncate-1 (4/40)
+
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-b7436c6c3c9842dbb8d31477ad65fc3d] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+PS>TerminatingError(): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: ArcSafe: Original archive fingerprint differs"
+>> TerminatingError(): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: ArcSafe: Original archive fingerprint differs"
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-56357623d4524a81ae7c201d92b8b390
+PS>TerminatingError(): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: ArcSafe: Original archive fingerprint differs"
+Case failed filesystem-zip-Truncated-1 : ArcSafe: Original archive fingerprint differs
+Dedicated guest retained for inspection: ArcSafe-Verification-b7436c6c3c9842dbb8d31477ad65fc3d
+PS>TerminatingError(): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: ArcSafe: Original archive fingerprint differs"
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-52865c4492714e80847614011b6d494d] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-52865c4492714e80847614011b6d494d] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-52865c4492714e80847614011b6d494d] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+PS>TerminatingError(Copy-Item): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The parameter is incorrect"
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-44d626b6a69e480cb6fbbe53c94b5198
+PS>TerminatingError(Copy-Item): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The parameter is incorrect"
+Case failed filesystem-zip-StageWriting-1 : The parameter is incorrect
+Dedicated guest retained for inspection: ArcSafe-Verification-52865c4492714e80847614011b6d494d
+PS>TerminatingError(Copy-Item): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The parameter is incorrect"
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-dca8210c6569432d97ab85041083cc96] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-dca8210c6569432d97ab85041083cc96] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+
+PS>TerminatingError(): "Unexpected guest data volume"
+>> TerminatingError(): "Unexpected guest data volume"
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-9aa721128b97450b86c43d11d15e75c8
+PS>TerminatingError(): "Unexpected guest data volume"
+Case failed filesystem-zip-StageWriting-1 : Unexpected guest data volume
+Dedicated guest retained for inspection: ArcSafe-Verification-dca8210c6569432d97ab85041083cc96
+PS>TerminatingError(): "Unexpected guest data volume"
+**********************
+Windows PowerShell transcript end
+End time: 20261220131115
+**********************

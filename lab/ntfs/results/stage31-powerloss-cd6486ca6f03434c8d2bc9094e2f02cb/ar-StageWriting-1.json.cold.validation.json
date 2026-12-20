@@ -1,0 +1,19 @@
+{
+  "source_sha256": {
+    "sample.ar": "73d2a414b2797c6e65cdee021deea00fe7f89dff6dedadc22defd6b1ebf95b18"
+  },
+  "journal_sha256": "7a69aecdb932abdc12b7f4eefbe2c13129f4f2f035fc48bf292d86a2417f5359",
+  "torn_journal_bytes": 0,
+  "source_length": 4194436,
+  "allocation_released_bytes": 0,
+  "volume_free_delta_bytes": -8192,
+  "published_sha256": {},
+  "checkpoint": {
+    "completed": 0,
+    "done": false,
+    "index": null,
+    "pending": null,
+    "recordedLength": 4194436
+  },
+  "staged_checks": {}
+}

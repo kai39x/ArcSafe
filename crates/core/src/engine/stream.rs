@@ -209,7 +209,7 @@ pub(super) fn run_member(
     record_staged(journal, index, hash, hook)?;
     publish_staged(journal, Some(source), observer, hook)?;
     let expected = stamp(source)?;
-    cut(source, None, journal, expected, observer, hook)
+    cut(source, None, journal, expected, false, observer, hook)
 }
 
 #[cfg(windows)]

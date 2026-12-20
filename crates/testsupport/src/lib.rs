@@ -76,7 +76,7 @@ pub fn zstd(source: &Path, dest: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Compress consecutive slices of a generated TAR into independent units.
+/// Compress consecutive slices of generated data into independent units.
 pub fn compressed_tar_units(
     path: &Path,
     codec: &str,
@@ -133,6 +133,23 @@ pub fn seven_zip(path: &Path, entries: &[(&str, &[u8])], solid: bool) -> Result<
         } else {
             writer.push_archive_entry(ArchiveEntry::new_file(name), Some(Cursor::new(bytes)))?;
         }
+    }
+    writer.finish()?.sync_all()?;
+    Ok(())
+}
+
+pub fn seven_zip_codec(path: &Path, entries: &[(&str, &[u8])], codec: &str) -> Result<()> {
+    use sevenz_rust2::{ArchiveEntry, ArchiveWriter, EncoderConfiguration, EncoderMethod};
+    let method = match codec {
+        "ppmd" => EncoderMethod::PPMD,
+        "lz4" => EncoderMethod::LZ4,
+        "brotli" => EncoderMethod::BROTLI,
+        _ => anyhow::bail!("Unsupported fixture codec"),
+    };
+    let mut writer = ArchiveWriter::create(path)?;
+    writer.set_content_methods(vec![EncoderConfiguration::new(method)]);
+    for &(name, bytes) in entries {
+        writer.push_archive_entry(ArchiveEntry::new_file(name), Some(Cursor::new(bytes)))?;
     }
     writer.finish()?.sync_all()?;
     Ok(())

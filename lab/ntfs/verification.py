@@ -106,7 +106,7 @@ def make_reference(root, phase):
 
 
 def start_case(cli, root, reference, expected, flags, target=None, occurrence=1, corrupt=False,
-               headroom=None):
+               headroom=None, journal_evidence=None):
     parts = [Path(shutil.copyfile(path, root / path.name)) for path in reference]
     selected = parts[1] if len(parts) > 1 else parts[0]
     output, journal = root / "out", root / "job.journal"
@@ -146,6 +146,9 @@ def start_case(cli, root, reference, expected, flags, target=None, occurrence=1,
                            "--mode", "max-space", *flags, "--yes", "--checkpoint-stdio"], checkpoint)
     assert killed == (target is not None), (target, occurrence, log)
     raw, records, torn = frames(journal)
+    if journal_evidence is not None:
+        journal_evidence.mkdir(parents=True, exist_ok=True)
+        (journal_evidence / 'stopped.journal').write_bytes(raw)
     record_kinds = [next(iter(record)) if isinstance(record, dict) else record
                     for _, _, record in records[1:]]
     if target == "JournalMidWrite":
@@ -188,6 +191,8 @@ def start_case(cli, root, reference, expected, flags, target=None, occurrence=1,
     evidence.update(final_checkpoint=final, final_hashes=expected,
                     final_source=source_hashes(parts), final_journal_sha256=hash_file(journal),
                     source_allocation_released=initial_alloc - sum(allocation(p) for p in parts if p.exists()))
+    if journal_evidence is not None:
+        (journal_evidence / 'final.journal').write_bytes(journal.read_bytes())
     if target is None:
         evidence.update(checkpoints=checkpoints, preflight=plan, log=log)
     return evidence

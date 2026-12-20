@@ -1,0 +1,23 @@
+﻿[
+    {
+        "filesystem":  "ReFS",
+        "root":  "C:\\Users\\PCD\\Downloads\\ArcSafe\\target\\verification-privileged-6ee173e21940475ea63c067576ebd3fc",
+        "cliSha256":  "447392BE036F17087D5CC2C20B4DAF3D9EAC509B61DB69FA618952A3B44476AA",
+        "status":  "FAIL",
+        "error":  "ArcSafe: Original archive fingerprint differs"
+    },
+    {
+        "filesystem":  "exFAT",
+        "root":  "C:\\Users\\PCD\\Downloads\\ArcSafe\\target\\verification-privileged-5ce4ad8ee0894934a7f247f23d0ec560",
+        "cliSha256":  "7E765C1313667DB66992A4F73086F078B9702773770A95D9BEA7E9ABEFA3D8E6",
+        "status":  "FAIL",
+        "error":  "The parameter is incorrect"
+    },
+    {
+        "filesystem":  "FAT32",
+        "root":  "C:\\Users\\PCD\\Downloads\\ArcSafe\\target\\verification-privileged-499b572e1680446081de5da882e0d909",
+        "cliSha256":  "7E765C1313667DB66992A4F73086F078B9702773770A95D9BEA7E9ABEFA3D8E6",
+        "status":  "FAIL",
+        "error":  "Unexpected guest data volume"
+    }
+]

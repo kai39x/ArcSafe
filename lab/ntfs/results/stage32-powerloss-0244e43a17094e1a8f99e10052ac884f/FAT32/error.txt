@@ -1,0 +1,8 @@
+Unexpected guest data volume
+At C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\verification-powerloss.ps1:106 char:5
++     Invoke-Command -Session $session -ArgumentList $Filesystem -Scrip ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Unexpected guest data volume:String) [], RuntimeException
+    + FullyQualifiedErrorId : Unexpected guest data volume
+ 
+

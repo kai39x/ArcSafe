@@ -140,19 +140,23 @@ pub fn ensure_dir(path: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn publish(from: &Path, to: &Path) -> Result<()> {
+pub fn publish(from: &Path, to: &Path, _mode: crate::Mode) -> Result<()> {
     #[cfg(target_os = "linux")]
-    rustix::fs::renameat_with(
-        rustix::fs::CWD,
-        from,
-        rustix::fs::CWD,
-        to,
-        rustix::fs::RenameFlags::NOREPLACE,
-    )
-    .with_context(|| format!("Atomic publication failed for {}", to.display()))?;
-    #[cfg(windows)]
+    if _mode == crate::Mode::MaxSpace {
+        // Preserve the qualified single-rename protocol for destructive jobs.
+        return rustix::fs::renameat_with(
+            rustix::fs::CWD,
+            from,
+            rustix::fs::CWD,
+            to,
+            rustix::fs::RenameFlags::NOREPLACE,
+        )
+        .with_context(|| format!("Atomic publication failed for {}", to.display()));
+    }
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
     {
-        // Use a same-volume no-replace move, as for journal publication.
+        // Use the same no-replace publication mechanism as the journal. On
+        // Unix Safe it can fall back to a hard link on older filesystems.
         // The journal owns the staged payload across failures and retries.
         let mut staged = tempfile::TempPath::try_from_path(from)?;
         staged.disable_cleanup(true);
@@ -161,7 +165,7 @@ pub fn publish(from: &Path, to: &Path) -> Result<()> {
             .map_err(|e| e.error)
             .with_context(|| format!("Atomic publication failed for {}", to.display()))?;
     }
-    #[cfg(not(any(target_os = "linux", windows)))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
     {
         fs::hard_link(from, to)
             .with_context(|| format!("Atomic publication failed for {}", to.display()))?;
@@ -194,13 +198,15 @@ pub fn max_reason(
             "Archive, output and journal must be on the same filesystem"
         )
     );
-    let kind = rustix::fs::fstatfs(file)?.f_type as u64;
-    // Native local filesystems with directory fsync and exclusive rename.
+    let capabilities = crate::filesystem::inspect(file)?;
     ensure!(
-        matches!(kind, 0xef53 | 0x5846_5342 | 0x9123_683e),
+        capabilities.truncation,
         Refusal::new(
             RefusalKind::Filesystem,
-            "Max-Space requires a supported local Linux filesystem (ext family, XFS or Btrfs)"
+            format!(
+                "No qualified durable release protocol for {}. Choose Safe.",
+                capabilities.name
+            )
         )
     );
     Ok(())
@@ -239,9 +245,21 @@ pub fn max_reason_sparse(
             "Max-Space requires a regular, uncompressed, non-sparse, non-EFS archive"
         )
     );
+    let capabilities = crate::filesystem::inspect(file)?;
     ensure!(
-        arcsafe_ntfs::is_ntfs(file)?,
-        Refusal::new(RefusalKind::Filesystem, "Max-Space requires local NTFS")
+        capabilities.truncation && (!allow_sparse || capabilities.hole_punching),
+        Refusal::new(
+            RefusalKind::Filesystem,
+            format!(
+                "{} lacks a qualified {} release protocol on this volume. Choose Safe.",
+                capabilities.name,
+                if allow_sparse {
+                    "sparse"
+                } else {
+                    "durable truncation"
+                }
+            )
+        )
     );
     single_link(file)?;
     for path in [archive, out, journal] {
@@ -255,15 +273,21 @@ pub fn max_reason_sparse(
         );
         same_device(file, path)?;
     }
+    let named = open_named(archive, false)?;
+    let same = if capabilities.name.eq_ignore_ascii_case("NTFS") {
+        ntfs_id(file)? == ntfs_id(&named)?
+    } else {
+        windows_release_id(file)? == windows_release_id(&named)?
+    };
     ensure!(
-        ntfs_id(file)? == ntfs_id(&open_named(archive, false)?)?,
+        same,
         Refusal::new(RefusalKind::SourcePath, "Archive path identity changed")
     );
     Ok(())
 }
 
 #[cfg(windows)]
-fn open_named(path: &Path, write: bool) -> Result<File> {
+pub(crate) fn open_named(path: &Path, write: bool) -> Result<File> {
     use std::os::windows::fs::OpenOptionsExt;
     let mut opts = OpenOptions::new();
     if write {
@@ -295,11 +319,75 @@ pub fn flush_dir(source: &File, path: &Path) -> Result<()> {
 
 #[cfg(windows)]
 pub fn ntfs_id(file: &File) -> Result<(String, u64)> {
+    ensure!(
+        arcsafe_ntfs::is_ntfs(file)?,
+        "Expected the NTFS identity protocol"
+    );
     let info = arcsafe_ntfs::file_info(file)?;
     Ok((
         arcsafe_ntfs::local_volume(file)?,
         (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow),
     ))
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub(crate) struct WindowsReleaseIdentity {
+    pub filesystem: String,
+    volume: String,
+    serial: u64,
+    file_id: [u8; 16],
+}
+
+pub(crate) fn candidate_filesystem(name: &str) -> bool {
+    cfg!(all(windows, feature = "windows-refs")) && name.eq_ignore_ascii_case("ReFS")
+        || cfg!(all(windows, feature = "lab-fat-release")) && matches!(name, "FAT32" | "exFAT")
+}
+
+#[cfg(windows)]
+pub(crate) fn windows_release_id(file: &File) -> Result<WindowsReleaseIdentity> {
+    let capabilities = crate::filesystem::inspect(file)?;
+    ensure!(
+        capabilities.truncation && candidate_filesystem(&capabilities.name),
+        "No qualified Windows identity protocol for {}",
+        capabilities.name
+    );
+    let (serial, file_id) = if capabilities.name.eq_ignore_ascii_case("ReFS") {
+        arcsafe_ntfs::file_id_128(file)?
+    } else {
+        // FAT's directory-entry-derived ID is only used in the disposable lab.
+        let info = arcsafe_ntfs::file_info(file)?;
+        let id = (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow);
+        let mut bytes = [0; 16];
+        bytes[..8].copy_from_slice(&id.to_le_bytes());
+        (u64::from(info.dwVolumeSerialNumber), bytes)
+    };
+    ensure!(file_id != [0; 16], "Missing source file identity");
+    Ok(WindowsReleaseIdentity {
+        filesystem: capabilities.name,
+        volume: arcsafe_ntfs::local_volume(file)?,
+        serial,
+        file_id,
+    })
+}
+
+#[cfg(windows)]
+pub(crate) fn verify_windows_source(plan: &crate::plan::Plan, file: &File) -> Result<()> {
+    if let Some(id) = &plan.windows_source {
+        ensure!(
+            *id == windows_release_id(file)?,
+            "Windows source identity changed"
+        );
+        ensure!(
+            *id == windows_release_id(&open_named(&plan.archive, false)?)?,
+            "Archive path identity changed"
+        );
+    } else {
+        ensure!(
+            plan.ntfs_source.as_ref() == Some(&ntfs_id(file)?),
+            "NTFS source identity changed"
+        );
+    }
+    Ok(())
 }
 
 #[cfg(not(any(target_os = "linux", windows)))]
@@ -424,18 +512,30 @@ pub fn doctor(path: &Path) -> Result<String> {
     let path = path.canonicalize()?;
     ensure!(path.is_dir(), "Doctor expects a directory");
     let stats = fs2::statvfs(&path)?;
+    let caps = crate::filesystem::at_path(&path)?;
+    #[cfg(windows)]
+    let sync = open_named(&path, true).and_then(|dir| Ok(dir.sync_all()?));
+    #[cfg(not(windows))]
     let sync = sync_dir(&path);
-    let dir_sync = if cfg!(unix) {
-        sync.map_or_else(|err| format!("{err:#}"), |()| "available".into())
-    } else {
-        "unvalidated on this platform".into()
+    let dir_sync = sync.map_or_else(|err| format!("{err:#}"), |()| "available".into());
+    let flag = |value: Option<bool>| match value {
+        Some(true) => "yes",
+        Some(false) => "no",
+        None => "unknown",
     };
     Ok(format!(
-        "Platform: {}\nDirectory: {}\nFree bytes: {}\nAllocation unit: {} bytes\nDirectory sync: {}",
+        "Platform: {}\nDirectory: {}\nFree bytes: {}\nAllocation unit: {} bytes\nDirectory sync: {}\nFilesystem: {}\nMaximum file bytes: {}\nSparse files: {}\nHard links: {}\nQualified truncation: {}\nQualified hole punching: {}",
         std::env::consts::OS,
         path.display(),
         stats.available_space(),
         stats.allocation_granularity(),
-        dir_sync
+        dir_sync,
+        caps.name,
+        caps.max_file_bytes
+            .map_or_else(|| "not specified".into(), |n| n.to_string()),
+        flag(caps.sparse_files),
+        flag(caps.hard_links),
+        flag(Some(caps.truncation)),
+        flag(Some(caps.hole_punching))
     ))
 }

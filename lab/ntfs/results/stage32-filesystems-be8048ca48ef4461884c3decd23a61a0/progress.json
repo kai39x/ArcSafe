@@ -1,0 +1,19 @@
+﻿[
+    {
+        "filesystem":  "exFAT",
+        "status":  "PASS",
+        "reason":  null,
+        "volume":  "E"
+    },
+    {
+        "filesystem":  "FAT32",
+        "status":  "PASS",
+        "reason":  null,
+        "volume":  "E"
+    },
+    {
+        "filesystem":  "ReFS",
+        "status":  "NOT RUN",
+        "reason":  "The specified file system is not supported\nActivity ID: {e186565d-900c-0009-90a7-86e10c90dd01}"
+    }
+]

@@ -1,0 +1,34 @@
+{
+  "filesystem": "FAT32",
+  "doctor": "Platform: windows\nDirectory: \\\\?\\E:\\ArcSafe-stage32-lelur2mq\nFree bytes: 2126430208\nAllocation unit: 4096 bytes\nDirectory sync: available\nFilesystem: FAT32\nMaximum file bytes: 4294967295\nSparse files: no\nHard links: no\nQualified truncation: no\nQualified hole punching: no\n",
+  "plan": "Source filesystem: FAT32\nOutput filesystem: FAT32\nOutput maximum file size: 4294967295 bytes\nQualified source release: truncation=false, hole punching=false\nFormat: ZIP\nMode: safe\nArchive bytes: 1171639\nOutput bytes: 268435489\nFree bytes: 2125254656\nEstimated peak additional bytes: 276877312\nLogical source bytes eligible for release: 0\nOutput: \\\\?\\E:\\ArcSafe-stage32-lelur2mq\\out\nJournal: \\\\?\\E:\\ArcSafe-stage32-lelur2mq\\job.journal\nAccepted: the source will be opened read-only.\n",
+  "max_space_refusal": "Source filesystem: FAT32\nOutput filesystem: FAT32\nOutput maximum file size: 4294967295 bytes\nQualified source release: truncation=false, hole punching=false\nAdaptive strategy: Truncation\nTruncation estimate: unavailable\nSparse streaming estimate: unavailable\nFormat: ZIP\nMode: max-space\nArchive bytes: 1171639\nOutput bytes: 268435489\nFree bytes: 2125254656\nExpected source allocation release: unavailable\nOutput: \\\\?\\E:\\ArcSafe-stage32-lelur2mq\\out\nJournal: \\\\?\\E:\\ArcSafe-stage32-lelur2mq\\out.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nRefused: FAT32 lacks a qualified durable truncation release protocol on this volume. Choose Safe.\nTry --mode safe with enough free space.\n",
+  "source_sha256": "a84a6d7d76000367cf395b242fe5d51bbb4ca991b0427710a9cf782d9ed694b9",
+  "outputs": {
+    "日本語 文件.txt": "5ea416b98586633545fd6ddf9ba0ae9d816db67957260808666cff2e7308b257",
+    "large.bin": "e4df41e65555a12fcafa8ff3010e144dd14ab557a50e462ef528923214ad8f1f"
+  },
+  "process_kill": true,
+  "cold_journal_sha256": "f4cabe7778af07f14f1f41d94955cf609ef5b2cb18b664b6fb2d5df8e17e73fb",
+  "final_journal_sha256": "3b5d02950045893fb934eb5070618be464fbca4a6c4ce0d9b92c0048a4131808",
+  "cold_checkpoint": {
+    "completed": 1,
+    "done": false,
+    "index": null,
+    "pending": null,
+    "recordedLength": 1171639
+  },
+  "final_checkpoint": {
+    "completed": 2,
+    "done": true,
+    "index": null,
+    "pending": null,
+    "recordedLength": 1171639
+  },
+  "cli_sha256": "47b14299e3afe47d90fef0ec11d03f97cce57ac69949b0fb498ea4093986feef",
+  "fat32_limit": {
+    "refusal": "Source filesystem: FAT32\nOutput filesystem: FAT32\nOutput maximum file size: 4294967295 bytes\nQualified source release: truncation=false, hole punching=false\nFormat: ZIP\nMode: safe\nArchive bytes: 18742082\nOutput bytes: 4294967329\nFree bytes: 1838059520\nOutput: \\\\?\\E:\\ArcSafe-stage32-lelur2mq\\limit-out\nJournal: \\\\?\\E:\\ArcSafe-stage32-lelur2mq\\limit-out.arcsafe-journal\nRefused: FAT32 cannot store \"too-large.bin\": 4294967296 bytes exceeds its maximum file size of 4294967295 bytes\n",
+    "source_sha256": "aefc236699c45c84dbde660990d216bdaa66167a14fec79a798b3ace74d061dd",
+    "selected_small_passed": true
+  }
+}

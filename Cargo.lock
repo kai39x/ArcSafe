@@ -60,6 +60,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "alloc-no-stdlib"
+version = "2.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cc7bb162ec39d46ab1ca8c77bf72e890535becd1751bb45f64c597edb4c8c6b3"
+
+[[package]]
+name = "alloc-stdlib"
+version = "0.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0e76a019e91224d279006ff972f1e984179a6e9feb050adba6ce8274aef23195"
+dependencies = [
+ "alloc-no-stdlib",
+]
+
+[[package]]
 name = "android-activity"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -171,7 +186,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-cli"
-version = "0.2.5"
+version = "0.2.6"
 dependencies = [
  "anyhow",
  "arcsafe-core",
@@ -183,7 +198,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-core"
-version = "0.2.5"
+version = "0.2.6"
 dependencies = [
  "anyhow",
  "arcsafe-deflate",
@@ -207,21 +222,23 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-deflate"
-version = "0.2.5"
+version = "0.2.6"
 dependencies = [
  "zlib-rs",
 ]
 
 [[package]]
 name = "arcsafe-formats"
-version = "0.2.5"
+version = "0.2.6"
 dependencies = [
  "anyhow",
  "blake3",
+ "brotli",
  "bzip2",
  "crc32fast",
  "deflate64",
  "flate2",
+ "lz4_flex",
  "lzma-rust2 0.16.5",
  "rars",
  "serde",
@@ -234,7 +251,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-gui"
-version = "0.2.5"
+version = "0.2.6"
 dependencies = [
  "anyhow",
  "arcsafe-core",
@@ -252,7 +269,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-ntfs"
-version = "0.2.5"
+version = "0.2.6"
 dependencies = [
  "windows-sys 0.61.2",
  "zeroize",
@@ -260,7 +277,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-testsupport"
-version = "0.2.5"
+version = "0.2.6"
 dependencies = [
  "anyhow",
  "bzip2",
@@ -425,6 +442,27 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "brotli"
+version = "8.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5cc91aac060a7a1e25823bdccbfb6af1875b88f17c6daac97894eed8207166b3"
+dependencies = [
+ "alloc-no-stdlib",
+ "alloc-stdlib",
+ "brotli-decompressor",
+]
+
+[[package]]
+name = "brotli-decompressor"
+version = "5.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3a32acac15fe1967bc3986b2a6347dffc965602354ea6f450ad07e8bfd253583"
+dependencies = [
+ "alloc-no-stdlib",
+ "alloc-stdlib",
 ]
 
 [[package]]
@@ -1746,6 +1784,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "lz4_flex"
+version = "0.14.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f56455fff36934a9500d69062aec1c77037179b6f0669e4d5d6b72b84722d6a3"
+dependencies = [
+ "twox-hash",
+]
+
+[[package]]
 name = "lzma-rust2"
 version = "0.16.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2379,6 +2426,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "ppmd-rust"
+version = "1.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4edb17caef3dff99bf51ec861740f49c9f101414b977badc7799eaa8e3f5784c"
+
+[[package]]
 name = "proc-macro-crate"
 version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2721,11 +2774,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b7e6633e9d494e3b8e69b6e806cd76fb19e5d60b7aedcf35ac051e78c4f0c27c"
 dependencies = [
  "aes",
+ "brotli",
  "cbc",
  "crc32fast",
  "getrandom",
  "js-sys",
+ "lz4_flex",
  "lzma-rust2 0.19.0",
+ "ppmd-rust",
  "sha2",
  "wasm-bindgen",
 ]
@@ -3079,6 +3135,12 @@ name = "ttf-parser"
 version = "0.25.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
+
+[[package]]
+name = "twox-hash"
+version = "2.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "86a801b3cea342a06d468c8710662aa29e5e05e4f5c0d62f00bbb7f2ad7941c2"
 
 [[package]]
 name = "type-map"
@@ -4004,6 +4066,7 @@ dependencies = [
  "memchr",
  "nix",
  "pbkdf2",
+ "ppmd-rust",
  "sha1",
  "typed-path",
  "windows-sys 0.61.2",

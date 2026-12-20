@@ -1,0 +1,46 @@
+{
+  "filesystem": "ReFS",
+  "doctor": "Platform: windows\nDirectory: \\\\?\\E:\\ArcSafe-stage32-xa57_iuy\nFree bytes: 66950086656\nAllocation unit: 4096 bytes\nDirectory sync: available\nFilesystem: ReFS\nMaximum file bytes: not specified\nSparse files: yes\nHard links: yes\nQualified truncation: yes\nQualified hole punching: no\n",
+  "plan": "Source filesystem: ReFS\nOutput filesystem: ReFS\nQualified source release: truncation=true, hole punching=false\nFormat: ZIP\nMode: safe\nArchive bytes: 1171639\nOutput bytes: 268435489\nFree bytes: 66948890624\nEstimated peak additional bytes: 276877312\nLogical source bytes eligible for release: 0\nOutput: \\\\?\\E:\\ArcSafe-stage32-xa57_iuy\\out\nJournal: \\\\?\\E:\\ArcSafe-stage32-xa57_iuy\\job.journal\nAccepted: the source will be opened read-only.\n",
+  "max_space_refusal": "Source filesystem: ReFS\nOutput filesystem: ReFS\nQualified source release: truncation=true, hole punching=false\nAdaptive strategy: Truncation\nTruncation estimate: unavailable\nSparse streaming estimate: unavailable\nFormat: ZIP\nMode: max-space\nArchive bytes: 1171639\nOutput bytes: 268435489\nFree bytes: 66948890624\nExpected source allocation release: unavailable\nOutput: \\\\?\\E:\\ArcSafe-stage32-xa57_iuy\\out\nJournal: \\\\?\\E:\\ArcSafe-stage32-xa57_iuy\\out.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nRefused: This filesystem's candidate release protocol only supports ordinary single-volume unencrypted Stored/Deflate ZIP/ZIP64\nTry --mode safe with enough free space.\n",
+  "source_sha256": "05fc992c3913577ae651ba685cf24966419abdff0f5b793e8d62f5acf113ca7e",
+  "outputs": {
+    "日本語 文件.txt": "5ea416b98586633545fd6ddf9ba0ae9d816db67957260808666cff2e7308b257",
+    "large.bin": "e4df41e65555a12fcafa8ff3010e144dd14ab557a50e462ef528923214ad8f1f"
+  },
+  "process_kill": true,
+  "cold_journal_sha256": "007b390e5b21bfe25428539b124754b0555976023500ae01e268b0236cdfceba",
+  "final_journal_sha256": "7006d3ce416bb4f8e1b876ee1b6f1cf6bec154c48256d8f2c6015d8f44068a73",
+  "cold_checkpoint": {
+    "completed": 1,
+    "done": false,
+    "index": null,
+    "pending": null,
+    "recordedLength": 1171639
+  },
+  "final_checkpoint": {
+    "completed": 2,
+    "done": true,
+    "index": null,
+    "pending": null,
+    "recordedLength": 1171639
+  },
+  "cli_sha256": "47b14299e3afe47d90fef0ec11d03f97cce57ac69949b0fb498ea4093986feef",
+  "max_space": {
+    "plan": "Source filesystem: ReFS\nOutput filesystem: ReFS\nQualified source release: truncation=true, hole punching=false\nFormat: ZIP\nMode: max-space\nArchive bytes: 1171639\nOutput bytes: 268435489\nFree bytes: 66675015680\nEstimated peak additional bytes: 276877312\nLogical source bytes eligible for release: 1171639\nExpected source allocation release: unavailable\nOutput: \\\\?\\E:\\ArcSafe-stage32-xa57_iuy\\release-out\nJournal: \\\\?\\E:\\ArcSafe-stage32-xa57_iuy\\release.journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nWarning: The estimate gives no credit for released blocks on this filesystem or allocation layout.\nAccepted: independent extents, supported publication protocol and enough estimated space.\n",
+    "log": "Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nJournal: \\\\?\\E:\\ArcSafe-stage32-xa57_iuy\\release.journal\nAvailable at preflight: 66675015680 bytes\nEstimated peak additional space: 276877312 bytes\nExpected source allocation release: unavailable\nExpected logical bytes released: 1171639 bytes\nRecorded logical bytes released: 0\nRecorded archive allocation released: 0 bytes\n[1/2] \"large.bin\" (268435456 bytes)\nLogical archive bytes released: 1171554\nArchive allocation released: 1171456 bytes\n[2/2] \"日本語 文件.txt\" (33 bytes)\nLogical archive bytes released: 1171639\nArchive allocation released: 1175552 bytes\nExtraction completed.\n",
+    "status": {
+      "completed": 2,
+      "done": true,
+      "index": null,
+      "pending": null,
+      "recordedLength": 0
+    },
+    "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "output_sha256": {
+      "日本語 文件.txt": "5ea416b98586633545fd6ddf9ba0ae9d816db67957260808666cff2e7308b257",
+      "large.bin": "e4df41e65555a12fcafa8ff3010e144dd14ab557a50e462ef528923214ad8f1f"
+    },
+    "journal_sha256": "0a2fc89f6533280107a7580655a6af127b599c070e7590f5e3cbcd2e149c3fb3"
+  }
+}

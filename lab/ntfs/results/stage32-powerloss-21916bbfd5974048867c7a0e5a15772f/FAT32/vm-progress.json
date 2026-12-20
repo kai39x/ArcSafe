@@ -1,0 +1,14 @@
+﻿{
+    "passed":  [
+
+               ],
+    "total":  4,
+    "id":  "bbe62895-95af-406a-bbd0-c828af2006ff",
+    "failed":  [
+                   "filesystem-zip-CutSynced-1",
+                   "filesystem-zip-CutRecorded-1",
+                   "filesystem-zip64-CutSynced-1",
+                   "filesystem-zip64-CutRecorded-1"
+               ],
+    "vm":  "ArcSafe-Verification-17b4b113bdc5466db82655ce142d881f"
+}

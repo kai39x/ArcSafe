@@ -4,8 +4,8 @@
 param(
     [Parameter(Mandatory)][string]$VMName,
     [Parameter(Mandatory)][pscredential]$GuestCredential,
-    [Parameter(Mandatory)][ValidateRange(23,29)][int]$Phase,
-    [ValidateSet('split-stored','split-compressed','stored-hole','stored-stream','stored-adaptive','aes-zip','aes-zip-split','aes-zip64','aes-zip64-split','tar-gz-multi','tar-gz-single','tar-bz2-multi','tar-bz2-single','tar-xz-multi','tar-xz-single','tar-zst-multi','tar-zst-single')][string]$Profile,
+    [Parameter(Mandatory)][ValidateRange(23,32)][int]$Phase,
+    [ValidateSet('split-stored','split-compressed','stored-hole','stored-stream','stored-adaptive','aes-zip','aes-zip-split','aes-zip64','aes-zip64-split','tar-gz-multi','tar-gz-single','tar-bz2-multi','tar-bz2-single','tar-xz-multi','tar-xz-single','tar-zst-multi','tar-zst-single','file-gz-multi','file-gz-single','file-bz2-multi','file-bz2-single','file-xz-multi','file-xz-single','file-zst-multi','file-zst-single','ar','xz.zip','xz.zip64','filesystem-zip','filesystem-zip64')][string]$Profile,
     [Parameter(Mandatory)][string]$Boundary,
     [ValidateRange(1,1000)][int]$Occurrence = 1,
     [Parameter(Mandatory)][string]$CliPath,
@@ -13,7 +13,8 @@ param(
     [Parameter(Mandatory)][switch]$ConfirmLabPowerOff,
     [securestring]$WorkerPassword,
     [string]$BootBaseline,
-    [string]$DataDiskPath
+    [string]$DataDiskPath,
+    [ValidateSet('NTFS','exFAT','FAT32','ReFS')][string]$Filesystem = 'NTFS'
 )
 $ErrorActionPreference = 'Stop'
 if (-not $ConfirmLabPowerOff -or $VMName -notmatch '^ArcSafe-') {
@@ -102,14 +103,15 @@ function Invoke-LabWorker([scriptblock]$Code, [object[]]$Values) {
 }
 
 function Get-BootIdentity {
-    Invoke-Command -Session $session {
+    Invoke-Command -Session $session -ArgumentList $Filesystem -ScriptBlock {
+        param($filesystem)
         $v = Get-Volume -DriveLetter R
         $p = Get-Partition -DriveLetter R
         $d = Get-Disk -Number $p.DiskNumber
-        if ($v.FileSystem -ne 'NTFS' -or $v.FileSystemLabel -cne 'ArcSafeLab' -or $d.IsSystem -or $d.IsBoot) {
+        if ($v.FileSystem -ine $filesystem -or $v.FileSystemLabel -ine 'ArcSafeLab' -or $d.IsSystem -or $d.IsBoot) {
             throw 'Unexpected guest data volume'
         }
-        @{boot=(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToString('o');
+        @{filesystem=$v.FileSystem; boot=(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToString('o');
           disk=[string]$d.UniqueId; partition=[string]$p.Guid;
           serial=(Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='R:'").VolumeSerialNumber}
     }
@@ -117,7 +119,7 @@ function Get-BootIdentity {
 
 try {
     New-Item -ItemType Directory -Path $hostRoot | Out-Null
-    if ($Phase -in 27,28,29) {
+    if ($Phase -in 27,28,29,30,31,32) {
         if (-not $Profile) { throw 'Phase requires a format profile' }
         python "$PSScriptRoot\vm_fixtures.py" $Phase $fixtures --profile $Profile
     } else { python "$PSScriptRoot\vm_fixtures.py" $Phase $fixtures }
@@ -125,15 +127,15 @@ try {
     $manifestJson = Get-Content -LiteralPath "$fixtures\manifest.json" -Raw
     $manifest = $manifestJson | ConvertFrom-Json
     $manifestSha = (Get-FileHash -LiteralPath "$fixtures\manifest.json").Hash.ToLowerInvariant()
-    if ($Phase -in 28,29) { Copy-Item -LiteralPath "$fixtures\manifest.json" -Destination "$ReportPath.reference.json" }
+    if ($Phase -in 28,29,30,31,32) { Copy-Item -LiteralPath "$fixtures\manifest.json" -Destination "$ReportPath.reference.json" }
     $session = Connect-Lab
     $bootBefore = Get-BootIdentity
-    Invoke-Command -Session $session -ArgumentList $guestRoot -ScriptBlock {
-        param($root)
+    Invoke-Command -Session $session -ArgumentList $guestRoot,$Filesystem -ScriptBlock {
+        param($root,$filesystem)
         $v = [IO.DriveInfo]::new('R')
-        if ($env:SystemDrive -eq 'R:' -or $v.DriveFormat -ne 'NTFS' -or
-            $v.VolumeLabel -cne 'ArcSafeLab' -or (Test-Path -LiteralPath $root)) {
-            throw 'Expected an unused directory on the dedicated R: ArcSafeLab NTFS disk.'
+        if ($env:SystemDrive -eq 'R:' -or $v.DriveFormat -ine $filesystem -or
+            $v.VolumeLabel -ine 'ArcSafeLab' -or (Test-Path -LiteralPath $root)) {
+            throw 'Expected an unused directory on the dedicated R: ArcSafeLab data disk.'
         }
         New-Item -ItemType Directory -Path $root -Force | Out-Null
     }
@@ -213,12 +215,31 @@ try {
                 if ($manifest.phase -eq 29 -and $point -ceq 'SolidReady') {
                     $beforeRelease = & $measure $root $manifest.parts
                 }
+                if (($manifest.phase -eq 30 -and $point -in @('StreamChunkReady','Published')) -or
+                    ($manifest.phase -in 31,32 -and $point -ceq 'Published')) {
+                    $beforeRelease = & $measure $root $manifest.parts
+                }
                 if ($point -ceq $boundary) {
                     $seen++
                     if ($seen -eq $occurrence) {
-                        return @{checkpoint=$line; free=[IO.DriveInfo]::new('R').TotalFreeSpace;
-                            initialStorage=$initial; checkpointStorage=(& $measure $root $manifest.parts);
-                            beforeReleaseStorage=$beforeRelease;
+                        $checkpointStorage = & $measure $root $manifest.parts
+                        $free = $checkpointStorage.free
+                        $delayedStorage = @()
+                        # Sample deferred volume reclamation while the worker is
+                        # blocked after a fully recorded cut. CutSynced and all
+                        # other checkpoints are powered off without this wait.
+                        if ($manifest.phase -eq 32 -and $manifest.profile -eq 'filesystem-zip64' -and
+                            $point -ceq 'CutRecorded' -and $occurrence -eq 1) {
+                            $started = [DateTime]::UtcNow
+                            foreach ($delay in 1,4,10) {
+                                Start-Sleep -Seconds $delay
+                                $delayedStorage += @{elapsedSeconds=([DateTime]::UtcNow-$started).TotalSeconds;
+                                    storage=(& $measure $root $manifest.parts)}
+                            }
+                        }
+                        return @{checkpoint=$line; free=$free;
+                            initialStorage=$initial; checkpointStorage=$checkpointStorage;
+                            deferredStorage=$delayedStorage; beforeReleaseStorage=$beforeRelease;
                             account=$identity.Name; administrator=$isAdmin;
                             cliSha256=(Get-FileHash -LiteralPath "$root\arcsafe.exe").Hash.ToLowerInvariant()}
                     }
@@ -232,7 +253,7 @@ try {
     if ($before.cliSha256 -ne (Get-FileHash -LiteralPath $cli).Hash.ToLowerInvariant()) {
         throw 'Guest CLI differs from the tested binary'
     }
-    $report = @{phase=$Phase; profile=$Profile; vmId=$id.ToString(); boundary=$Boundary; occurrence=$Occurrence; referenceSha256=$manifestSha;
+    $report = @{phase=$Phase; profile=$Profile; filesystem=$Filesystem; vmId=$id.ToString(); boundary=$Boundary; occurrence=$Occurrence; referenceSha256=$manifestSha;
         before=$before; bootBefore=$bootBefore; expected=$manifest.expected; originalSource=$manifest.sourceHashes}
     $report | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $ReportPath -Encoding UTF8
     # Leave the worker blocked at its checkpoint and cut only the verified guest.
@@ -264,11 +285,19 @@ try {
     }
     $report.bootAfter = $bootAfter
     $report | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $ReportPath -Encoding UTF8
-    Copy-Item -FromSession $session -LiteralPath "$guestRoot\journal" -Destination "$ReportPath.cold.journal"
-    $after = Invoke-LabWorker -Values @($guestRoot,$manifestJson,$measureSource.ToString()) -Code {
-        param($root,$reference,$measureText)
+    if ($Phase -eq 32) {
+        $journalBytes = Invoke-Command -Session $session -ArgumentList "$guestRoot\journal" -ScriptBlock {
+            param($path)
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes($path))
+        }
+        [IO.File]::WriteAllBytes("$ReportPath.cold.journal",[Convert]::FromBase64String($journalBytes))
+    } else {
+        Copy-Item -FromSession $session -LiteralPath "$guestRoot\journal" -Destination "$ReportPath.cold.journal"
+    }
+    $after = Invoke-LabWorker -Values @($guestRoot,$manifestJson,$measureSource.ToString(),$Filesystem) -Code {
+        param($root,$reference,$measureText,$filesystem)
         $v = [IO.DriveInfo]::new('R')
-        if ($v.DriveFormat -ne 'NTFS' -or $v.VolumeLabel -cne 'ArcSafeLab') { throw 'Lab volume identity changed' }
+        if ($v.DriveFormat -ine $filesystem -or $v.VolumeLabel -ine 'ArcSafeLab') { throw 'Lab volume identity changed' }
         $manifest = $reference | ConvertFrom-Json
         $guestReference = if (Test-Path -LiteralPath "$root\manifest.json") {
             (Get-FileHash -LiteralPath "$root\manifest.json").Hash.ToLowerInvariant()
@@ -297,12 +326,46 @@ try {
                         sha256=(Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant(); length=$_.Length}
                 }
         }
-        $status = & "$root\arcsafe.exe" status "$root\journal" --verify-json
-        if ($LASTEXITCODE -ne 0) { throw 'Cold-boot journal/source/output verification failed' }
+        $prefixHashes = @{}
+        if ($manifest.phase -eq 32) {
+            $file = [IO.File]::OpenRead((Join-Path $root $manifest.parts[0]))
+            try {
+                foreach ($end in $manifest.cuts) {
+                    if ($file.Length -lt $end) { continue }
+                    # The generated stage-32 fixtures are bounded to under 16 MiB.
+                    $file.Position = 0
+                    $bytes = New-Object byte[] ([int]$end)
+                    $read = 0
+                    while ($read -lt $end) {
+                        $n = $file.Read($bytes,$read,$bytes.Length-$read)
+                        if ($n -eq 0) { throw 'Unexpected EOF while hashing retained prefix' }
+                        $read += $n
+                    }
+                    $sha = [Security.Cryptography.SHA256]::Create()
+                    try {
+                        $prefixHashes[[string]$end] = ([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace('-','').ToLowerInvariant()
+                    } finally { $sha.Dispose() }
+                }
+            } finally { $file.Dispose() }
+        }
+        $statusError = $null
+        $statusObject = $null
+        if ($manifest.phase -eq 32) {
+            $oldPreference = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            try { $status = & "$root\arcsafe.exe" status "$root\journal" --verify-json 2>&1; $statusExit = $LASTEXITCODE }
+            finally { $ErrorActionPreference = $oldPreference }
+            if ($statusExit -ne 0) { $statusError = ($status | Out-String).Trim() }
+            else { $statusObject = $status | ConvertFrom-Json }
+        } else {
+            $status = & "$root\arcsafe.exe" status "$root\journal" --verify-json
+            if ($LASTEXITCODE -ne 0) { throw 'Cold-boot journal/source/output verification failed' }
+            $statusObject = $status | ConvertFrom-Json
+        }
         @{source=$source; published=$published; staged=$staged; journalSha256=$journalSha; guestReferenceSha256=$guestReference;
             storage=(& ([scriptblock]::Create($measureText)) $root $manifest.parts);
-            verifiedCheckpoint=($status | ConvertFrom-Json); free=$v.TotalFreeSpace;
-            account=[Security.Principal.WindowsIdentity]::GetCurrent().Name}
+            verifiedCheckpoint=$statusObject; statusError=$statusError; retainedPrefixHashes=$prefixHashes;
+            free=$v.TotalFreeSpace; account=[Security.Principal.WindowsIdentity]::GetCurrent().Name}
     }
     # Persist cold-boot evidence before any additional release.
     if ((Get-FileHash -LiteralPath "$ReportPath.cold.journal").Hash.ToLowerInvariant() -ne $after.journalSha256) {
@@ -333,6 +396,32 @@ try {
             python "$PSScriptRoot\stage29_cold_check.py" $fixtures $ReportPath afterBoot --cold-copy $coldCopy
         }
         if ($LASTEXITCODE -ne 0) { throw 'Independent cold compressed TAR source verification failed' }
+    }
+    if ($Phase -eq 30) {
+        $coldCopy = Join-Path $hostRoot 'cold-source.compressed'
+        Copy-Item -FromSession $session -LiteralPath ([IO.Path]::Combine($guestRoot,$manifest.parts[0])) -Destination $coldCopy
+        $coldStage = Join-Path $hostRoot 'cold-stage.img'
+        $stagedPaths = @($after.staged.Keys)
+        if ($stagedPaths.Count -gt 1) { throw 'Unexpected multiple staged payloads' }
+        $checkArgs = @($fixtures,$ReportPath,'afterBoot','--cold-copy',$coldCopy)
+        if ($stagedPaths.Count -eq 1) {
+            if ($stagedPaths[0] -notmatch '^out\\\.arcsafe-[0-9a-f-]{36}\\payload\.part$') {
+                throw 'Unexpected staging path'
+            }
+            Copy-Item -FromSession $session -LiteralPath ([IO.Path]::Combine($guestRoot,$stagedPaths[0])) -Destination $coldStage
+            $checkArgs += @('--stage-copy',$coldStage)
+        }
+        python "$PSScriptRoot\stage30_cold_check.py" @checkArgs
+        if ($LASTEXITCODE -ne 0) { throw 'Independent cold compressed file verification failed' }
+    }
+    if ($Phase -eq 31) {
+        python "$PSScriptRoot\stage31_cold_check.py" $fixtures $ReportPath afterBoot
+        if ($LASTEXITCODE -ne 0) { throw 'Independent cold AR/ZIP XZ verification failed' }
+    }
+    if ($Phase -eq 32) {
+        if ($after.statusError) { throw "Cold-boot verification failed: $($after.statusError)" }
+        python "$PSScriptRoot\stage32_cold_check.py" $fixtures $ReportPath afterBoot
+        if ($LASTEXITCODE -ne 0) { throw 'Independent cold filesystem verification failed' }
     }
     $final = Invoke-LabWorker -Values @($guestRoot,$manifestJson,$measureSource.ToString()) -Code {
         param($root,$reference,$measureText)
@@ -392,7 +481,15 @@ try {
           storage=(& ([scriptblock]::Create($measureText)) $root $manifest.parts);
           journalSha256=(Get-FileHash -LiteralPath "$root\journal").Hash.ToLowerInvariant()}
     }
-    Copy-Item -FromSession $session -LiteralPath "$guestRoot\journal" -Destination "$ReportPath.final.journal"
+    if ($Phase -eq 32) {
+        $journalBytes = Invoke-Command -Session $session -ArgumentList "$guestRoot\journal" -ScriptBlock {
+            param($path)
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes($path))
+        }
+        [IO.File]::WriteAllBytes("$ReportPath.final.journal",[Convert]::FromBase64String($journalBytes))
+    } else {
+        Copy-Item -FromSession $session -LiteralPath "$guestRoot\journal" -Destination "$ReportPath.final.journal"
+    }
     if ((Get-FileHash -LiteralPath "$ReportPath.final.journal").Hash.ToLowerInvariant() -ne $final.journalSha256) {
         throw 'Copied final journal differs'
     }
@@ -409,6 +506,18 @@ try {
     if ($Phase -eq 29) {
         python "$PSScriptRoot\stage29_cold_check.py" $fixtures $ReportPath final
         if ($LASTEXITCODE -ne 0) { throw 'Independent final compressed TAR source verification failed' }
+    }
+    if ($Phase -eq 30) {
+        python "$PSScriptRoot\stage30_cold_check.py" $fixtures $ReportPath final
+        if ($LASTEXITCODE -ne 0) { throw 'Independent final compressed file verification failed' }
+    }
+    if ($Phase -eq 31) {
+        python "$PSScriptRoot\stage31_cold_check.py" $fixtures $ReportPath final
+        if ($LASTEXITCODE -ne 0) { throw 'Independent final AR/ZIP XZ verification failed' }
+    }
+    if ($Phase -eq 32) {
+        python "$PSScriptRoot\stage32_cold_check.py" $fixtures $ReportPath final
+        if ($LASTEXITCODE -ne 0) { throw 'Independent final filesystem verification failed' }
     }
     Write-Host "Verified guest power-loss case: $ReportPath"
 } finally {

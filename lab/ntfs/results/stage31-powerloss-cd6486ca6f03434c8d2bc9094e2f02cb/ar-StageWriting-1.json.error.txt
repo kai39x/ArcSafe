@@ -1,0 +1,8 @@
+python : Traceback (most recent call last):
+At C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\verification-powerloss.ps1:359 char:9
++         python "$PSScriptRoot\stage31_cold_check.py" $fixtures $Repor ...
++         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+

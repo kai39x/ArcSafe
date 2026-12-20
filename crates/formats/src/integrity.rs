@@ -90,6 +90,24 @@ pub fn verify_data(
     info: &Inspection,
     password: Option<&[u8]>,
 ) -> Result<DataCheck> {
+    if info.format.single_compressed() {
+        let entry = info.entries.first().context("Missing compressed payload")?;
+        let extent = entry.extent.as_ref().context("Missing compressed extent")?;
+        crate::compressed_tar::decode_single(file, info.format, 0, extent.packed, |input| {
+            let (hash, size) = crate::hash_reader(input)?;
+            ensure!(
+                size == entry.size
+                    && matches!(&entry.check, Check::Blake3(expected) if expected == &hash),
+                Damage("Single compressed payload differs from inspection")
+            );
+            Ok(())
+        })?;
+        return Ok(if crate::compressed_tar::units(file, info.format).is_ok() {
+            DataCheck::Verified(1)
+        } else {
+            DataCheck::MissingChecksums
+        });
+    }
     verify_with(info, password, |visit| {
         stream(file, info.format, password, visit)
     })
@@ -147,6 +165,7 @@ fn verify_with(
         seen[index] = true;
         let mut remaining = entry.size;
         let mut crc = crc32fast::Hasher::new();
+        let mut hash = blake3::Hasher::new();
         loop {
             let n = reader
                 .read(&mut buffer)
@@ -160,10 +179,13 @@ fn verify_with(
                 .context(Damage("Decoded size exceeds the archived size"))?;
             if matches!(entry.check, Check::Crc32(_)) {
                 crc.update(&buffer[..n]);
+            } else if matches!(entry.check, Check::Blake3(_)) {
+                hash.update(&buffer[..n]);
             }
         }
         if remaining != 0
             || matches!(entry.check, Check::Crc32(expected) if crc.finalize() != expected)
+            || matches!(&entry.check, Check::Blake3(expected) if hash.finalize().to_hex().as_str() != expected)
         {
             return Err(Damage("Payload size or CRC mismatch"))
                 .with_context(|| format!("Integrity check failed for {:?}", entry.path));
@@ -184,7 +206,8 @@ fn verify_with(
         Damage("Archive decoder omitted entries")
     );
     Ok(
-        if info.rar_missing_checksums
+        if info.format.extended()
+            || info.rar_missing_checksums
             || (info.format == Format::SevenZip
                 && info
                     .entries

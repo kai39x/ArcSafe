@@ -222,6 +222,8 @@ fn one_worker(workers: &u32) -> bool {
 #[derive(Clone, Debug)]
 pub struct Preflight {
     pub inspection: Inspection,
+    pub source_filesystem: crate::FilesystemCapabilities,
+    pub output_filesystem: crate::FilesystemCapabilities,
     pub archive: PathBuf,
     pub output: PathBuf,
     pub journal: PathBuf,
@@ -464,6 +466,8 @@ pub(crate) struct Plan {
     pub space_estimate: Option<SpaceEstimate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ntfs_source: Option<(String, u64)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub windows_source: Option<fsops::WindowsReleaseIdentity>,
     pub mtime: SystemTime,
     pub seven_tail: Option<arcsafe_formats::SevenTail>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -665,7 +669,12 @@ pub(crate) fn inspect_open_with_password(
             && suffix.bytes().all(|b| b.is_ascii_digit())
             && (name.ends_with(".7z") || name.ends_with(".zip") || name.ends_with(".rar"))
     });
-    arcsafe_formats::inspect_with_password(file, numeric_volume, password)
+    arcsafe_formats::inspect_named_with_password(
+        file,
+        numeric_volume,
+        password,
+        path.file_name().and_then(|name| name.to_str()),
+    )
 }
 
 pub fn plan(req: &Request) -> Result<Preflight> {
@@ -813,7 +822,7 @@ fn plan_with_selection(
     if options.adaptive && !options.hole_punch {
         let truncation_required = report.peak_extra_bytes;
         let mut sparse_required = None;
-        if cfg!(all(windows, feature = "windows-ntfs"))
+        if report.source_filesystem.hole_punching
             && matches!(
                 report.inspection.format,
                 Format::Zip | Format::Tar | Format::SevenZip | Format::Rar
@@ -968,14 +977,29 @@ pub(crate) fn preflight(
         after.modified()? == mtime && after.len() == initial.len(),
         "Archive changed during preflight"
     );
-    let output_parent = if options.archive_parent {
-        &output
-    } else {
-        output.parent().context("Missing output parent")?
-    };
+    let output_parent =
+        if options.archive_parent || fsops::metadata(&output)?.is_some_and(|meta| meta.is_dir()) {
+            &output
+        } else {
+            output.parent().context("Missing output parent")?
+        };
     let journal_parent = journal.parent().context("Missing journal parent")?;
+    let source_filesystem = crate::filesystem::inspect(source)
+        .unwrap_or_else(|_| crate::FilesystemCapabilities::unknown("unknown"));
+    let output_filesystem = crate::filesystem::at_path(output_parent)
+        .unwrap_or_else(|_| crate::FilesystemCapabilities::unknown("unknown"));
+    let journal_filesystem = crate::filesystem::at_path(journal_parent)
+        .unwrap_or_else(|_| crate::FilesystemCapabilities::unknown("unknown"));
     let fs = fs2::statvfs(output_parent)?;
     let free_bytes = fs.available_space();
+    let mut options = options;
+    let single_compressed =
+        mode == Mode::MaxSpace && options.hole_punch && inspection.format.single_compressed();
+    if single_compressed {
+        // The existing streaming journal protects partial output. Each batch
+        // ends at a complete checksummed compression unit, not a byte target.
+        options.stream_chunk_mib.get_or_insert(0);
+    }
     let compressed_tar =
         mode == Mode::MaxSpace && options.hole_punch && inspection.format.compressed_tar();
     let mut refusal = if mode == Mode::MaxSpace {
@@ -984,7 +1008,7 @@ pub(crate) fn preflight(
         inspection
             .max_refusal
             .as_ref()
-            .filter(|_| !compressed_tar)
+            .filter(|_| !compressed_tar && !single_compressed)
             .or(inspection.safe_refusal.as_ref())
             .map(|reason| {
                 let kind = if inspection.split && !split_candidate {
@@ -992,7 +1016,10 @@ pub(crate) fn preflight(
                 } else if inspection.encrypted == Some(true) {
                     RefusalKind::EncryptedArchive
                 } else if cfg!(windows)
-                    && !matches!(inspection.format, Format::Zip | Format::SevenZip | Format::Tar | Format::Rar)
+                    && !matches!(
+                        inspection.format,
+                        Format::Zip | Format::SevenZip | Format::Tar | Format::Rar
+                    )
                 {
                     RefusalKind::UnsupportedFormat
                 } else if inspection.format == arcsafe_formats::Format::Zip
@@ -1018,12 +1045,13 @@ pub(crate) fn preflight(
                 }
                 #[cfg(windows)]
                 if !windows_cut_format(inspection.format, inspection.seven_tail.is_some())
-                    || (inspection.encrypted != Some(false) && !(options.encrypted_zip && inspection.zip_aes.is_some()))
+                    || (inspection.encrypted != Some(false)
+                        && !(options.encrypted_zip && inspection.zip_aes.is_some()))
                     || (inspection.split && !split_candidate)
                 {
                     return Some(Refusal::new(
                         RefusalKind::UnsupportedFormat,
-                        "Windows Max-Space requires a supported ZIP, ZIP64, 7z, RAR or plain TAR layout",
+                        "Windows Max-Space requires a supported archive or compressed-file layout",
                     ));
                 }
                 let probe = if let Some(volumes) = &volumes {
@@ -1052,6 +1080,23 @@ pub(crate) fn preflight(
             "Split RAR Max-Space requires explicit experimental opt-in (--rar-split)",
         ));
     }
+    #[cfg(windows)]
+    if mode == Mode::MaxSpace
+        && !source_filesystem.name.eq_ignore_ascii_case("NTFS")
+        && refusal.is_none()
+        && !candidate_zip_layout(
+            inspection.format,
+            &inspection.entries,
+            inspection.encrypted != Some(false),
+            volumes.is_some() || inspection.split,
+            options,
+        )
+    {
+        refusal = Some(Refusal::new(
+            RefusalKind::UnsupportedLayout,
+            "This filesystem's candidate release protocol only supports ordinary single-volume unencrypted Stored/Deflate ZIP/ZIP64",
+        ));
+    }
     let solid_stream = options.stream_chunk_mib.is_some() && inspection.format == Format::SevenZip;
     if compressed_tar
         && (volumes.is_some() || options.stream_chunk_mib.is_some() || options.adaptive)
@@ -1059,6 +1104,15 @@ pub(crate) fn preflight(
         refusal = Some(Refusal::new(
             RefusalKind::UnsupportedLayout,
             "Compressed TAR supports explicit --hole-punch at complete stream and TAR entry boundaries",
+        ));
+    }
+    if options.hole_punch && refusal.is_none() && !source_filesystem.hole_punching {
+        refusal = Some(Refusal::new(
+            RefusalKind::Filesystem,
+            format!(
+                "{} has no qualified sparse release protocol. Choose ordinary Max-Space if available, or Safe.",
+                source_filesystem.name
+            ),
         ));
     }
     if options.hole_punch
@@ -1152,6 +1206,24 @@ pub(crate) fn preflight(
     let included = |entry: &&Entry| {
         selected(entry) && destinations.get(&entry.ordinal) != Some(&Destination::Skip)
     };
+    if refusal.is_none()
+        && let Some(entry) = inspection
+            .entries
+            .iter()
+            .filter(included)
+            .find(|entry| !output_filesystem.accepts_file(entry.size))
+    {
+        refusal = Some(Refusal::new(
+            RefusalKind::FileSizeLimit,
+            format!(
+                "{} cannot store {:?}: {} bytes exceeds its maximum file size of {} bytes",
+                output_filesystem.name,
+                entry.path,
+                entry.size,
+                output_filesystem.max_file_bytes.unwrap()
+            ),
+        ));
+    }
     let mut warnings = Vec::new();
     if mode == Mode::MaxSpace {
         warnings.push(crate::SOLE_COPY_WARNING.into());
@@ -1164,6 +1236,8 @@ pub(crate) fn preflight(
     }
     if inspection.format == arcsafe_formats::Format::Tar {
         warnings.push("TAR contains no payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight cannot be detected.".into());
+    } else if inspection.format.extended() {
+        warnings.push("This container has no independently verified payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight may not be detected.".into());
     }
     let output_bytes = inspection
         .entries
@@ -1193,6 +1267,19 @@ pub(crate) fn preflight(
             }
         }
     }
+    if refusal.is_none() && single_compressed {
+        match crate::streaming::index(source, &inspection.entries[0], 0) {
+            Ok(chunks) => {
+                stream_chunks.insert(0, chunks);
+            }
+            Err(error) => {
+                refusal = Some(Refusal::new(
+                    RefusalKind::UnsupportedLayout,
+                    format!("Single compressed file release refused: {error:#}"),
+                ));
+            }
+        }
+    }
     if refusal.is_none() {
         order(&mut inspection.entries, mode)?;
         if compressed_tar {
@@ -1215,6 +1302,8 @@ pub(crate) fn preflight(
                     crate::solid::preflight(source, &inspection.entries, tail, &[original_bytes])?;
             }
             warnings.push("7z streaming uses verified LZMA2 dictionary resets at member boundaries. Other blocks use whole-block release. Physical source lengths are preserved.".into());
+        } else if single_compressed {
+            warnings.push("Experimental single compressed file release uses independently checksummed compression units. A single unit needs its entire decoded output before release. Keep the verified staging file and journal for resume.".into());
         } else if let Some(mib) = options.stream_chunk_mib {
             let usable = free_bytes.saturating_sub(options.reserve());
             for (index, entry) in inspection.entries.iter().enumerate() {
@@ -1302,6 +1391,15 @@ pub(crate) fn preflight(
                 )
             })
             .context("Journal estimate overflow")?;
+        if !journal_filesystem.accepts_file(journal_bytes) {
+            refusal = Some(Refusal::new(
+                RefusalKind::FileSizeLimit,
+                format!(
+                    "Estimated journal size exceeds the maximum file size on {}",
+                    journal_filesystem.name
+                ),
+            ));
+        }
         let original_allocated = if mode == Mode::MaxSpace {
             if let Some(volumes) = &volumes {
                 Some(volumes.allocation()?)
@@ -1311,28 +1409,15 @@ pub(crate) fn preflight(
         } else {
             None
         };
-        let credit = {
-            #[cfg(target_os = "linux")]
-            if mode == Mode::MaxSpace {
-                let fs_type = rustix::fs::fstatfs(&*source)?.f_type as u64;
-                // Other allowed filesystems can share or compress extents. Give
-                // credit only for allocated bytes on the ext family.
-                fs_type == 0xef53 && original_allocated.is_some_and(|bytes| bytes >= original_bytes)
-            } else {
-                false
-            }
-            #[cfg(windows)]
-            {
-                mode == Mode::MaxSpace
-                    && original_allocated.is_some_and(|bytes| bytes >= original_bytes)
-                    && match &volumes {
-                        Some(parts) => parts.fully_allocated(unit)?,
-                        None => true,
-                    }
-            }
-            #[cfg(not(any(target_os = "linux", windows)))]
-            false
-        };
+        let credit = mode == Mode::MaxSpace
+            && source_filesystem.allocation_credit
+            && original_allocated.is_some_and(|bytes| bytes >= original_bytes);
+        #[cfg(windows)]
+        let credit = credit
+            && match &volumes {
+                Some(parts) => parts.fully_allocated(unit)?,
+                None => true,
+            };
         let baseline = journal_bytes
             .checked_add(options.reserve())
             .context("Space estimate overflow")?;
@@ -1414,7 +1499,7 @@ pub(crate) fn preflight(
         {
             warnings.push("The estimate gives no credit for released blocks on this filesystem or allocation layout.".into());
         }
-        if free_bytes < measurement.0 {
+        if refusal.is_none() && free_bytes < measurement.0 {
             refusal = Some(Refusal::new(
                 RefusalKind::OutputSpace {
                     available: free_bytes,
@@ -1425,7 +1510,7 @@ pub(crate) fn preflight(
                     free_bytes, measurement.0
                 ),
             ));
-        } else if mode == Mode::Safe {
+        } else if refusal.is_none() && mode == Mode::Safe {
             let available = fs2::available_space(journal_parent)?;
             let required = journal_bytes
                 .checked_add(options.extra_reserve_bytes)
@@ -1443,6 +1528,8 @@ pub(crate) fn preflight(
     }
     Ok(Preflight {
         inspection,
+        source_filesystem,
+        output_filesystem,
         archive,
         output,
         journal,
@@ -1745,8 +1832,13 @@ fn normalized_name(path: &str, directory: bool) -> Result<String> {
             depth < 64 && !part.is_empty() && part != "." && part != "..",
             "Unsafe archive path {path:?}"
         );
+        let component_length = if cfg!(windows) {
+            part.encode_utf16().count()
+        } else {
+            part.len()
+        };
         ensure!(
-            part.len() <= 255
+            component_length <= 255
                 && !part.ends_with([' ', '.'])
                 && !part.chars().any(|c| c.is_control()
                     || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
@@ -1917,8 +2009,26 @@ pub(crate) fn prepare(
         ntfs_source: {
             #[cfg(windows)]
             {
-                if report.mode == Mode::MaxSpace {
+                if report.mode == Mode::MaxSpace
+                    && report.source_filesystem.name.eq_ignore_ascii_case("NTFS")
+                {
                     Some(fsops::ntfs_id(source)?)
+                } else {
+                    None
+                }
+            }
+            #[cfg(not(windows))]
+            {
+                None
+            }
+        },
+        windows_source: {
+            #[cfg(windows)]
+            {
+                if report.mode == Mode::MaxSpace
+                    && !report.source_filesystem.name.eq_ignore_ascii_case("NTFS")
+                {
+                    Some(fsops::windows_release_id(source)?)
                 } else {
                     None
                 }
@@ -1994,7 +2104,41 @@ fn cut_ends(entries: &[Entry], mode: Mode, original: u64) -> impl Iterator<Item 
 // clusters. Restrict reclamation to the interior of each independently proved payload.
 const HOLE_ALIGNMENT: u64 = 1024 * 1024;
 
+fn candidate_zip_layout(
+    format: Format,
+    entries: &[Entry],
+    encrypted: bool,
+    split: bool,
+    options: ExtractionOptions,
+) -> bool {
+    format == Format::Zip
+        && !encrypted
+        && !split
+        && !options.hole_punch
+        && !options.encrypted_zip
+        && !options.adaptive
+        && !options.rar_split
+        && entries.iter().all(|entry| {
+            !entry.directory
+                && entry
+                    .extent
+                    .as_ref()
+                    .is_some_and(|extent| matches!(extent.method, 0 | 8))
+        })
+}
+
 fn hole_eligible(format: Format, entries: &[Entry], stream: bool) -> bool {
+    if let Some(method) = format.single_method() {
+        return stream
+            && entries.len() == 1
+            && entries[0].extent.as_ref().is_some_and(|extent| {
+                extent.method == method
+                    && extent.header == 0
+                    && extent.data == 0
+                    && !entries[0].directory
+                    && matches!(entries[0].check, Check::Blake3(_))
+            });
+    }
     matches!(format, Format::Zip | Format::Tar | Format::Rar)
         && entries.iter().all(|entry| {
             entry.extent.as_ref().is_some_and(|extent| {
@@ -2067,6 +2211,9 @@ fn add_hole_boundaries(
             }
         }
     }
+    // A compressed file can release a range beginning at offset zero.
+    // Zero is the implicit first boundary, not a zero-length fingerprint.
+    ends.retain(|&end| end != 0);
     ends.sort_unstable();
     ends.dedup();
     Ok(())
@@ -2204,8 +2351,9 @@ pub(crate) fn windows_cut_format(format: Format, has_seven_tail: bool) -> bool {
         Format::Zip => true,
         Format::SevenZip => cfg!(feature = "windows-ntfs-seven-zip") && has_seven_tail,
         Format::Tar => cfg!(feature = "windows-ntfs-tar"),
+        Format::Ar => cfg!(feature = "windows-ntfs"),
         Format::Rar => cfg!(feature = "windows-ntfs-rar"),
-        f => f.compressed_tar() && cfg!(feature = "windows-ntfs"),
+        f => (f.compressed_tar() || f.single_compressed()) && cfg!(feature = "windows-ntfs"),
     }
 }
 
@@ -2319,6 +2467,41 @@ impl Plan {
 
     pub fn validate(&self) -> Result<()> {
         self.options.validate(self.mode)?;
+        if let Some(id) = &self.windows_source {
+            ensure!(
+                fsops::candidate_filesystem(&id.filesystem)
+                    && self.ntfs_source.is_none()
+                    && self.mode == Mode::MaxSpace
+                    && candidate_zip_layout(
+                        self.format,
+                        &self.entries,
+                        self.encrypted,
+                        self.volumes.is_some(),
+                        self.options
+                    ),
+                "Unsupported Windows filesystem release journal"
+            );
+        }
+        if let Some(method) = self.format.single_method() {
+            ensure!(
+                self.volumes.is_none()
+                    && self.entries.len() == 1
+                    && self.entries[0].ordinal == 0
+                    && !self.entries[0].directory
+                    && matches!(&self.entries[0].check, Check::Blake3(hash) if blake3::Hash::from_hex(hash).is_ok())
+                    && self.entries[0]
+                        .extent
+                        .as_ref()
+                        .is_some_and(|extent| extent.method == method
+                            && extent.header == 0
+                            && extent.data == 0
+                            && extent.packed == self.original)
+                    && !self.encrypted
+                    && (self.mode == Mode::Safe
+                        || (self.options.hole_punch && self.options.stream_chunk_mib.is_some())),
+                "Invalid single compressed file plan"
+            );
+        }
         ensure!(
             !self.encrypted || self.mode == Mode::Safe || self.zip_aes.is_some(),
             "Encrypted Max-Space requires authenticated ZIP AES framing"
@@ -2383,10 +2566,9 @@ impl Plan {
         if self.options.stream_chunk_mib.is_some() {
             for (index, entry) in self.entries.iter().enumerate() {
                 if !entry.directory
-                    && entry
-                        .extent
-                        .as_ref()
-                        .is_some_and(|e| matches!(e.method, 0 | 8))
+                    && entry.extent.as_ref().is_some_and(|e| {
+                        matches!(e.method, 0 | 8) || self.format.single_method() == Some(e.method)
+                    })
                 {
                     crate::streaming::validate(
                         entry,
@@ -2531,6 +2713,7 @@ impl Plan {
                                 Check::Crc32(_) | Check::Decoder | Check::Directory
                             ))
                             || (arcsafe_formats::zip_cut_method(method)
+                                && (method != 95 || self.volumes.is_none())
                                 && (method != 0 || packed == entry.size)
                                 && matches!(entry.check, Check::Crc32(_) | Check::Directory))
                     }
@@ -2553,6 +2736,19 @@ impl Plan {
                                 Check::Directory => entry.directory && packed == 0,
                                 _ => false,
                             }
+                    }
+                    Format::Ar => {
+                        cfg!(windows)
+                            && method == 0
+                            && !entry.directory
+                            && packed == entry.size
+                            && header >= 8
+                            && header.checked_add(60) == Some(data)
+                            && packed
+                                .checked_add(packed % 2)
+                                .and_then(|n| data.checked_add(n))
+                                == Some(remaining)
+                            && matches!(&entry.check, Check::Blake3(hash) if blake3::Hash::from_hex(hash).is_ok())
                     }
                     Format::SevenZip => {
                         method == 7
@@ -2585,6 +2781,14 @@ impl Plan {
                                 matches!(entry.check, Check::Crc32(_))
                             })
                     }),
+                    f if f.single_compressed() => {
+                        self.options.hole_punch
+                            && self.options.stream_chunk_mib.is_some()
+                            && f.single_method() == Some(method)
+                            && data == 0
+                            && header == 0
+                            && packed == self.original
+                    }
                     _ => false,
                 };
                 ensure!(
@@ -2610,6 +2814,10 @@ impl Plan {
             ensure!(
                 self.format != Format::Tar || self.entries.is_empty() || remaining == 0,
                 "TAR journal does not cover the complete contiguous source layout"
+            );
+            ensure!(
+                self.format != Format::Ar || (!self.entries.is_empty() && remaining == 8),
+                "AR journal does not cover the complete contiguous source layout"
             );
             if let Some(cut) = &self.rar_cut {
                 ensure!(

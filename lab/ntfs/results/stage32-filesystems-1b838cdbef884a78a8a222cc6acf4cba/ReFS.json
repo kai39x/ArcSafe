@@ -1,0 +1,29 @@
+{
+  "filesystem": "ReFS",
+  "doctor": "Platform: windows\nDirectory: \\\\?\\E:\\ArcSafe-stage32-x7g_odkq\nFree bytes: 66950086656\nAllocation unit: 4096 bytes\nDirectory sync: available\nFilesystem: ReFS\nMaximum file bytes: not specified\nSparse files: yes\nHard links: yes\nQualified truncation: no\nQualified hole punching: no\n",
+  "plan": "Source filesystem: ReFS\nOutput filesystem: ReFS\nQualified source release: truncation=false, hole punching=false\nFormat: ZIP\nMode: safe\nArchive bytes: 1171639\nOutput bytes: 268435489\nFree bytes: 66948775936\nEstimated peak additional bytes: 276877312\nLogical source bytes eligible for release: 0\nOutput: \\\\?\\E:\\ArcSafe-stage32-x7g_odkq\\out\nJournal: \\\\?\\E:\\ArcSafe-stage32-x7g_odkq\\job.journal\nAccepted: the source will be opened read-only.\n",
+  "max_space_refusal": "Source filesystem: ReFS\nOutput filesystem: ReFS\nQualified source release: truncation=false, hole punching=false\nAdaptive strategy: Truncation\nTruncation estimate: unavailable\nSparse streaming estimate: unavailable\nFormat: ZIP\nMode: max-space\nArchive bytes: 1171639\nOutput bytes: 268435489\nFree bytes: 66948775936\nExpected source allocation release: unavailable\nOutput: \\\\?\\E:\\ArcSafe-stage32-x7g_odkq\\out\nJournal: \\\\?\\E:\\ArcSafe-stage32-x7g_odkq\\out.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nRefused: ReFS lacks a qualified durable truncation release protocol on this volume. Choose Safe.\nTry --mode safe with enough free space.\n",
+  "source_sha256": "7c79a5263e3fd087b375767d95dc9dc5e7a011d4aa01006ec037763e4e5c382a",
+  "outputs": {
+    "日本語 文件.txt": "5ea416b98586633545fd6ddf9ba0ae9d816db67957260808666cff2e7308b257",
+    "large.bin": "e4df41e65555a12fcafa8ff3010e144dd14ab557a50e462ef528923214ad8f1f"
+  },
+  "process_kill": true,
+  "cold_journal_sha256": "84eef9a75a64ffc2d84051bcf810f12b64ba63a4655f44735432746c168767a9",
+  "final_journal_sha256": "a83e4bae243dbea1ac594f642303a9d0662e9862c7e74086430789b210becef5",
+  "cold_checkpoint": {
+    "completed": 1,
+    "done": false,
+    "index": null,
+    "pending": null,
+    "recordedLength": 1171639
+  },
+  "final_checkpoint": {
+    "completed": 2,
+    "done": true,
+    "index": null,
+    "pending": null,
+    "recordedLength": 1171639
+  },
+  "cli_sha256": "b4d96bf378f8fee9f625048f280ea6ff8f94f416599e26a6bc5eaabd778266ad"
+}

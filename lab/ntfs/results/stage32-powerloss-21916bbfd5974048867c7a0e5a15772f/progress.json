@@ -1,0 +1,9 @@
+﻿[
+    {
+        "filesystem":  "FAT32",
+        "root":  "C:\\Users\\PCD\\Downloads\\ArcSafe\\target\\verification-privileged-d5bae3a831f84d5b92fecff923da8d6a",
+        "cliSha256":  "92064D6DBBA4E7BC65F08B769C342B1C9332A4CC3295EC4E0A70BDCF26A2B9A5",
+        "status":  "FAIL",
+        "error":  "4 diagnostic cold-boot cases failed"
+    }
+]

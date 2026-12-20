@@ -1,0 +1,62 @@
+{
+  "codec": "gz",
+  "point": "StreamBatchWriting",
+  "occurrence": 1,
+  "result": "PASS",
+  "source_sha256": "19b6ab30b017c554af5d7095bb79dbc13cdf084d68be58d1a996211cb7055486",
+  "cold_source_sha256": "19b6ab30b017c554af5d7095bb79dbc13cdf084d68be58d1a996211cb7055486",
+  "final_source_sha256": "1b204f8c70cb3fbd2b44d0716ca7209b14928aa9a425c630902975fe6e923457",
+  "output_sha256": "b2b896fb8a748fdec4bf034a0707bb2bf181efeb1d53f4d30fdad52b670b5989",
+  "verified_staged_prefix_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "cold_journal_sha256": "d1c8dcdc29a6796ccc12f5dba5efe63cbfd0394ba6984a8dce3c9d8ad506ecff",
+  "final_journal_sha256": "fccef1d7eeddc2a86c6987186a7a79c57d56346bdd39f14f657d3d55bc5b69f3",
+  "cold_checkpoint": {
+    "completed": 0,
+    "done": false,
+    "holePunch": true,
+    "index": null,
+    "pending": null,
+    "recordedAllocatedRelease": 0,
+    "recordedHoleBytes": 0,
+    "recordedLength": 6490147,
+    "sourceLength": 6490147,
+    "streamChunks": 0,
+    "streamOutputBytes": 0,
+    "streamPending": false
+  },
+  "final_checkpoint": {
+    "completed": 1,
+    "done": true,
+    "holePunch": true,
+    "index": null,
+    "pending": null,
+    "recordedAllocatedRelease": 6230016,
+    "recordedHoleBytes": 6291456,
+    "recordedLength": 0,
+    "sourceLength": 6490147,
+    "streamChunks": 0,
+    "streamOutputBytes": 0,
+    "streamPending": false
+  },
+  "torn_bytes": 0,
+  "source_allocation_before": 6492160,
+  "source_allocation_released_at_kill": 0,
+  "source_allocation_released_final": 6230016,
+  "volume_free": {
+    "at_kill": 166959824896
+  },
+  "tamper_refusals": {},
+  "log": [
+    "Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.",
+    "CHECKPOINT 1 JournalCreated",
+    "Journal: \\\\?\\C:\\Users\\PCD\\AppData\\Local\\Temp\\arcsafe-single-kill-3l_rqnfo\\journal",
+    "Available at preflight: 166961209344 bytes",
+    "Estimated peak additional space: 12815360 bytes",
+    "Expected source allocation release: 3145728 bytes",
+    "Expected logical bytes released: 6291456 bytes",
+    "Recorded logical bytes released: 0",
+    "Recorded archive allocation released: 0 bytes",
+    "[1/1] \"disk.img\" (6490112 bytes)",
+    "CHECKPOINT 1 StreamBatchWriting"
+  ]
+}

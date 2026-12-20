@@ -550,7 +550,7 @@ fn resume_once(
     #[cfg(windows)]
     if write {
         ensure!(
-            journal.plan.ntfs_source.is_some()
+            (journal.plan.ntfs_source.is_some() || journal.plan.windows_source.is_some())
                 && plan::windows_cut_format(journal.plan.format, journal.plan.seven_tail.is_some()),
             "This journal requires a supported Windows NTFS archive protocol"
         );
@@ -576,10 +576,7 @@ fn resume_once(
         .transpose()?;
     if write {
         #[cfg(windows)]
-        ensure!(
-            journal.plan.ntfs_source.as_ref() == Some(&fsops::ntfs_id(&source)?),
-            "NTFS source identity changed"
-        );
+        fsops::verify_windows_source(&journal.plan, &source)?;
         check_durable_parents(
             &source,
             &journal.plan.archive,
@@ -995,6 +992,10 @@ fn validate_retained_source(
             Ok(journal.plan.original)
         }
     } else {
+        #[cfg(windows)]
+        if journal.plan.mode == Mode::MaxSpace {
+            fsops::verify_windows_source(&journal.plan, source)?;
+        }
         let len = source.metadata()?.len();
         let possible_cut = journal
             .state
@@ -1003,13 +1004,31 @@ fn validate_retained_source(
             .filter(|p| p.phase == Phase::Published)
             .and_then(|p| journal.plan.cut_extent(p.index))
             .map(|x| x.header);
+        let interrupted_candidate = journal.plan.windows_source.is_some()
+            && possible_cut.is_some_and(|end| end <= len && len <= journal.state.length);
         ensure!(
-            len == journal.state.length || Some(len) == possible_cut,
+            len == journal.state.length || Some(len) == possible_cut || interrupted_candidate,
             "Archive does not end at a journal checkpoint"
         );
-        journal.plan.verify(source, len)?;
+        // ReFS can roll EOF back while leaving already-authorized tail bytes
+        // zeroed. Only the retained prefix is needed for recovery, and only
+        // after a Published frame. validate_resume also verifies the outputs.
+        let retained = match journal.plan.verify(source, len) {
+            Ok(()) => len,
+            Err(_) if interrupted_candidate => {
+                let end = possible_cut.context("Missing authorized cut")?;
+                let before = stamp(source)?;
+                journal.plan.verify_prefix(source, end)?;
+                ensure!(
+                    stamp(source)? == before,
+                    "Archive changed while verifying retained prefix"
+                );
+                end
+            }
+            Err(error) => return Err(error),
+        };
         fsops::identity_matches(source, &journal.plan.archive)?;
-        Ok(len)
+        Ok(retained)
     }
 }
 
@@ -1259,6 +1278,7 @@ fn run(
                         volumes.as_deref_mut(),
                         journal,
                         expected,
+                        false,
                         observer,
                         hook,
                     )?;
@@ -1393,7 +1413,7 @@ fn run_seven_block(
         hook,
     )?;
     publish_staged(journal, Some(source), observer, hook)?;
-    cut(source, volumes, journal, expected, observer, hook)
+    cut(source, volumes, journal, expected, false, observer, hook)
 }
 
 fn observe_file(journal: &Journal, entry: &Entry, observer: Observer<'_>) -> Result<()> {
@@ -1772,7 +1792,7 @@ fn publish_staged(
             .open(&path)?
             .sync_all()?;
     } else {
-        fsops::publish(&stage_file(plan), &path)?;
+        fsops::publish(&stage_file(plan), &path, plan.mode)?;
     }
     hook(Boundary::Renamed)?;
     #[cfg(windows)]
@@ -1814,6 +1834,7 @@ fn recover_pending(
         .pending
         .as_ref()
         .context("Missing pending checkpoint")?;
+    let recovering_published = pending.phase == Phase::Published;
     if pending.phase == Phase::Staged {
         let entry = &journal.plan.entries[pending.index];
         if !entry.directory {
@@ -1851,7 +1872,15 @@ fn recover_pending(
         if journal.plan.options.hole_punch {
             punch_cut(source, journal, expected, true, observer, hook)?;
         } else {
-            cut(source, volumes, journal, expected, observer, hook)?;
+            cut(
+                source,
+                volumes,
+                journal,
+                expected,
+                recovering_published,
+                observer,
+                hook,
+            )?;
         }
     }
     Ok(())
@@ -1912,6 +1941,7 @@ fn cut(
     mut volumes: Option<&mut Volumes>,
     journal: &mut Journal,
     expected: (u64, SystemTime),
+    recovering_published: bool,
     observer: Observer<'_>,
     hook: Hook<'_>,
 ) -> Result<()> {
@@ -1937,10 +1967,7 @@ fn cut(
     fsops::same_device(source, &plan.journal)?;
     #[cfg(windows)]
     {
-        ensure!(
-            plan.ntfs_source.as_ref() == Some(&fsops::ntfs_id(source)?),
-            "NTFS source identity changed"
-        );
+        fsops::verify_windows_source(plan, source)?;
     }
     ensure!(stamp(source)? == expected, "Archive changed before cut");
     // Budget the largest possible allocation value before modifying the source.
@@ -1952,7 +1979,17 @@ fn cut(
     let remaining = if let Some(parts) = volumes.as_deref_mut() {
         Some(cut_split(source, journal, parts, end, hook)?)
     } else {
-        if expected.0 == prev {
+        let recover_candidate = recovering_published && plan.windows_source.is_some();
+        if recover_candidate {
+            ensure!(
+                end <= expected.0 && expected.0 <= prev,
+                "Archive ends outside the authorized cut"
+            );
+            plan.verify_prefix(source, end)?;
+            if expected.0 != end {
+                hook(Boundary::BeforeTruncate)?;
+            }
+        } else if expected.0 == prev {
             plan.verify_tail(source, prev, end)?;
             hook(Boundary::BeforeTruncate)?;
         }
@@ -1963,7 +2000,7 @@ fn cut(
             stamp(source)? == expected,
             "Archive changed while validating the release range"
         );
-        if expected.0 == prev {
+        if expected.0 == prev || (recover_candidate && expected.0 != end) {
             source.set_len(end)?;
             hook(Boundary::Truncated)?;
         } else {
@@ -2191,8 +2228,13 @@ fn cut_split(
 
 #[cfg(windows)]
 fn trim_ntfs(source: &File, path: &Path, end: u64) -> Result<()> {
-    arcsafe_ntfs::trim_to_eof(source, end)?;
     let cluster = fs2::allocation_granularity(path)?;
+    let rounded = end
+        .checked_next_multiple_of(cluster)
+        .context("Allocation overflow")?;
+    if arcsafe_ntfs::is_ntfs(source)? || fs2::FileExt::allocated_size(source)? > rounded {
+        arcsafe_ntfs::trim_to_eof(source, end)?;
+    }
     ensure!(
         cluster > 0
             && source.metadata()?.len() == end

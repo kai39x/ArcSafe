@@ -25,6 +25,9 @@ const SOLID_STREAM_MAGIC: &[u8; 9] = b"ARCSAFE\x0c\n";
 const ADVANCED_RAR_MAGIC: &[u8; 9] = b"ARCSAFE\x0e\n";
 const AES_CUT_MAGIC: &[u8; 9] = b"ARCSAFE\x10\n";
 const COMPRESSED_TAR_MAGIC: &[u8; 9] = b"ARCSAFE\x11\n";
+const SINGLE_COMPRESSED_MAGIC: &[u8; 9] = b"ARCSAFE\x12\n";
+const EXTENDED_FORMAT_MAGIC: &[u8; 9] = b"ARCSAFE\x13\n";
+const WINDOWS_VOLUME_MAGIC: &[u8; 9] = b"ARCSAFE\x14\n";
 const ENCRYPTED_MAGIC: &[u8; 9] = b"ARCSAFE\x0f\n";
 const ADAPTIVE_MAGIC: &[u8; 9] = b"ARCSAFE\x0d\n";
 const MAX_FRAME: usize = 192 * 1024 * 1024;
@@ -469,7 +472,10 @@ impl Journal {
                 || &magic == ADVANCED_RAR_MAGIC
                 || &magic == ENCRYPTED_MAGIC
                 || &magic == AES_CUT_MAGIC
-                || &magic == COMPRESSED_TAR_MAGIC,
+                || &magic == COMPRESSED_TAR_MAGIC
+                || &magic == SINGLE_COMPRESSED_MAGIC
+                || &magic == EXTENDED_FORMAT_MAGIC
+                || &magic == WINDOWS_VOLUME_MAGIC,
             "Unknown journal format"
         );
         let file_len = file.metadata()?.len();
@@ -563,7 +569,13 @@ fn frame_size(payload: usize) -> u64 {
 }
 
 fn journal_magic(plan: &Plan) -> &'static [u8; 9] {
-    if plan.compressed_tar_sparse() {
+    if plan.windows_source.is_some() {
+        WINDOWS_VOLUME_MAGIC
+    } else if plan.format.extended() {
+        EXTENDED_FORMAT_MAGIC
+    } else if plan.format.single_compressed() {
+        SINGLE_COMPRESSED_MAGIC
+    } else if plan.compressed_tar_sparse() {
         COMPRESSED_TAR_MAGIC
     } else if plan.zip_aes.is_some() {
         AES_CUT_MAGIC

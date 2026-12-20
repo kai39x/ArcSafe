@@ -147,6 +147,21 @@ fn index_members(
             "Encrypted 7z requires Safe mode until authenticated independent release is verified"
                 .into(),
         );
+    } else if archive
+        .blocks
+        .iter()
+        .flat_map(|block| &block.coders)
+        .any(|coder| {
+            matches!(
+                coder.encoder_method_id(),
+                [0x03, 0x04, 0x01] | [0x04, 0xf7, 0x11, 0x02] | [0x04, 0xf7, 0x11, 0x04]
+            )
+        })
+    {
+        info.max_refusal = Some(
+            "7z PPMd, Brotli and LZ4 require Safe mode until their release paths are qualified"
+                .into(),
+        );
     }
     Ok(Some(archive))
 }

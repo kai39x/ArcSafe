@@ -1,0 +1,26 @@
+{
+  "phase": 30,
+  "profile": "file-bz2-single",
+  "codec": "bz2",
+  "layout": "single",
+  "parts": [
+    "disk.img.bz2"
+  ],
+  "selected": "disk.img.bz2",
+  "sourceHashes": {
+    "disk.img.bz2": "f1eb3562f24676e661a669eeeb59062c3e414cb3b3b6e0483104a07dad9e2215"
+  },
+  "expected": {
+    "disk.img": "eda7d1388fd91abf17fe17adbbb513d8c08060eb93ef6e8b88c154e8342eab63"
+  },
+  "checkpoints": [
+    {
+      "input": 2140024,
+      "output": 2131968,
+      "prefixSha256": "eda7d1388fd91abf17fe17adbbb513d8c08060eb93ef6e8b88c154e8342eab63"
+    }
+  ],
+  "flags": [
+    "--hole-punch"
+  ]
+}

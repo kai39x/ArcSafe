@@ -6,6 +6,7 @@ use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
 
 pub mod compressed_tar;
+mod extended;
 mod integrity;
 mod rar;
 mod volumes;
@@ -39,13 +40,55 @@ pub enum Format {
     TarZstd,
     SevenZip,
     Rar,
+    Gzip,
+    Xz,
+    Bzip2,
+    Zstd,
+    Iso,
+    Udf,
+    Ar,
+    Deb,
+    Rpm,
+    Lz4,
+    Brotli,
 }
 impl Format {
+    pub fn extended(self) -> bool {
+        matches!(
+            self,
+            Self::Iso | Self::Udf | Self::Ar | Self::Deb | Self::Rpm | Self::Lz4 | Self::Brotli
+        )
+    }
     pub fn compressed_tar(self) -> bool {
         matches!(
             self,
             Self::TarGzip | Self::TarBzip2 | Self::TarXz | Self::TarZstd
         )
+    }
+
+    pub fn single_compressed(self) -> bool {
+        matches!(self, Self::Gzip | Self::Xz | Self::Bzip2 | Self::Zstd)
+    }
+
+    // These identifiers are internal to single-stream plans, not ZIP methods.
+    pub fn single_method(self) -> Option<u16> {
+        Some(match self {
+            Self::Gzip => 0xfe01,
+            Self::Xz => 0xfe02,
+            Self::Bzip2 => 0xfe03,
+            Self::Zstd => 0xfe04,
+            _ => return None,
+        })
+    }
+
+    pub fn from_single_method(method: u16) -> Option<Self> {
+        Some(match method {
+            0xfe01 => Self::Gzip,
+            0xfe02 => Self::Xz,
+            0xfe03 => Self::Bzip2,
+            0xfe04 => Self::Zstd,
+            _ => return None,
+        })
     }
 }
 impl std::fmt::Display for Format {
@@ -59,6 +102,17 @@ impl std::fmt::Display for Format {
             Self::TarZstd => "tar.zst",
             Self::SevenZip => "7z",
             Self::Rar => "RAR",
+            Self::Gzip => "GZ",
+            Self::Xz => "XZ",
+            Self::Bzip2 => "BZ2",
+            Self::Zstd => "ZST",
+            Self::Iso => "ISO 9660",
+            Self::Udf => "UDF",
+            Self::Ar => "AR",
+            Self::Deb => "DEB",
+            Self::Rpm => "RPM",
+            Self::Lz4 => "LZ4",
+            Self::Brotli => "Brotli",
         })
     }
 }
@@ -133,7 +187,69 @@ pub fn inspect_with_password(
     split_hint: bool,
     password: Option<&[u8]>,
 ) -> Result<Inspection> {
-    let (format, split) = detect(file)?;
+    inspect_named_with_password(file, split_hint, password, None)
+}
+
+/// Bare compression suffixes describe a single payload; explicit TAR suffixes
+/// keep the existing TAR reader. The payload name comes from the selected file,
+/// never from an untrusted gzip header.
+pub fn inspect_named_with_password(
+    file: &mut File,
+    split_hint: bool,
+    password: Option<&[u8]>,
+    name: Option<&str>,
+) -> Result<Inspection> {
+    let (format, split) = match detect(file) {
+        Ok(result) => result,
+        Err(error)
+            if error.is::<Unsupported>()
+                && name.is_some_and(|name| name.to_ascii_lowercase().ends_with(".br")) =>
+        {
+            (Format::Brotli, false)
+        }
+        Err(error) => return Err(error),
+    };
+    let mut single = name.and_then(|name| {
+        let (stem, suffix) = name.rsplit_once('.')?;
+        if stem.to_ascii_lowercase().ends_with(".tar") {
+            return None;
+        }
+        let single = match (format, suffix.to_ascii_lowercase().as_str()) {
+            (Format::TarGzip, "gz") => Format::Gzip,
+            (Format::TarXz, "xz") => Format::Xz,
+            (Format::TarBzip2, "bz2") => Format::Bzip2,
+            (Format::TarZstd, "zst") => Format::Zstd,
+            _ => return None,
+        };
+        Some((single, stem))
+    });
+    if single.is_some() {
+        // Preserve older archives that were named simply ".gz", ".xz", etc.
+        // An all-zero prefix alone is ambiguous (disk images often begin
+        // with zeros), so require a real checksummed USTAR header here.
+        let mut probe = Vec::new();
+        tar_reader(file, format)?
+            .take(BLOCK)
+            .read_to_end(&mut probe)?;
+        if probe.len() == BLOCK as usize && probe.get(257..262) == Some(b"ustar") {
+            let checksum: u32 = probe
+                .iter()
+                .enumerate()
+                .map(|(i, byte)| {
+                    if (148..156).contains(&i) {
+                        32
+                    } else {
+                        u32::from(*byte)
+                    }
+                })
+                .sum();
+            if tar::Header::from_byte_slice(&probe).cksum().ok() == Some(checksum) {
+                single = None;
+            }
+        }
+        file.rewind()?;
+    }
+    let format = single.map_or(format, |(format, _)| format);
     let mut info = Inspection::new(format, split || split_hint);
     if info.split {
         info.safe_refusal = Some("Multi-volume reading is unavailable in this build".into());
@@ -144,6 +260,35 @@ pub fn inspect_with_password(
         Format::Zip => zip_format::index(file, &mut info)?,
         Format::Rar => rar::index(file, &mut info, password)?,
         Format::SevenZip => seven::index(file, &mut info, password)?,
+        f if f.extended() => extended::index(file, &mut info, name)?,
+        f if f.single_compressed() => {
+            let (_, name) = single.context("Missing single compressed file name")?;
+            ensure!(
+                !name.is_empty() && name.len() <= MAX_NAME,
+                "Invalid compressed payload name"
+            );
+            let packed = file.metadata()?.len();
+            let (hash, size) = hash_reader(&mut *tar_reader(file, f)?)?;
+            info.entries.push(Entry {
+                path: name.to_owned(),
+                ordinal: 0,
+                size,
+                directory: false,
+                check: Check::Blake3(hash),
+                extent: Some(Extent {
+                    header: 0,
+                    data: 0,
+                    packed,
+                    method: f.single_method().unwrap(),
+                }),
+            });
+            info.encrypted = Some(false);
+            info.solid = Some(false);
+            info.max_refusal = Some(
+                "Single compressed files require experimental --hole-punch on local Windows NTFS"
+                    .into(),
+            );
+        }
         _ => index_tar(file, &mut info)?,
     }
     Ok(info)
@@ -172,6 +317,16 @@ pub fn detect(file: &mut File) -> Result<(Format, bool)> {
         (Format::TarXz, false)
     } else if probe.starts_with(b"\x28\xB5\x2F\xFD") {
         (Format::TarZstd, false)
+    } else if probe.starts_with(b"!<arch>\n") {
+        (extended::ar_format(&probe), false)
+    } else if probe.starts_with(b"\xED\xAB\xEE\xDB") {
+        (Format::Rpm, false)
+    } else if probe.starts_with(b"\x04\x22\x4D\x18") {
+        (Format::Lz4, false)
+    } else if probe.starts_with(b"MZ") && zip::ZipArchive::new(file.try_clone()?).is_ok() {
+        (Format::Zip, false)
+    } else if let Some(format) = extended::disc_format(file)? {
+        (format, false)
     } else if recognizable_tar(&probe) {
         (Format::Tar, false)
     } else {
@@ -194,16 +349,16 @@ fn tar_reader(file: &mut File, format: Format) -> Result<Box<dyn Read + '_>> {
 fn tar_decoder<'a>(file: impl Read + 'a, format: Format) -> Result<Box<dyn Read + 'a>> {
     Ok(match format {
         Format::Tar => Box::new(BufReader::new(file)),
-        Format::TarGzip => Box::new(flate2::read::MultiGzDecoder::new(file)),
-        Format::TarXz => {
+        Format::TarGzip | Format::Gzip => Box::new(flate2::read::MultiGzDecoder::new(file)),
+        Format::TarXz | Format::Xz => {
             let stream = xz2::stream::Stream::new_stream_decoder(
                 256 * 1024 * 1024,
                 xz2::stream::CONCATENATED,
             )?;
             Box::new(xz2::read::XzDecoder::new_stream(file, stream))
         }
-        Format::TarBzip2 => Box::new(bzip2::read::MultiBzDecoder::new(file)),
-        Format::TarZstd => {
+        Format::TarBzip2 | Format::Bzip2 => Box::new(bzip2::read::MultiBzDecoder::new(file)),
+        Format::TarZstd | Format::Zstd => {
             let mut decoder = zstd::stream::read::Decoder::new(file)?;
             decoder.window_log_max(27)?;
             Box::new(decoder)
@@ -326,6 +481,24 @@ pub fn stream_with_threads(
         }
         Format::SevenZip => seven::stream(file, password, threads, visit),
         Format::Rar => rar::stream(file, password, visit),
+        Format::Iso
+        | Format::Udf
+        | Format::Ar
+        | Format::Deb
+        | Format::Rpm
+        | Format::Lz4
+        | Format::Brotli => extended::stream(file, format, visit),
+        Format::Gzip | Format::Xz | Format::Bzip2 | Format::Zstd => {
+            let mut reader = tar_reader(file, format)?;
+            visit(0, &mut reader)?;
+            // Verify the compression trailer even when a consumer stops at the
+            // expected output length.
+            ensure!(
+                io::copy(&mut reader, &mut io::sink())? == 0,
+                Damage("Incomplete single compressed payload")
+            );
+            Ok(())
+        }
     }
 }
 
@@ -347,7 +520,7 @@ pub fn direct(
             );
             return Ok(());
         }
-        9 | 12 | 14 | 93 => return zip_format::decode_extent(packed, extent.method, visit),
+        9 | 12 | 14 | 93 | 95 => return zip_format::decode_extent(packed, extent.method, visit),
         _ => bail!("Unsupported compression method for direct extraction"),
     }
     ensure!(

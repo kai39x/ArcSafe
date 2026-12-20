@@ -15,6 +15,8 @@ from adaptive import hash_file
 AES_PROFILES = ("aes-zip", "aes-zip-split", "aes-zip64", "aes-zip64-split")
 RAR_PROFILES = ("split-stored", "split-compressed", "stored-hole", "stored-stream", "stored-adaptive")
 TAR_PROFILES = tuple(f"tar-{codec}-{layout}" for codec in ("gz", "bz2", "xz", "zst") for layout in ("multi", "single"))
+SINGLE_PROFILES = tuple(f"file-{codec}-{layout}" for codec in ("gz", "bz2", "xz", "zst") for layout in ("multi", "single"))
+EXTENDED_PROFILES = ("ar", "xz.zip", "xz.zip64")
 FIXTURE_PASSWORD = "ArcSafe28-power-lab-generated"
 
 
@@ -159,14 +161,115 @@ def compressed_tar_reference(root, profile):
             "flags": ["--hole-punch"]}
 
 
+def single_compressed_reference(root, profile):
+    from single_compressed import CODECS, fixture, sha
+
+    _, codec, layout = profile.split("-")
+    parts = fixture()
+    decoded = parts[:1] if layout == "single" else parts
+    archive = root / f"disk.img.{codec}"
+    packed = [CODECS[codec](part) for part in decoded]
+    payload = b"".join(decoded)
+    archive.write_bytes(b"".join(packed))
+    (root / "expected.img").write_bytes(payload)
+    checkpoints = []
+    source_end = output_end = 0
+    for unit, part in zip(packed, decoded, strict=True):
+        source_end += len(unit)
+        output_end += len(part)
+        checkpoints.append({"input": source_end, "output": output_end,
+                            "prefixSha256": sha(payload[:output_end])})
+    return {"phase": 30, "profile": profile, "codec": codec, "layout": layout,
+            "parts": [archive.name], "selected": archive.name,
+            "sourceHashes": {archive.name: hash_file(archive)},
+            "expected": {"disk.img": sha(payload)}, "checkpoints": checkpoints,
+            "flags": ["--hole-punch"]}
+
+
+def extended_reference(root, profile):
+    import hashlib
+    import lzma
+    from stage31_release import zip_xz
+    from stage31_verify import ar
+
+    rng = Random(31095)
+    entries = {name: rng.randbytes(2 * 1024 * 1024 + 1) for name in ("first.bin", "second.bin")}
+    archive = root / f"sample.{profile}"
+    first = entries["first.bin"]
+    if profile == "ar":
+        archive.write_bytes(ar([(name + "/", data) for name, data in entries.items()]))
+        first_end = 8 + 60 + len(first) + len(first) % 2
+        final_end = 8
+    else:
+        zip64 = profile == "xz.zip64"
+        zip_xz(archive, entries, zip64=zip64)
+        first_end = 30 + len("first.bin") + len(lzma.compress(first, preset=1)) + (20 if zip64 else 0)
+        final_end = 0
+    original = archive.read_bytes()
+    inputs = root / "inputs"
+    inputs.mkdir()
+    for name, data in entries.items():
+        (inputs / name).write_bytes(data)
+    return {"phase": 31, "profile": profile, "parts": [archive.name], "selected": archive.name,
+            "sourceHashes": {archive.name: hash_file(archive)}, "expected": {name: hash_file(inputs / name) for name in entries},
+            "cuts": [first_end, final_end], "prefixHashes": {str(end): hashlib.sha256(original[:end]).hexdigest()
+                for end in (len(original), first_end, final_end)}, "flags": []}
+
+
+def filesystem_reference(root, profile):
+    import hashlib
+    import zipfile
+
+    rng = Random(32095)
+    entries = {name: rng.randbytes(4 * 1024 * 1024 + 1)
+               for name in ("first.bin", "second.bin")}
+    archive = root / "sample.zip"
+    # Force archive-level ZIP64 metadata as well as ZIP64 member headers.
+    limit = zipfile.ZIP64_LIMIT
+    try:
+        if profile == "filesystem-zip64":
+            zipfile.ZIP64_LIMIT = 1
+        with zipfile.ZipFile(archive, "w") as writer:
+            writer.writestr("first.bin", entries["first.bin"], compress_type=zipfile.ZIP_STORED)
+            writer.writestr("second.bin", entries["second.bin"], compress_type=zipfile.ZIP_DEFLATED)
+    finally:
+        zipfile.ZIP64_LIMIT = limit
+    with zipfile.ZipFile(archive) as reader:
+        assert reader.testzip() is None
+        first_end = reader.getinfo("second.bin").header_offset
+    original = archive.read_bytes()
+    assert (b"PK\x06\x06" in original[-150:]) == (profile == "filesystem-zip64")
+    inputs = root / "inputs"
+    inputs.mkdir()
+    for name, data in entries.items():
+        (inputs / name).write_bytes(data)
+    return {"phase": 32, "profile": profile, "parts": [archive.name], "selected": archive.name,
+            "sourceHashes": {archive.name: hash_file(archive)},
+            "expected": {name: hash_file(inputs / name) for name in entries},
+            "cuts": [first_end, 0], "prefixHashes": {str(end): hashlib.sha256(original[:end]).hexdigest()
+                for end in (len(original), first_end, 0)}, "flags": []}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", type=int, choices=range(23, 30))
+    parser.add_argument("phase", type=int, choices=range(23, 33))
     parser.add_argument("folder", type=Path)
-    parser.add_argument("--profile", choices=(*RAR_PROFILES, *AES_PROFILES, *TAR_PROFILES))
+    parser.add_argument("--profile", choices=(*RAR_PROFILES, *AES_PROFILES, *TAR_PROFILES, *SINGLE_PROFILES, *EXTENDED_PROFILES, "filesystem-zip", "filesystem-zip64"))
     args = parser.parse_args()
     args.folder.mkdir(parents=True, exist_ok=False)
-    if args.phase == 29:
+    if args.phase == 32:
+        if args.profile not in ("filesystem-zip", "filesystem-zip64"):
+            parser.error("phase 32 requires a filesystem ZIP profile")
+        manifest = filesystem_reference(args.folder, args.profile)
+    elif args.phase == 31:
+        if args.profile not in EXTENDED_PROFILES:
+            parser.error("phase 31 requires an extended format profile")
+        manifest = extended_reference(args.folder, args.profile)
+    elif args.phase == 30:
+        if args.profile not in SINGLE_PROFILES:
+            parser.error("phase 30 requires a single compressed file profile")
+        manifest = single_compressed_reference(args.folder, args.profile)
+    elif args.phase == 29:
         if args.profile not in TAR_PROFILES:
             parser.error("phase 29 requires a compressed TAR profile")
         manifest = compressed_tar_reference(args.folder, args.profile)

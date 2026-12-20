@@ -25,6 +25,20 @@ pub fn file_info(file: &File) -> io::Result<BY_HANDLE_FILE_INFORMATION> {
     Ok(info)
 }
 
+pub fn file_id_128(file: &File) -> io::Result<(u64, [u8; 16])> {
+    let mut info = FILE_ID_INFO::default();
+    // SAFETY: the borrowed handle is live and info is writable for the call.
+    checked(unsafe {
+        GetFileInformationByHandleEx(
+            file.as_raw_handle(),
+            FileIdInfo,
+            (&raw mut info).cast(),
+            size_of::<FILE_ID_INFO>() as u32,
+        )
+    })?;
+    Ok((info.VolumeSerialNumber, info.FileId.Identifier))
+}
+
 pub fn local_volume(file: &File) -> io::Result<String> {
     // Only the 49-character volume GUID root is needed, but this API returns
     // the full name. Allocate the size requested by Windows, including NUL.
@@ -59,8 +73,17 @@ pub fn local_volume(file: &File) -> io::Result<String> {
     Ok(root)
 }
 
-pub fn is_ntfs(file: &File) -> io::Result<bool> {
-    let mut name = [0u16; 32];
+pub struct VolumeFeatures {
+    pub name: String,
+    pub sparse_files: bool,
+    pub hard_links: bool,
+    pub file_ids: bool,
+    pub read_only: bool,
+}
+
+pub fn volume_features(file: &File) -> io::Result<VolumeFeatures> {
+    let mut name = [0u16; 256];
+    let mut flags = 0;
     // SAFETY: optional outputs are null. The filesystem name buffer is writable.
     checked(unsafe {
         GetVolumeInformationByHandleW(
@@ -69,16 +92,23 @@ pub fn is_ntfs(file: &File) -> io::Result<bool> {
             0,
             null_mut(),
             null_mut(),
-            null_mut(),
+            &mut flags,
             name.as_mut_ptr(),
             name.len() as u32,
         )
     })?;
-    Ok(name
-        .iter()
-        .copied()
-        .take_while(|&c| c != 0)
-        .eq("NTFS".encode_utf16()))
+    let end = name.iter().position(|&c| c == 0).unwrap_or(name.len());
+    Ok(VolumeFeatures {
+        name: String::from_utf16(&name[..end]).map_err(io::Error::other)?,
+        sparse_files: flags & 0x40 != 0,
+        hard_links: flags & 0x0040_0000 != 0,
+        file_ids: flags & 0x0100_0000 != 0,
+        read_only: flags & 0x0008_0000 != 0,
+    })
+}
+
+pub fn is_ntfs(file: &File) -> io::Result<bool> {
+    Ok(volume_features(file)?.name.eq_ignore_ascii_case("NTFS"))
 }
 
 pub fn trim_to_eof(file: &File, end: u64) -> io::Result<()> {

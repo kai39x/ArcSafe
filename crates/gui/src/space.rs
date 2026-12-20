@@ -125,13 +125,13 @@ pub fn refusal(ui: &mut egui::Ui, lang: Language, kind: Option<RefusalKind>, det
             "Max-Space is disabled on this platform or build.",
             "وضع Max-Space معطّل في هذه النسخة أو على هذا النظام.",
         ),
-        Some(Filesystem) if cfg!(windows) => (
-            "The storage must support Max-Space on fixed local NTFS.",
-            "يتطلب Max-Space تخزينًا ثابتًا على NTFS محلي.",
-        ),
         Some(Filesystem) => (
-            "The filesystem does not support Max-Space.",
-            "نظام الملفات لا يدعم Max-Space.",
+            "The storage does not have a qualified release protocol.",
+            "لا توجد آلية تحرير مؤهلة لنظام الملفات هذا.",
+        ),
+        Some(FileSizeLimit) => (
+            "A file exceeds the filesystem's maximum file size.",
+            "يتجاوز أحد الملفات الحد الأقصى للحجم في نظام الملفات.",
         ),
         Some(ReadOnlySource) => (
             "Max-Space needs write access to the archive.",

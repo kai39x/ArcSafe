@@ -1,0 +1,10 @@
+﻿{
+    "sourceLength":  8390102,
+    "sourceSha256":  "e8559f6f0aa6a088b877ccf1573b0f912eab708e21f9747cd147f7a99b5716ca",
+    "retainedPrefixSha256":  "b37cd713f8be0d6ba7324981b8d1f39fd848c83cdcc8333a75563c086f576a6f",
+    "expectedPrefixSha256":  "b37cd713f8be0d6ba7324981b8d1f39fd848c83cdcc8333a75563c086f576a6f",
+    "journalSha256":  "c3cfb4aa2848866ca43ed51ae8ba21c30c0493debf8b94dcf8591830ed74d07a",
+    "published":  {
+                      "second.bin":  "416cfff80cdfe5629ba055d12571177c329e7e9700148d2faf8eff595f197362"
+                  }
+}

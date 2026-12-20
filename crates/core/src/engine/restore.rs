@@ -36,13 +36,12 @@ pub fn restore_with_password(
     );
     let (mut source, mut volumes) = open_recorded_source(&journal, false)?;
     #[cfg(windows)]
-    if let Some(identity) = &plan.ntfs_source {
-        ensure!(
-            *identity == fsops::ntfs_id(&source)?,
-            "NTFS source identity changed"
-        );
-    }
+    fsops::verify_windows_source(plan, &source)?;
     let retained = validate_retained_source(&journal, &mut source, volumes.as_mut())?;
+    ensure!(
+        !plan.format.single_compressed(),
+        "A partly released compressed file has no complete remaining member to restore; resume using its journal and verified staging file"
+    );
     let tar_first = if plan.compressed_tar_sparse() {
         ensure!(
             journal.state.solid_count > 0 || journal.state.solid_pending,

@@ -1,0 +1,67 @@
+﻿{
+    "boundary":  "StageWriting",
+    "originalSource":  {
+                           "sample.zip":  "10051ceb9fb6b8e9e1b21168214731225d7a1561844ce331353c870eefdf819c"
+                       },
+    "filesystem":  "exFAT",
+    "referenceSha256":  "4ab56562665207a98a49928b7aeb3d82995ae2b34be7ce9bca78079d0a6d487c",
+    "profile":  "filesystem-zip",
+    "vmId":  "df698bad-69fc-4b6f-a2ed-8abdb516082d",
+    "phase":  32,
+    "bootAfter":  {
+                      "filesystem":  "exFAT",
+                      "serial":  "DCE3826B",
+                      "boot":  "2026-12-20T10:08:16.0346460Z",
+                      "disk":  "60022480F5D93EC19F421E7A66D3D773",
+                      "partition":  "{37162e6e-26cf-45ab-aa7e-d01d5cba8b55}",
+                      "PSComputerName":  "ArcSafe-Verification-52865c4492714e80847614011b6d494d",
+                      "RunspaceId":  "1252a27a-cfd8-481e-848c-86ecede36be6",
+                      "PSShowComputerName":  true
+                  },
+    "before":  {
+                   "checkpointStorage":  {
+                                             "allocated":  8392704,
+                                             "free":  8544026624,
+                                             "parts":  {
+                                                           "sample.zip":  {
+                                                                              "length":  8390102,
+                                                                              "allocated":  8392704
+                                                                          }
+                                                       }
+                                         },
+                   "initialStorage":  {
+                                          "allocated":  8392704,
+                                          "free":  8544047104,
+                                          "parts":  {
+                                                        "sample.zip":  {
+                                                                           "length":  8390102,
+                                                                           "allocated":  8392704
+                                                                       }
+                                                    }
+                                      },
+                   "beforeReleaseStorage":  null,
+                   "cliSha256":  "7e765c1313667db66992a4f73086f078b9702773770a95d9bea7e9abefa3d8e6",
+                   "free":  8544026624,
+                   "checkpoint":  "CHECKPOINT 1 StageWriting",
+                   "account":  "WIN-SSCR8K0CAJD\\ArcSafeWorker",
+                   "administrator":  false,
+                   "PSShowComputerName":  true,
+                   "PSComputerName":  "ArcSafe-Verification-52865c4492714e80847614011b6d494d",
+                   "RunspaceId":  "ce34d213-ed97-4259-a176-a1b850a3fee9"
+               },
+    "bootBefore":  {
+                       "filesystem":  "exFAT",
+                       "serial":  "DCE3826B",
+                       "boot":  "2026-12-20T10:07:25.5558860Z",
+                       "disk":  "60022480F5D93EC19F421E7A66D3D773",
+                       "partition":  "{37162e6e-26cf-45ab-aa7e-d01d5cba8b55}",
+                       "PSComputerName":  "ArcSafe-Verification-52865c4492714e80847614011b6d494d",
+                       "RunspaceId":  "ce34d213-ed97-4259-a176-a1b850a3fee9",
+                       "PSShowComputerName":  true
+                   },
+    "occurrence":  1,
+    "expected":  {
+                     "first.bin":  "43cd642b49db37ee0564adcd90d914995dfbcdba36cd976e0822614c916364dc",
+                     "second.bin":  "416cfff80cdfe5629ba055d12571177c329e7e9700148d2faf8eff595f197362"
+                 }
+}

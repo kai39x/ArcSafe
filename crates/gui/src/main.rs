@@ -135,7 +135,7 @@ struct App {
     rar_parts: Vec<PathBuf>,
     rar_split: bool,
     encrypted_zip: bool,
-    compressed_tar: bool,
+    compressed_sparse: bool,
     output: String,
     journal: String,
     recent_dir: Option<PathBuf>,
@@ -203,7 +203,7 @@ impl eframe::App for App {
             self.rar_parts.clear();
             self.rar_split = false;
             self.encrypted_zip = false;
-            self.compressed_tar = false;
+            self.compressed_sparse = false;
             self.password.zeroize();
             self.remember_password = false;
             self.credential_feedback = None;
@@ -255,7 +255,7 @@ impl eframe::App for App {
                     self.rar_parts.clear();
                     self.rar_split = false;
                     self.encrypted_zip = false;
-                    self.compressed_tar = false;
+                    self.compressed_sparse = false;
                     self.password.zeroize();
                     self.remember_password = false;
                     self.credential_feedback = None;
@@ -644,7 +644,7 @@ impl App {
                         self.rar_parts.clear();
                         self.rar_split = false;
                         self.encrypted_zip = false;
-                        self.compressed_tar = false;
+                        self.compressed_sparse = false;
                         self.password.zeroize();
                         self.remember_password = false;
                         self.credential_feedback = None;
@@ -731,18 +731,17 @@ impl App {
                         }
                         if cfg!(windows)
                             && [
-                                ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz",
-                                ".tar.zst", ".tzst",
+                                ".gz", ".tgz", ".bz2", ".tbz2", ".xz", ".txz", ".zst", ".tzst",
                             ]
                             .iter()
                             .any(|suffix| archive_name.ends_with(suffix))
                         {
                             changed |= ui
                                 .checkbox(
-                                    &mut self.compressed_tar,
+                                    &mut self.compressed_sparse,
                                     lang.text(
-                                        "Compressed TAR hole punching (experimental)",
-                                        "تحرير مساحة TAR المضغوط (تجريبي)",
+                                        "Compressed file / TAR hole punching (experimental)",
+                                        "تحرير مساحة الملف المضغوط أو TAR (تجريبي)",
                                     ),
                                 )
                                 .changed();
@@ -1094,7 +1093,7 @@ impl App {
         let verify_first = self.verify_first;
         let rar_split = self.rar_split;
         let encrypted_zip = self.encrypted_zip;
-        let compressed_tar = self.compressed_tar;
+        let compressed_sparse = self.compressed_sparse;
         let rar_parts = self.rar_parts.clone();
         let checksum = self.source_checksum();
         let password = Zeroizing::new(self.password.as_bytes().to_vec());
@@ -1108,8 +1107,8 @@ impl App {
                     options.verify_first = verify_first;
                     options.rar_split = rar_split;
                     options.encrypted_zip = encrypted_zip;
-                    options.hole_punch = compressed_tar;
-                    if encrypted_zip || compressed_tar {
+                    options.hole_punch = compressed_sparse;
+                    if encrypted_zip || compressed_sparse {
                         options.adaptive = false;
                     }
                 }
@@ -2099,6 +2098,37 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
         lang.text("Output", "حجم الإخراج"),
         bytes(report.output_bytes),
     );
+    metric(
+        ui,
+        lang.text("Source filesystem", "نظام ملفات المصدر"),
+        &report.source_filesystem.name,
+    );
+    metric(
+        ui,
+        lang.text("Output filesystem", "نظام ملفات الإخراج"),
+        &report.output_filesystem.name,
+    );
+    if let Some(limit) = report.output_filesystem.max_file_bytes {
+        metric(
+            ui,
+            lang.text("Maximum file size", "الحد الأقصى لحجم الملف"),
+            bytes(limit),
+        );
+    }
+    if report.mode == Mode::MaxSpace {
+        let release = if report.source_filesystem.hole_punching {
+            lang.text("Truncation and hole punching", "القص والتحرير الداخلي")
+        } else if report.source_filesystem.truncation {
+            lang.text("Truncation", "القص")
+        } else {
+            lang.text("Safe only", "Safe فقط")
+        };
+        metric(
+            ui,
+            lang.text("Qualified release methods", "طرق التحرير المؤهلة"),
+            release,
+        );
+    }
     if report.keep_free_bytes() != 0 {
         metric(
             ui,
@@ -2168,6 +2198,10 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
                 Some(RefusalKind::JournalExists) => Some(lang.text(
                     "There is already a journal for this operation. Open it from Resume.",
                     "يوجد سجل لهذه العملية. افتحه من تبويب الاستئناف.",
+                )),
+                Some(RefusalKind::FileSizeLimit) => Some(lang.text(
+                    "A file exceeds the filesystem's maximum file size.",
+                    "يتجاوز أحد الملفات الحد الأقصى للحجم في نظام الملفات.",
                 )),
                 Some(RefusalKind::OutputSpace { .. } | RefusalKind::JournalSpace { .. }) => {
                     space::refusal(ui, lang, report.refusal_kind, reason);

@@ -1,0 +1,19 @@
+{
+  "result": "PASS",
+  "safe_default_observed": true,
+  "max_space_preflight_accepted": true,
+  "safe_extraction_complete": true,
+  "source_sha256": "6922dfc1d2fa208d85779f48d0d26274aecca118c50cd327d378312d62d5b021",
+  "output_sha256": "922e44f8e5b6b6525c2bbde47b8d4bc793226db5767fedc8466827d17db87e55",
+  "expected_sha256": "922e44f8e5b6b6525c2bbde47b8d4bc793226db5767fedc8466827d17db87e55",
+  "verified_journal": {
+    "completed": 1,
+    "done": true,
+    "index": null,
+    "pending": null,
+    "recordedLength": 4261225
+  },
+  "journal_sha256": "9d47e133e8e06a2977edf838fc0697be000c1cc11366b9c7546b6994eac39eef",
+  "gui_sha256": "92fd510aff080b72b885f55ecdcebbe87bb8db61934e20e7326a06257a61e7bc",
+  "cli_sha256": "d17419eebee52a3b75e3659381543003c787886ac6b5fd5a5e62dcd16ef7e84d"
+}

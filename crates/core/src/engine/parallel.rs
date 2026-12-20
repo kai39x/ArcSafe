@@ -191,7 +191,7 @@ pub(super) fn run_max_batch(
                 hook,
             )?;
         }
-        cut(source, None, journal, expected, observer, hook)?;
+        cut(source, None, journal, expected, false, observer, hook)?;
         expected = stamp(source)?;
     }
     Ok(true)

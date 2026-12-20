@@ -6,8 +6,12 @@ rust-version.workspace = true
 license.workspace = true
 
 [features]
-default = ["windows-ntfs", "windows-ntfs-split-zip", "windows-ntfs-zip-disks", "windows-ntfs-seven-zip", "windows-ntfs-split-seven", "windows-ntfs-tar", "windows-ntfs-rar"]
+default = ["windows-ntfs", "windows-ntfs-split-zip", "windows-ntfs-zip-disks", "windows-ntfs-seven-zip", "windows-ntfs-split-seven", "windows-ntfs-tar", "windows-ntfs-rar", "windows-refs"]
 windows-ntfs = []
+# Local ReFS EOF ZIP/ZIP64 protocol qualified by the stage 32 guest matrix.
+windows-refs = ["windows-ntfs"]
+# FAT-family candidate only for disposable VM experiments.
+lab-fat-release = ["windows-ntfs"]
 # Independent capability for Windows NTFS raw ZIP parts.
 windows-ntfs-split-zip = ["windows-ntfs"]
 windows-ntfs-zip-disks = ["windows-ntfs"]
@@ -32,7 +36,7 @@ unicode-normalization.workspace = true
 arcsafe-formats = { path = "../formats" }
 arcsafe-deflate = { path = "../deflate" }
 
-[target.'cfg(target_os = "linux")'.dependencies]
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 rustix.workspace = true
 
 [target.'cfg(windows)'.dependencies]

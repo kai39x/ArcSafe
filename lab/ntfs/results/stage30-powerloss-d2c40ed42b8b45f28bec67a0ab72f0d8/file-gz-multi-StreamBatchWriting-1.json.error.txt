@@ -1,0 +1,8 @@
+Join-Path : Cannot find drive. A drive with the name 'R' does not exist.
+At C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\verification-powerloss.ps1:342 char:55
++ ... session -LiteralPath (Join-Path $guestRoot $manifest.parts[0]) -Desti ...
++                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (R:String) [Join-Path], DriveNotFoundException
+    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.JoinPathCommand
+ 
+

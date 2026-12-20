@@ -1,0 +1,22 @@
+{
+  "source_sha256": {
+    "disk.img.zst": "484ede5d6f40de6ceeb0a76c67c2b132ec5477e3a925bc2dec9a141a29fc9d81"
+  },
+  "journal_sha256": "cf2c758826190a1d71a100565894ebefeb382ba8f3e35710747aebffbe6683ea",
+  "torn_journal_bytes": 0,
+  "committed_ranges": [
+    [
+      0,
+      2097152
+    ]
+  ],
+  "pending_ranges": [],
+  "pending_bytes": "none",
+  "verified_output_prefix_bytes": 2131968,
+  "verified_output_prefix_sha256": "eda7d1388fd91abf17fe17adbbb513d8c08060eb93ef6e8b88c154e8342eab63",
+  "source_length": 2132033,
+  "allocation_released_bytes": 2068480,
+  "allocation_released_since_authorization_bytes": 2068480,
+  "volume_free_delta_bytes": -73728,
+  "volume_free_delta_since_authorization_bytes": 2068480
+}

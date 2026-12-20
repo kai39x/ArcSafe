@@ -1,0 +1,11 @@
+﻿{
+    "passed":  [
+                   "filesystem-zip-StageWriting-1",
+                   "filesystem-zip-Renamed-1",
+                   "filesystem-zip-Published-1",
+                   "filesystem-zip-BeforeTruncate-1"
+               ],
+    "id":  "06069df7-7a48-462d-a051-d9ed128ff6fd",
+    "total":  40,
+    "vm":  "ArcSafe-Verification-b7436c6c3c9842dbb8d31477ad65fc3d"
+}

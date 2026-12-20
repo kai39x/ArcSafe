@@ -1,0 +1,89 @@
+{
+  "codec": "bz2",
+  "point": "StreamChunkRecorded",
+  "occurrence": 1,
+  "result": "PASS",
+  "source_sha256": "83f4a31197c0a7f84bbc2d8d0fcd97a5f0d1adf6ee4a019ed04ac3e6f3270065",
+  "cold_source_sha256": "553eddbfaeb5f1c8afb531a879211f45767eb9b3b78a654f4581be1f2f5255ba",
+  "final_source_sha256": "2c540ee66378259eb88ac6535c58841a49c63ddefbda083c430d0eae9a4d8460",
+  "output_sha256": "b2b896fb8a748fdec4bf034a0707bb2bf181efeb1d53f4d30fdad52b670b5989",
+  "verified_staged_prefix_sha256": "eda7d1388fd91abf17fe17adbbb513d8c08060eb93ef6e8b88c154e8342eab63",
+  "cold_journal_sha256": "49fff48abeac31024f3aaa810742d6ec15afafcbde746deedf1b484bfe02044a",
+  "final_journal_sha256": "b28183343f9e246a58a04a9f7f628e93cba37113f79feafbf813499419c87f42",
+  "cold_checkpoint": {
+    "completed": 0,
+    "done": false,
+    "holePunch": true,
+    "index": null,
+    "pending": null,
+    "recordedAllocatedRelease": 2064384,
+    "recordedHoleBytes": 2097152,
+    "recordedLength": 6517764,
+    "sourceLength": 6517764,
+    "streamChunks": 1,
+    "streamOutputBytes": 2131968,
+    "streamPending": false
+  },
+  "final_checkpoint": {
+    "completed": 1,
+    "done": true,
+    "holePunch": true,
+    "index": null,
+    "pending": null,
+    "recordedAllocatedRelease": 6258688,
+    "recordedHoleBytes": 6291456,
+    "recordedLength": 0,
+    "sourceLength": 6517764,
+    "streamChunks": 0,
+    "streamOutputBytes": 0,
+    "streamPending": false
+  },
+  "torn_bytes": 0,
+  "source_allocation_before": 6520832,
+  "source_allocation_released_at_kill": 2064384,
+  "source_allocation_released_final": 6258688,
+  "volume_free": {
+    "before_release": 166327787520,
+    "at_kill": 166396944384
+  },
+  "tamper_refusals": {
+    "staged_prefix": {
+      "exit": 1,
+      "detail": "Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nArcSafe: Streamed staging bytes changed"
+    },
+    "retained_source": {
+      "exit": 1,
+      "detail": "Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nArcSafe: Retained archive bytes changed"
+    },
+    "journal_digest": {
+      "exit": 1,
+      "detail": "ArcSafe: Journal frame checksum mismatch"
+    }
+  },
+  "log": [
+    "Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.",
+    "CHECKPOINT 1 JournalCreated",
+    "Journal: \\\\?\\C:\\Users\\PCD\\AppData\\Local\\Temp\\arcsafe-single-kill-zy5wsev2\\journal",
+    "Available at preflight: 166733828096 bytes",
+    "Estimated peak additional space: 12815360 bytes",
+    "Expected source allocation release: 3145728 bytes",
+    "Expected logical bytes released: 6291456 bytes",
+    "Recorded logical bytes released: 0",
+    "Recorded archive allocation released: 0 bytes",
+    "[1/1] \"disk.img\" (6490112 bytes)",
+    "CHECKPOINT 1 StreamBatchWriting",
+    "CHECKPOINT 1 JournalBeforeWrite",
+    "CHECKPOINT 1 JournalMidWrite",
+    "CHECKPOINT 1 JournalBeforeSync",
+    "CHECKPOINT 1 JournalAfterSync",
+    "CHECKPOINT 1 StreamChunkReady",
+    "CHECKPOINT 1 StreamSparseMarked",
+    "CHECKPOINT 1 StreamHoleZeroed",
+    "CHECKPOINT 1 StreamHoleSynced",
+    "CHECKPOINT 1 JournalBeforeWrite",
+    "CHECKPOINT 1 JournalMidWrite",
+    "CHECKPOINT 1 JournalBeforeSync",
+    "CHECKPOINT 1 JournalAfterSync",
+    "CHECKPOINT 1 StreamChunkRecorded"
+  ]
+}

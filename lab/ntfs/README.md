@@ -1,5 +1,14 @@
 # اختبار انقطاع طاقة ضيف ويندوز على NTFS
 
+## المرحلة 30 — اختبار الملفات المضغوطة المفردة محليًا
+
+نجحت 76/76 حالة Release مولّدة لـGZ وXZ وZST وBZ2 على NTFS، منها 64 حالة قتل عملية واستئناف وأربع حالات نقص المساحة المحجوزة. توجد البصمات والسجلات وقياسات أول تحرير في [نتائج المرحلة 30](results/stage30-single-compressed-ntfs/README.md)، و[اختبارات الوحدة الواحدة والمساحة](results/stage30-single-compressed-supplement/summary.json). نجحت متابعة فصل طاقة ضيف Hyper-V في 64/64 حالة بحساب عادي، 16 لكل صيغة، مع مطابقة 128 سجلًا والبصمات وقياسات التخصيص بعد الإقلاع والاستئناف. [نتائج فصل الطاقة](results/stage30-powerloss-d2c40ed42b8b45f28bec67a0ab72f0d8/README.md) · [جدول كل إقلاع](results/stage30-powerloss-d2c40ed42b8b45f28bec67a0ab72f0d8/boot-hashes.csv)
+
+```powershell
+python lab/ntfs/single_compressed.py target/x86_64-pc-windows-msvc/release/arcsafe.exe target/stage30-lab
+python lab/ntfs/single_compressed.py target/x86_64-pc-windows-msvc/release/arcsafe.exe target/stage30-lab-supplement --supplement
+```
+
 يشغّل المختبر نسخة Release المحمولة من `arcsafe.exe` عبر مدخل الاستخراج في المحرك المشترك، ويتحقق من تطابق بصمة الملف التنفيذي على المضيف وفي الضيف قبل بدء الحالات. يجهّز المسؤول ضيف Hyper‑V، وقرص NTFS، وحسابًا محليًا عاديًا باسم `ArcSafeWorker`. يعمل الاستخراج ومزامنة المجلدات والـjournal والقص والفحص والاستئناف بحساب الاختبار. يتحقق المشغّل من هوية الحساب ومجموعاته وامتيازاته ويسجّلها مع الأدلة.
 
 يقع كل اختبار داخل مجلد قابل للكتابة موجود منذ الإقلاع النظيف. يزامن العامل ملف الـjournal ثم المجلد الذي يحمل اسمه والمجلد الأب الذي يحمل اسم الحالة. بعد نقل الملف إلى اسمه النهائي، يزامن مجلد الوجهة ومجلد التجهيز ومجلد الإخراج ومجلد الحالة، ثم يسجل `Published` ويزامن الـjournal. يعيد مزامنة المجلدات قبل القص. تتناول مواصفة Microsoft مزامنة بنية المجلد في NTFS، وتوثّق واجهة Win32 فتح المجلد باستخدام `FILE_FLAG_BACKUP_SEMANTICS` مع تطبيق صلاحيات الحساب. هذه فرضية الاختبار لربط سلوك NTFS باستدعاء التطبيق. [مواصفة MS-FSA](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-fsa/0de7dc40-9627-437e-a4df-c4696cdc3d02) · [فتح مقبض المجلد](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew)
@@ -226,3 +235,16 @@ The portable Release CLI passed 40 Hyper-V hard-power-off cases with generated A
 ## Stage 29 — Compressed TAR
 
 The local Release CLI passed all 52 generated cases of gzip, bzip2, XZ and Zstandard TAR using the experimental forward hole-punching profile, including 40 process terminations, torn journal recovery, source/output tamper refusals and restore. GUI preflight and Safe extraction also passed. A follow-up passed 44 real Hyper-V guest hard-power-off and resume cases with an ordinary account, covering multi-unit and single-unit archives. The first aligned range started at byte zero and the source allocation reclaimed after cold boot was 2,035,712 bytes for gzip, XZ and Zstandard and 2,064,384 bytes for bzip2. [Guest results and per-boot hashes](results/stage29-powerloss-5f96d01184ef46bea9be350c07557595/README.md) · [Local results and reproduction](results/stage29-compressed-tar-ntfs-release/README.md)
+
+
+## Stage 32 — Windows filesystem qualification
+
+The Release core has a separate ReFS EOF protocol, journal version 20 and full-width file identity. The eligible local ReFS profile passed 40 guest hard-offs for generated unencrypted single-volume ZIP and ZIP64, reverse extraction of one Deflate and one Stored regular member. The first synchronized cut released 4,194,304 source allocation bytes and the second released 4,198,400. ReFS volume reclamation can lag; planning grants no anticipated allocation credit. The default build retains Safe as default and refuses exFAT/FAT32 Max-Space because both lost the final published pathname across cold boot even after CutSynced and CutRecorded. The four additional diagnostics per FAT filesystem verified the retained prefix, staged payload and journal SHA-256. [Verification report](../../VERIFICATION_REPORT.md).
+
+The harness uses the verified official local Windows Server evaluation VHDX and a fresh dedicated data VHD. Run the stage32 privileged wrapper from an elevated Windows PowerShell prompt with a generated 32-character run ID. Build the CLI with static CRT and the normal default features for ReFS. For FAT experimentation only, build with the explicit lab-fat-release feature and copy the resulting CLI to the corresponding lab candidate path. The FAT candidate must remain confined to generated fixtures and disposable disks. The wrapper records its tested binary SHA-256. The previous failed and corrected binaries were retained in target/stage32-refs-candidate, target/stage32-refs-recovery, target/stage32-fat-candidate and target/stage32-fat-recovery; generated records are linked below.
+
+- [ReFS qualification index](results/stage32-powerloss-a0bd570f1c3d4eb79ac0834712cad97e/ReFS/boot-hashes.csv).
+- [ReFS recorded cut measurements](results/stage32-powerloss-a0bd570f1c3d4eb79ac0834712cad97e/ReFS/recorded-cuts.csv).
+- [exFAT failed cold boots](results/stage32-powerloss-9e95188d5fd7433b889fb6d77326617e/exFAT/cold-failures.csv).
+- [FAT32 failed cold boots](results/stage32-powerloss-21916bbfd5974048867c7a0e5a15772f/FAT32/cold-failures.csv).
+- [Normal portable CLI on host VHDs](results/stage32-filesystems-f1cbdf7613f2416eb6d22aa1a7390726/progress.json).

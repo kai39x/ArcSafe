@@ -28,7 +28,7 @@ const MENU_KEY: &str = "ArcSafe.Archive";
 const CHILDREN: &str = "shell";
 const EXTENSIONS: &[&str] = &[
     ".zip", ".zip64", ".z01", ".001", ".7z", ".rar", ".r00", ".tar", ".tgz", ".gz", ".txz", ".xz",
-    ".tzst", ".zst", ".tbz2", ".bz2",
+    ".tzst", ".zst", ".tbz2", ".bz2", ".iso", ".udf", ".ar", ".deb", ".rpm", ".lz4", ".br",
 ];
 const VERBS: &[(&str, &str, &str)] = &[
     ("01.Check", "Check archive and disk space", "check"),

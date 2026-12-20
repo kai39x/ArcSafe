@@ -1,0 +1,23 @@
+﻿[
+    {
+        "filesystem":  "ReFS",
+        "root":  "C:\\Users\\PCD\\Downloads\\ArcSafe\\target\\verification-privileged-dd8f35bdf7bf45b28b9b95b7f40856f2",
+        "cliSha256":  "47B14299E3AFE47D90FEF0EC11D03F97CCE57AC69949B0FB498EA4093986FEEF",
+        "status":  "PASS",
+        "error":  null
+    },
+    {
+        "filesystem":  "exFAT",
+        "root":  "C:\\Users\\PCD\\Downloads\\ArcSafe\\target\\verification-privileged-4dfecb0944ae44dea1d464ce50e3c0ec",
+        "cliSha256":  "92064D6DBBA4E7BC65F08B769C342B1C9332A4CC3295EC4E0A70BDCF26A2B9A5",
+        "status":  "FAIL",
+        "error":  "Cold-boot verification failed: arcsafe.exe : ArcSafe: Expected output is missing at \r\n\\\\?\\R:\\ArcSafeCases\\Verification-6d9aecbc163745bbb8aaa12e879b3452\\out\\second.bin\r\nAt line:60 char:29\r\n+ ... { $status = \u0026 \"$root\\arcsafe.exe\" status \"$root\\journal\" --verify-jso ...\r\n+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : NotSpecified: (ArcSafe: Expect...\\out\\second.bin:String) [], RemoteException\r\n    + FullyQualifiedErrorId : NativeCommandError"
+    },
+    {
+        "filesystem":  "FAT32",
+        "root":  "C:\\Users\\PCD\\Downloads\\ArcSafe\\target\\verification-privileged-dcec00d1719e4c23a57de53090ace2bd",
+        "cliSha256":  "92064D6DBBA4E7BC65F08B769C342B1C9332A4CC3295EC4E0A70BDCF26A2B9A5",
+        "status":  "FAIL",
+        "error":  "Cold-boot verification failed: arcsafe.exe : ArcSafe: Expected output is missing at \r\n\\\\?\\R:\\ArcSafeCases\\Verification-dc56de72b0704ee4816ab2df02084efb\\out\\second.bin\r\nAt line:60 char:29\r\n+ ... { $status = \u0026 \"$root\\arcsafe.exe\" status \"$root\\journal\" --verify-jso ...\r\n+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : NotSpecified: (ArcSafe: Expect...\\out\\second.bin:String) [], RemoteException\r\n    + FullyQualifiedErrorId : NativeCommandError"
+    }
+]

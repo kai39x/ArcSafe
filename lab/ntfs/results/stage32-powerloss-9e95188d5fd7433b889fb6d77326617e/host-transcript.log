@@ -1,0 +1,101 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261220135546
+Username: KAI\PCD
+RunAs User: KAI\PCD
+Configuration Name: 
+Machine: KAI (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\stage32-privileged.ps1 -RunId 9e95188d5fd7433b889fb6d77326617e -Recovery -Filesystems exFAT -Diagnostic
+Process ID: 15624
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-6e5100d0ce0d496688aa6aaed915eb49] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-6e5100d0ce0d496688aa6aaed915eb49] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-6e5100d0ce0d496688aa6aaed915eb49] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-6e5100d0ce0d496688aa6aaed915eb49] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-43fca053e1314f858721dc45721d16b4
+PS>TerminatingError(): "Cold-boot verification failed: arcsafe.exe : ArcSafe: Expected output is missing at 
+\\?\R:\ArcSafeCases\Verification-43fca053e1314f858721dc45721d16b4\out\second.bin
+At line:60 char:29
++ ... { $status = & "$root\arcsafe.exe" status "$root\journal" --verify-jso ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ArcSafe: Expect...\out\second.bin:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError"
+Case failed filesystem-zip-CutSynced-1 : Cold-boot verification failed: arcsafe.exe : ArcSafe: Expected output is missing at 
+\\?\R:\ArcSafeCases\Verification-43fca053e1314f858721dc45721d16b4\out\second.bin
+At line:60 char:29
++ ... { $status = & "$root\arcsafe.exe" status "$root\journal" --verify-jso ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ArcSafe: Expect...\out\second.bin:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-6e5100d0ce0d496688aa6aaed915eb49] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-2d0ecc87bb744787b9ea02783bddeb22
+PS>TerminatingError(): "Cold-boot verification failed: arcsafe.exe : ArcSafe: Previously completed output changed: "second.bin": Expected output is missing at 
+\\?\R:\ArcSafeCases\Verification-2d0ecc87bb744787b9ea02783bddeb22\out\second.bin
+At line:60 char:29
++ ... { $status = & "$root\arcsafe.exe" status "$root\journal" --verify-jso ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ArcSafe: Previo...\out\second.bin:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError"
+Case failed filesystem-zip-CutRecorded-1 : Cold-boot verification failed: arcsafe.exe : ArcSafe: Previously completed output changed: "second.bin": Expected output is missing at 
+\\?\R:\ArcSafeCases\Verification-2d0ecc87bb744787b9ea02783bddeb22\out\second.bin
+At line:60 char:29
++ ... { $status = & "$root\arcsafe.exe" status "$root\journal" --verify-jso ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ArcSafe: Previo...\out\second.bin:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-6e5100d0ce0d496688aa6aaed915eb49] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-d80679ef7c3e4910867bc6d5347cf0df
+PS>TerminatingError(): "Cold-boot verification failed: arcsafe.exe : ArcSafe: Expected output is missing at 
+\\?\R:\ArcSafeCases\Verification-d80679ef7c3e4910867bc6d5347cf0df\out\second.bin
+At line:60 char:29
++ ... { $status = & "$root\arcsafe.exe" status "$root\journal" --verify-jso ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ArcSafe: Expect...\out\second.bin:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError"
+Case failed filesystem-zip64-CutSynced-1 : Cold-boot verification failed: arcsafe.exe : ArcSafe: Expected output is missing at 
+\\?\R:\ArcSafeCases\Verification-d80679ef7c3e4910867bc6d5347cf0df\out\second.bin
+At line:60 char:29
++ ... { $status = & "$root\arcsafe.exe" status "$root\journal" --verify-jso ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ArcSafe: Expect...\out\second.bin:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-6e5100d0ce0d496688aa6aaed915eb49] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-685b6cdbb5bc404fa33bef45b62b1f9d
+PS>TerminatingError(): "Cold-boot verification failed: arcsafe.exe : ArcSafe: Previously completed output changed: "second.bin": Expected output is missing at 
+\\?\R:\ArcSafeCases\Verification-685b6cdbb5bc404fa33bef45b62b1f9d\out\second.bin
+At line:60 char:29
++ ... { $status = & "$root\arcsafe.exe" status "$root\journal" --verify-jso ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ArcSafe: Previo...\out\second.bin:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError"
+Case failed filesystem-zip64-CutRecorded-1 : Cold-boot verification failed: arcsafe.exe : ArcSafe: Previously completed output changed: "second.bin": Expected output is missing at 
+\\?\R:\ArcSafeCases\Verification-685b6cdbb5bc404fa33bef45b62b1f9d\out\second.bin
+At line:60 char:29
++ ... { $status = & "$root\arcsafe.exe" status "$root\journal" --verify-jso ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ArcSafe: Previo...\out\second.bin:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+Dedicated guest retained for inspection: ArcSafe-Verification-6e5100d0ce0d496688aa6aaed915eb49
+PS>TerminatingError(): "4 diagnostic cold-boot cases failed"
+**********************
+Windows PowerShell transcript end
+End time: 20261220140245
+**********************

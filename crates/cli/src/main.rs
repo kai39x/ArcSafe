@@ -61,10 +61,10 @@ struct Selection {
     /// Verify all archive payload checksums before Max-Space can cut any data.
     #[arg(long)]
     verify_first: bool,
-    /// Experimental NTFS sparse release for Stored ZIP/ZIP64, Stored RAR, plain TAR and eligible compressed TAR.
+    /// Experimental NTFS sparse release for Stored ZIP/ZIP64, Stored RAR, plain TAR and eligible compressed TAR or single GZ/XZ/ZST/BZ2 files.
     #[arg(long)]
     hole_punch: bool,
-    /// Experimental ZIP, plain TAR, Stored RAR and 7z streaming on NTFS. Omit the size for adaptive ZIP/plain TAR batches.
+    /// Experimental ZIP, plain TAR, Stored RAR, 7z and independent single compressed file streaming on NTFS. Compression-unit boundaries determine single-file batches.
     #[arg(long, num_args = 0..=1, default_missing_value = "auto", value_parser = parse_stream_batch)]
     stream: Option<u32>,
     /// Compare supported release strategies and adapt streaming batch sizes.
@@ -746,6 +746,17 @@ fn yes_no(value: Option<bool>) -> &'static str {
 }
 
 fn print_preflight(p: &Preflight) {
+    println!(
+        "Source filesystem: {}\nOutput filesystem: {}",
+        p.source_filesystem.name, p.output_filesystem.name
+    );
+    if let Some(limit) = p.output_filesystem.max_file_bytes {
+        println!("Output maximum file size: {limit} bytes");
+    }
+    println!(
+        "Qualified source release: truncation={}, hole punching={}",
+        p.source_filesystem.truncation, p.source_filesystem.hole_punching
+    );
     if let Some(choice) = p.space_estimate().adaptive {
         println!(
             "Adaptive strategy: {}\nTruncation estimate: {}\nSparse streaming estimate: {}",

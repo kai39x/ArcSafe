@@ -1,0 +1,23 @@
+{
+  "source_sha256": {
+    "sample.xz.zip64": "9362d9cb076095ae92465b5fa5a7c524d08bf46b3be5dad436f85dbdf3c55a02"
+  },
+  "journal_sha256": "6229d22ec65b8a455110f4df711e2c33039c3efdd5d7b0944a96e0718cfc16c3",
+  "torn_journal_bytes": 0,
+  "source_length": 2097379,
+  "allocation_released_bytes": 2097152,
+  "volume_free_delta_bytes": -12288,
+  "published_sha256": {
+    "second.bin": "b162d1639f4dcc05af00aee8b8a8c067fa03ad26572da7a5b032ce6aa04cb978"
+  },
+  "checkpoint": {
+    "completed": 1,
+    "done": false,
+    "index": null,
+    "pending": null,
+    "recordedLength": 2097379
+  },
+  "staged_checks": {},
+  "volume_free_delta_since_authorization_bytes": 2097152,
+  "allocation_released_since_authorization_bytes": 2097152
+}

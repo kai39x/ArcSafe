@@ -1,0 +1,8 @@
+ArcSafe: Original archive fingerprint differs
+At C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\verification-powerloss.ps1:95 char:5
++     Invoke-Command -Session $session -ArgumentList $Code.ToString(),$ ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ArcSafe: Origin...erprint differs:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+

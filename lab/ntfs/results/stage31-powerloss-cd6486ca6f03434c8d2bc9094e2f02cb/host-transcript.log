@@ -1,0 +1,272 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261220081529
+Username: KAI\PCD
+RunAs User: KAI\PCD
+Configuration Name: 
+Machine: KAI (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\stage31-launch.ps1 -RunId cd6486ca6f03434c8d2bc9094e2f02cb
+Process ID: 20276
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: The credential is invalid."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+PS>TerminatingError(python.exe): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: Traceback (most recent call last):"
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-82a61cff43c74209804f99c9374021b8
+PS>TerminatingError(python.exe): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: Traceback (most recent call last):"
+Case failed ar-StageWriting-1 : Traceback (most recent call last):
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-StageWriting-1-retry2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-c211115b18cd499e9b0e631853f878a5
+PASS ar-StageWriting-1 (1/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-Renamed-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-249275388ff8462cac08c51a59b6f08f
+PASS ar-Renamed-1 (2/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-Published-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-ff0091e0031241edb4f9d71e431ed85e
+PASS ar-Published-1 (3/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-BeforeTruncate-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-10108e5232814004a659b849765a88c3
+PASS ar-BeforeTruncate-1 (4/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-Truncated-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-7451844d7d6c411f9e6f4db8ea491e46
+PASS ar-Truncated-1 (5/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-BeforeAllocation-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-b45b6341390143a093661f86925e52d1
+PASS ar-BeforeAllocation-1 (6/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-CutSynced-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-b528dad8ddb241eeb7c66588c088fc06
+PASS ar-CutSynced-1 (7/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-CutRecorded-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-b24f51c761b0457394782e5aa4f5baae
+PASS ar-CutRecorded-1 (8/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-StageWriting-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-da60d4fc66e64a5b87aa44cd67fbe1c0
+PASS ar-StageWriting-2 (9/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-Renamed-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-0f5df1c19c8542ae8fb787f567feaee0
+PASS ar-Renamed-2 (10/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-Published-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-566b8e44adcd440080833755859b60a2
+PASS ar-Published-2 (11/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-BeforeTruncate-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-f3f7edbe5b814c4e8ea68dcc9d4d77c3
+PASS ar-BeforeTruncate-2 (12/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-Truncated-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-3a1376613e2542c6ad8f4537b7c4ea02
+PASS ar-Truncated-2 (13/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-BeforeAllocation-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-652d0bdcc40d45349dc4acaf5bd5e844
+PASS ar-BeforeAllocation-2 (14/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-CutSynced-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-59e24e967b674750aa86d291320b9141
+PASS ar-CutSynced-2 (15/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-CutRecorded-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-959233dea5fb4261839754d8913366fe
+PASS ar-CutRecorded-2 (16/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-JournalMidWrite-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-a91429be9ad4409187ea330ecb385523
+PASS ar-JournalMidWrite-2 (17/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-JournalMidWrite-3.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-6355c66a9b43441ebe5c98cbac5d7475
+PASS ar-JournalMidWrite-3 (18/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-JournalMidWrite-5.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-47147b1d20ee4b23aca4668ccb9d5b78
+PASS ar-JournalMidWrite-5 (19/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\ar-JournalMidWrite-6.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-761be7b47404435ab682028bb0f9ed90
+PASS ar-JournalMidWrite-6 (20/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-StageWriting-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-3b217091b8a24afc90cd34009b40643f
+PASS xz.zip-StageWriting-1 (21/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-Renamed-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-94d857dae0ea4c78935218a241edd9bc
+PASS xz.zip-Renamed-1 (22/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-Published-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-02f92537c186447b948cb778b09667b0
+PASS xz.zip-Published-1 (23/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-BeforeTruncate-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-a4a6d12ec11a486aa635084be5dbb187
+PASS xz.zip-BeforeTruncate-1 (24/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-Truncated-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-0e77287fe27b478191bbd27867a0e7ef
+PASS xz.zip-Truncated-1 (25/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-BeforeAllocation-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-f1812d5198604a12a9e740946dec4fd5
+PASS xz.zip-BeforeAllocation-1 (26/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-CutSynced-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-630c632829164429a3f4745e204d060e
+PASS xz.zip-CutSynced-1 (27/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-CutRecorded-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-0562d361ff124ba7be572907fd7b2df1
+PASS xz.zip-CutRecorded-1 (28/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-StageWriting-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-2171c82406944d1981ee0def283f79b6
+PASS xz.zip-StageWriting-2 (29/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-Renamed-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-1f11da72b1f54131908c6a8becfd19c3
+PASS xz.zip-Renamed-2 (30/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-Published-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-3dff5789253848ea9b555f3b51239ff6
+PASS xz.zip-Published-2 (31/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-BeforeTruncate-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-a216ead9548d41968d3038abe553c6eb
+PASS xz.zip-BeforeTruncate-2 (32/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-Truncated-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-efe0e798e79f4587a9c9f9e6beb52807
+PASS xz.zip-Truncated-2 (33/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-BeforeAllocation-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-b1b4f592e8bd4cda968b757ecfe93602
+PASS xz.zip-BeforeAllocation-2 (34/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-CutSynced-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-cebc43e8dbb142ea9ecba00775565010
+PASS xz.zip-CutSynced-2 (35/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-CutRecorded-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-7be6e6cf42994143bb776542800f23d0
+PASS xz.zip-CutRecorded-2 (36/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-JournalMidWrite-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-51f0ede643094c39ae4868978c6d70af
+PASS xz.zip-JournalMidWrite-2 (37/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-JournalMidWrite-3.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-b8c6125620af4f6cbafc3c38ad8761bd
+PASS xz.zip-JournalMidWrite-3 (38/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-JournalMidWrite-5.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-344a05cba6b346dfb3ca97cf23bd8d6d
+PASS xz.zip-JournalMidWrite-5 (39/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip-JournalMidWrite-6.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-baa90fd48f5b449dbde23fb1ff5d2a98
+PASS xz.zip-JournalMidWrite-6 (40/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-StageWriting-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-c635543d46884df282bfc7a27800b4ef
+PASS xz.zip64-StageWriting-1 (41/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-Renamed-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-dc9958a41df8426dbdfec7471c08d27d
+PASS xz.zip64-Renamed-1 (42/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-Published-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-feb8c26858f245468e5c71f346a16114
+PASS xz.zip64-Published-1 (43/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-BeforeTruncate-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-687b755350354ef3942674a44a3ba606
+PASS xz.zip64-BeforeTruncate-1 (44/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-Truncated-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-20e729f740744ce1ba4dd39c59595975
+PASS xz.zip64-Truncated-1 (45/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-BeforeAllocation-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-eb8193f80d814a96af4cd76e9e90122c
+PASS xz.zip64-BeforeAllocation-1 (46/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-CutSynced-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-eee87699a49a4031850e45c14bbf52c2
+PASS xz.zip64-CutSynced-1 (47/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-CutRecorded-1.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-66dd8575168d4ac6848255db261309ac
+PASS xz.zip64-CutRecorded-1 (48/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-StageWriting-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-a8ea8afa207440e98fdc52f0714a58bc
+PASS xz.zip64-StageWriting-2 (49/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-Renamed-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-d4cf4e4ccc9c4da1b3ac07665451e38f
+PASS xz.zip64-Renamed-2 (50/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-Published-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-3b2feef8875a4ace9a4e126ae68fa2c0
+PASS xz.zip64-Published-2 (51/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-BeforeTruncate-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-21be2b46d3894f56ab9f227a522b36eb
+PASS xz.zip64-BeforeTruncate-2 (52/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-Truncated-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-4ba052a2a32a468ab81657c2f5557334
+PASS xz.zip64-Truncated-2 (53/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-BeforeAllocation-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-02f1b511c9c34240abfd8f043792a810
+PASS xz.zip64-BeforeAllocation-2 (54/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-CutSynced-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-94e32acd790f4d8ba4c10482cbffd408
+PASS xz.zip64-CutSynced-2 (55/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-CutRecorded-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-653aeb94075b466b8a67c6018094f678
+PASS xz.zip64-CutRecorded-2 (56/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-JournalMidWrite-2.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-b3ed1d324c8c4243ae95661a29d42c23
+PASS xz.zip64-JournalMidWrite-2 (57/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-JournalMidWrite-3.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-38a72715a02446c9b4dfe8afa6c75589
+PASS xz.zip64-JournalMidWrite-3 (58/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-JournalMidWrite-5.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-90e3c781197d47ec82a9f36c3b639e72
+PASS xz.zip64-JournalMidWrite-5 (59/60)
+PS>TerminatingError(New-PSSession): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: [ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c] An error has occurred which Windows PowerShell cannot handle. A remote session might have ended."
+Verified guest power-loss case: C:\Users\PCD\Downloads\ArcSafe\lab\ntfs\results\stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb\xz.zip64-JournalMidWrite-6.json
+Guest test data retained for inspection: R:\ArcSafeCases\Verification-e690dfd875db48ff8e03644bfa9efd51
+PASS xz.zip64-JournalMidWrite-6 (60/60)
+Dedicated guest retained for inspection: ArcSafe-Verification-ddc03ebaf1a4435eb630dd901af1163c
+**********************
+Windows PowerShell transcript end
+End time: 20261220091610
+**********************

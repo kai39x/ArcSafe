@@ -1,0 +1,151 @@
+﻿{
+    "vmId":  "1df4555f-506d-4435-87a1-c54f5a607d07",
+    "occurrence":  1,
+    "bootAfter":  {
+                      "partition":  "{c4229e39-3fe2-4e3b-baf2-b0df64c27ead}",
+                      "serial":  "804E5AEB",
+                      "boot":  "2026-12-20T01:11:59.4064380Z",
+                      "disk":  "60022480693063F12DCA11FCA3529C00",
+                      "PSComputerName":  "ArcSafe-Verification-0dff31b94d1a4feea8204ac076301a8a",
+                      "RunspaceId":  "ed6c6d27-cee5-469f-83f4-6331d5c0d5a5",
+                      "PSShowComputerName":  true
+                  },
+    "phase":  30,
+    "referenceSha256":  "14d38a1267a51b6c4017d6351cfdc1907f8528d6e7a655fb4e4196f1e3d8e15c",
+    "afterBoot":  {
+                      "verifiedCheckpoint":  {
+                                                 "completed":  0,
+                                                 "done":  false,
+                                                 "holePunch":  true,
+                                                 "index":  0,
+                                                 "pending":  "Published",
+                                                 "recordedAllocatedRelease":  0,
+                                                 "recordedHoleBytes":  0,
+                                                 "recordedLength":  2132033,
+                                                 "sourceLength":  2132033,
+                                                 "streamChunks":  0,
+                                                 "streamOutputBytes":  0,
+                                                 "streamPending":  false
+                                             },
+                      "source":  {
+                                     "disk.img.zst":  "c7f2e0297fee21e912327dedb9f9b33e8deeacfba2c84ab39480eb64fd10732c"
+                                 },
+                      "published":  {
+                                        "disk.img":  "eda7d1388fd91abf17fe17adbbb513d8c08060eb93ef6e8b88c154e8342eab63"
+                                    },
+                      "journalSha256":  "372b1c14d611502fe6902599399209c32251a584868716d31dd7e0e24883647b",
+                      "account":  "WIN-5U0TC4GG6DO\\ArcSafeWorker",
+                      "staged":  {
+
+                                 },
+                      "free":  7528439808,
+                      "guestReferenceSha256":  "14d38a1267a51b6c4017d6351cfdc1907f8528d6e7a655fb4e4196f1e3d8e15c",
+                      "storage":  {
+                                      "allocated":  2162688,
+                                      "free":  7528439808,
+                                      "parts":  {
+                                                    "disk.img.zst":  {
+                                                                         "length":  2132033,
+                                                                         "allocated":  2162688
+                                                                     }
+                                                }
+                                  },
+                      "PSShowComputerName":  true,
+                      "PSComputerName":  "ArcSafe-Verification-0dff31b94d1a4feea8204ac076301a8a",
+                      "RunspaceId":  "ed6c6d27-cee5-469f-83f4-6331d5c0d5a5"
+                  },
+    "before":  {
+                   "checkpointStorage":  {
+                                             "allocated":  65536,
+                                             "free":  7530536960,
+                                             "parts":  {
+                                                           "disk.img.zst":  {
+                                                                                "length":  2132033,
+                                                                                "allocated":  65536
+                                                                            }
+                                                       }
+                                         },
+                   "initialStorage":  {
+                                          "allocated":  2134016,
+                                          "free":  7530610688,
+                                          "parts":  {
+                                                        "disk.img.zst":  {
+                                                                             "length":  2132033,
+                                                                             "allocated":  2134016
+                                                                         }
+                                                    }
+                                      },
+                   "beforeReleaseStorage":  {
+                                                "allocated":  2134016,
+                                                "free":  7528468480,
+                                                "parts":  {
+                                                              "disk.img.zst":  {
+                                                                                   "length":  2132033,
+                                                                                   "allocated":  2134016
+                                                                               }
+                                                          }
+                                            },
+                   "cliSha256":  "d17419eebee52a3b75e3659381543003c787886ac6b5fd5a5e62dcd16ef7e84d",
+                   "free":  7530536960,
+                   "checkpoint":  "CHECKPOINT 1 HoleZeroed",
+                   "account":  "WIN-5U0TC4GG6DO\\ArcSafeWorker",
+                   "administrator":  false,
+                   "PSShowComputerName":  true,
+                   "PSComputerName":  "ArcSafe-Verification-0dff31b94d1a4feea8204ac076301a8a",
+                   "RunspaceId":  "0db2a4c8-4156-465a-8eb1-014e0e8a1adf"
+               },
+    "boundary":  "HoleZeroed",
+    "expected":  {
+                     "disk.img":  "eda7d1388fd91abf17fe17adbbb513d8c08060eb93ef6e8b88c154e8342eab63"
+                 },
+    "final":  {
+                  "source":  {
+                                 "disk.img.zst":  "484ede5d6f40de6ceeb0a76c67c2b132ec5477e3a925bc2dec9a141a29fc9d81"
+                             },
+                  "wrongPasswordExit":  null,
+                  "journalSha256":  "cf2c758826190a1d71a100565894ebefeb382ba8f3e35710747aebffbe6683ea",
+                  "storage":  {
+                                  "allocated":  65536,
+                                  "free":  7530536960,
+                                  "parts":  {
+                                                "disk.img.zst":  {
+                                                                     "length":  2132033,
+                                                                     "allocated":  65536
+                                                                 }
+                                            }
+                              },
+                  "output":  {
+                                 "disk.img":  "eda7d1388fd91abf17fe17adbbb513d8c08060eb93ef6e8b88c154e8342eab63"
+                             },
+                  "checkpoint":  {
+                                     "completed":  1,
+                                     "done":  true,
+                                     "holePunch":  true,
+                                     "index":  null,
+                                     "pending":  null,
+                                     "recordedAllocatedRelease":  2068480,
+                                     "recordedHoleBytes":  2097152,
+                                     "recordedLength":  0,
+                                     "sourceLength":  2132033,
+                                     "streamChunks":  0,
+                                     "streamOutputBytes":  0,
+                                     "streamPending":  false
+                                 },
+                  "PSShowComputerName":  true,
+                  "PSComputerName":  "ArcSafe-Verification-0dff31b94d1a4feea8204ac076301a8a",
+                  "RunspaceId":  "ed6c6d27-cee5-469f-83f4-6331d5c0d5a5"
+              },
+    "bootBefore":  {
+                       "partition":  "{c4229e39-3fe2-4e3b-baf2-b0df64c27ead}",
+                       "serial":  "804E5AEB",
+                       "boot":  "2026-12-20T01:11:27.3345660Z",
+                       "disk":  "60022480693063F12DCA11FCA3529C00",
+                       "PSComputerName":  "ArcSafe-Verification-0dff31b94d1a4feea8204ac076301a8a",
+                       "RunspaceId":  "0db2a4c8-4156-465a-8eb1-014e0e8a1adf",
+                       "PSShowComputerName":  true
+                   },
+    "originalSource":  {
+                           "disk.img.zst":  "c7f2e0297fee21e912327dedb9f9b33e8deeacfba2c84ab39480eb64fd10732c"
+                       },
+    "profile":  "file-zst-single"
+}

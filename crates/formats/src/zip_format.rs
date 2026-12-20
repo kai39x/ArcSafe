@@ -8,7 +8,7 @@ const LZMA_DICTIONARY_MAX: u32 = 64 * 1024 * 1024;
 const ZSTD_WINDOW_LOG_MAX: u32 = 27;
 
 pub fn zip_cut_method(method: u16) -> bool {
-    matches!(method, 0 | 8) || (cfg!(windows) && matches!(method, 9 | 12 | 14 | 93))
+    matches!(method, 0 | 8) || (cfg!(windows) && matches!(method, 9 | 12 | 14 | 93 | 95))
 }
 
 struct Header {
@@ -58,6 +58,11 @@ fn index_cut_layout(
         return Ok(());
     }
     let headers = index_entries(&mut reader, info)?;
+    if info.split && headers.iter().any(|header| header.method == 95) {
+        info.max_refusal =
+            Some("Split ZIP/XZ requires Safe mode until its release paths are qualified".into());
+        return Ok(());
+    }
     let encrypted = info.encrypted == Some(true);
     let mut aes = std::collections::BTreeMap::new();
     let proof = if encrypted && disk_zip {
@@ -143,6 +148,8 @@ fn index_entries(reader: impl Read + Seek, info: &mut Inspection) -> Result<Vec<
             zip::CompressionMethod::Bzip2 => 12,
             zip::CompressionMethod::Lzma => 14,
             zip::CompressionMethod::Zstd => 93,
+            zip::CompressionMethod::Xz => 95,
+            zip::CompressionMethod::Ppmd => 98,
             _ => u16::MAX,
         };
         let encrypted = item.encrypted();
@@ -405,6 +412,12 @@ pub(crate) fn decode_extent<R: Read>(
             decoder.window_log_max(ZSTD_WINDOW_LOG_MAX)?;
             visit(&mut decoder)?;
             decoder.finish()
+        }
+        95 => {
+            let stream = xz2::stream::Stream::new_stream_decoder(256 * 1024 * 1024, 0)?;
+            let mut decoder = xz2::bufread::XzDecoder::new_stream(buffer, stream);
+            visit(&mut decoder)?;
+            decoder.into_inner()
         }
         _ => bail!("No bounded decoder for ZIP method {method}"),
     };

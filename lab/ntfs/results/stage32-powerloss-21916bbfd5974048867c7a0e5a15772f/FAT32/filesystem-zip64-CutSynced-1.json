@@ -1,0 +1,116 @@
+﻿{
+    "vmId":  "bbe62895-95af-406a-bbd0-c828af2006ff",
+    "bootAfter":  {
+                      "filesystem":  "FAT32",
+                      "serial":  "7A50C8F6",
+                      "boot":  "2026-12-20T11:03:21.2202470Z",
+                      "disk":  "600224805ADEE5963898796DBD3D7B6B",
+                      "partition":  "{5be7b384-cf65-4914-a88d-9cc447fe4994}",
+                      "PSComputerName":  "ArcSafe-Verification-17b4b113bdc5466db82655ce142d881f",
+                      "RunspaceId":  "50138cce-b7cc-4191-80a7-5dc6ac197bcc",
+                      "PSShowComputerName":  true
+                  },
+    "phase":  32,
+    "referenceSha256":  "72f767557fe4dc5e9b6db7436bf116bad8d6207f54e79340d15ca6b09090004e",
+    "occurrence":  1,
+    "before":  {
+                   "checkpointStorage":  {
+                                             "allocated":  4198400,
+                                             "free":  8500248576,
+                                             "parts":  {
+                                                           "sample.zip":  {
+                                                                              "length":  4194364,
+                                                                              "allocated":  4198400
+                                                                          }
+                                                       }
+                                         },
+                   "initialStorage":  {
+                                          "allocated":  8392704,
+                                          "free":  8500264960,
+                                          "parts":  {
+                                                        "sample.zip":  {
+                                                                           "length":  8390266,
+                                                                           "allocated":  8392704
+                                                                       }
+                                                    }
+                                      },
+                   "deferredStorage":  [
+
+                                       ],
+                   "account":  "WIN-O44ELFMV1RL\\ArcSafeWorker",
+                   "cliSha256":  "92064d6dbba4e7bc65f08b769c342b1c9332a4cc3295ec4e0a70bdcf26a2b9a5",
+                   "free":  8500248576,
+                   "checkpoint":  "CHECKPOINT 1 CutSynced",
+                   "beforeReleaseStorage":  {
+                                                "allocated":  8392704,
+                                                "free":  8496054272,
+                                                "parts":  {
+                                                              "sample.zip":  {
+                                                                                 "length":  8390266,
+                                                                                 "allocated":  8392704
+                                                                             }
+                                                          }
+                                            },
+                   "administrator":  false,
+                   "PSShowComputerName":  true,
+                   "PSComputerName":  "ArcSafe-Verification-17b4b113bdc5466db82655ce142d881f",
+                   "RunspaceId":  "0c938389-b1d5-4f1c-86f0-d3914e89e0c9"
+               },
+    "filesystem":  "FAT32",
+    "boundary":  "CutSynced",
+    "expected":  {
+                     "first.bin":  "43cd642b49db37ee0564adcd90d914995dfbcdba36cd976e0822614c916364dc",
+                     "second.bin":  "416cfff80cdfe5629ba055d12571177c329e7e9700148d2faf8eff595f197362"
+                 },
+    "afterBoot":  {
+                      "verifiedCheckpoint":  null,
+                      "source":  {
+                                     "sample.zip":  "ea1697fa91411a230a8133e571b4c8a078170ecc22a68b212404506298ef03eb"
+                                 },
+                      "published":  {
+
+                                    },
+                      "statusError":  "arcsafe.exe : ArcSafe: Expected output is missing at \r\n\\\\?\\R:\\ArcSafeCases\\Verification-ba4e2424faa741148e0664c82db3f3f0\\out\\second.bin\r\nAt line:60 char:29\r\n+ ... { $status = \u0026 \"$root\\arcsafe.exe\" status \"$root\\journal\" --verify-jso ...\r\n+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : NotSpecified: (ArcSafe: Expect...\\out\\second.bin:String) [], RemoteException\r\n    + FullyQualifiedErrorId : NativeCommandError",
+                      "journalSha256":  "df1364fb8e397a0dca7a32051c60bce970a86ce3cf131ac2989797431baf1a60",
+                      "staged":  {
+                                     "out\\.arcsafe-fc57672a-53dd-4339-9e3d-37aa0d73b950\\payload.part":  {
+                                                                                                              "sha256":  "416cfff80cdfe5629ba055d12571177c329e7e9700148d2faf8eff595f197362",
+                                                                                                              "length":  4194305
+                                                                                                          }
+                                 },
+                      "account":  "WIN-O44ELFMV1RL\\ArcSafeWorker",
+                      "free":  8500248576,
+                      "guestReferenceSha256":  "72f767557fe4dc5e9b6db7436bf116bad8d6207f54e79340d15ca6b09090004e",
+                      "storage":  {
+                                      "allocated":  4198400,
+                                      "free":  8500248576,
+                                      "parts":  {
+                                                    "sample.zip":  {
+                                                                       "length":  4194364,
+                                                                       "allocated":  4198400
+                                                                   }
+                                                }
+                                  },
+                      "retainedPrefixHashes":  {
+                                                   "4194364":  "ea1697fa91411a230a8133e571b4c8a078170ecc22a68b212404506298ef03eb",
+                                                   "0":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                               },
+                      "PSShowComputerName":  true,
+                      "PSComputerName":  "ArcSafe-Verification-17b4b113bdc5466db82655ce142d881f",
+                      "RunspaceId":  "50138cce-b7cc-4191-80a7-5dc6ac197bcc"
+                  },
+    "bootBefore":  {
+                       "filesystem":  "FAT32",
+                       "serial":  "7A50C8F6",
+                       "boot":  "2026-12-20T11:02:25.2566410Z",
+                       "disk":  "600224805ADEE5963898796DBD3D7B6B",
+                       "partition":  "{5be7b384-cf65-4914-a88d-9cc447fe4994}",
+                       "PSComputerName":  "ArcSafe-Verification-17b4b113bdc5466db82655ce142d881f",
+                       "RunspaceId":  "0c938389-b1d5-4f1c-86f0-d3914e89e0c9",
+                       "PSShowComputerName":  true
+                   },
+    "originalSource":  {
+                           "sample.zip":  "a5f527068b8eb3333c8362fe4c1515e34fca4915f7b80a6f0caf32f97ce7243a"
+                       },
+    "profile":  "filesystem-zip64"
+}
