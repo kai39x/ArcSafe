@@ -32,6 +32,10 @@ Add `--signtool` with the full path to SignTool if it is outside `PATH`. The scr
 
 The output directory must be new for a complete release. Both the MSI and ZIP embed the same executable bytes supplied for standalone downloads. `SHA256SUMS.txt` covers the MSI, portable ZIP, GUI and CLI. Building without `--installer` produces only the portable ZIP, with checksums for the embedded executables.
 
+## Troubleshooting update checks
+
+If a custom development shell mixes PowerShell module versions, Windows PowerShell may be unable to load Get-FileHash. Installation then stops before the MSI can run. Launch ArcSafe from the Start menu or Explorer with the standard Windows environment. Alternatively, download the release manually and verify the provenance below.
+
 ## Build provenance
 
 Push a version tag such as `vX.Y.Z` on the release commit after the version in `Cargo.toml` matches it. The `release-provenance` job waits for the Ubuntu, Windows and macOS matrix and the dependency audit. It checks the checksum manifest against the Windows files from the same CI run and records GitHub build attestations for the MSI, ZIP, both executables and checksum manifest. The CI run supplies the exact files under `ArcSafe-Windows-x64` and the Sigstore bundle under `ArcSafe-build-provenance`. [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)

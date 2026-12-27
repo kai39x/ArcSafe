@@ -10,6 +10,8 @@
   <a href="https://github.com/kai39x/ArcSafe/releases/download/v1.0.0/ArcSafe-Windows-x64.msi"><b>Install for Windows x64</b></a> ·
   <a href="https://github.com/kai39x/ArcSafe/releases/download/v1.0.0/ArcSafe-Windows-x64.zip">Portable ZIP</a> ·
   <a href="README.ar.md">العربية</a> ·
+  <a href="docs/WINDOWS-es.md">Español</a> ·
+  <a href="docs/WINDOWS-fr.md">Français</a> ·
   <a href="docs/RELEASE-1.0.md">Release notes</a> ·
   <a href="docs/RESULTS-1.0.md">Benchmarks and security checks</a>
 </p>
@@ -54,7 +56,7 @@ scoop install .\bucket\arcsafe.json
 
 On Windows, use **Browse** in **Extract** or drop one or more archives onto the window. Add files together or in several selections. Recognized volumes in the same folder share one output folder, such as `Holiday` for `Holiday.part1.rar` and `Holiday.part2.rar`. Choose a parent and rename individual folders as needed. **Safe** uses the queue. **Max-Space** and **Smart** review each archive in order and require separate confirmation for each source release.
 
-For one archive, you can also enter its path. Choose a new output folder and run **Check archive and disk space**. If the check passes, select **Extract**. To continue a stopped job, open **Recovery** in the sidebar and select its journal. Switch languages and themes at the top of the window. Expand the password, checksum and journal section in **Extract** to enter optional details. After the check, use **Edit options** to revise the plan. [Windows guide in Arabic](docs/WINDOWS-ar.md)
+For one archive, you can also enter its path. Choose a new output folder and run **Check archive and disk space**. If the check passes, select **Extract**. To continue a stopped job, open **Recovery** in the sidebar and select its journal. Use the sidebar to change the language. Expand the password, checksum and journal section in **Extract** to enter optional details. After the check, use **Edit options** to revise the plan. [Windows guide in Arabic](docs/WINDOWS-ar.md)
 
 ### New in v0.2.6
 

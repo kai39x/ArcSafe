@@ -1,5 +1,19 @@
 # Security
 
+## Report a security issue
+
+[Open a private security report](https://github.com/kai39x/ArcSafe/security/advisories/new). Include your version, operating system, filesystem, archive format, selected mode and a minimal reproduction with synthetic data. Remove private paths, passwords, archive contents and personal information from reports. Keep sensitive details out of public issues.
+
+## Windows releases and updates
+
+Check the [release provenance](docs/WINDOWS-RELEASE.md#build-provenance) before running a downloaded file. Version 1.0.0 has signed GitHub build provenance and no Authenticode signature. A provenance check identifies the build workflow and source. It cannot establish that all code is free of security defects.
+
+Automatic update checks are off by default. Enabling them permits the Windows desktop to contact GitHub at startup for stable release metadata. The installer button downloads an MSI and checks its SHA-256 against the GitHub release API before launching it. This assumes the release account and GitHub are trusted. The in-app check does not verify the separate build attestation. Use the manual verification instructions if you require provenance.
+
+Safe preserves the archive. The Windows desktop can permanently delete the remaining archive after a verified Max-Space job. Confirm each archive and resume separately. Keep a backup before using a destructive mode. Read the [test results and limitations](docs/RESULTS-1.0.md). No independent audit has been completed.
+
+## Single compressed files
+
 Stage 30 single compressed payloads use the selected file's basename minus its compression suffix. An embedded gzip filename has no authority over the destination. The preflight hashes the full decoded payload. Max-Space requires complete checksummed units and verifies independently decoded interval fingerprints before authorizing interior source ranges. Journal version 18 keeps the verified staged prefix essential to recovery until final publication. The Safe default and explicit Max-Space confirmation remain required.
 
 The single-file Max-Space follow-up passed 64 forced Hyper-V guest power-off and resume cases on the exact portable Release CLI. The host checked the authorized prefix or published file, source bytes and journal before each resume, then verified final SHA-256 and actual allocated release. Physical host/storage power loss remains outside the guest matrix. [Evidence](lab/ntfs/results/stage30-powerloss-d2c40ed42b8b45f28bec67a0ab72f0d8/README.md)
@@ -55,5 +69,7 @@ Experimental compressed TAR sparse release requires verified compression-unit ch
 In the stage 29 guest follow-up all 44 forced power-off and resume cases passed as an ordinary user. The host independently verified the retained source against the original byte ranges and the authorized holes, checked 88 cold/final journal copies and verified every final file SHA-256. The tests exercise guest power-off on a powered host. [Evidence](lab/ntfs/results/stage29-powerloss-5f96d01184ef46bea9be350c07557595/README.md)
 
 ## Dependency audit
+
+The 1.0.0 workflow checks the locked dependency graph against the [project policy](deny.toml). The only maintenance exception is RUSTSEC-2026-0543 for chrono, used for archive timestamps and by rars. Review replacement options at every release.
 
 The v0.2.5 source lockfile includes ZIP 9.9.0, sevenz-rust2 0.21.6 and serde_json 1.0.157, addressing the corresponding RustSec advisories. The local locked cargo-deny check passed for advisories, licenses and sources. The release workflow audits the locked dependencies again before producing build provenance. [ZIP advisory](https://rustsec.org/advisories/RUSTSEC-2026-0545.html) · [7z advisory](https://rustsec.org/advisories/RUSTSEC-2026-0624.html) · [serde_json advisory](https://rustsec.org/advisories/RUSTSEC-2026-0650.html)

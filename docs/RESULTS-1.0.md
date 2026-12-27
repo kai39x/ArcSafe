@@ -2,6 +2,12 @@
 
 These are project-run tests. Each section identifies the development build measured. The [CI runs](https://github.com/kai39x/ArcSafe/actions/workflows/ci.yml) record the checks for each release revision.
 
+## Release checks
+
+[Version 1.0.0 workflow and logs](https://github.com/kai39x/ArcSafe/actions/runs/52038773421) · [Report a security issue privately](https://github.com/kai39x/ArcSafe/security/advisories/new)
+
+The Windows test suite includes [19 format cases](../lab/ntfs/stage31_verify.py) covering 11 supported examples and 8 rejected malformed inputs. The [NTFS recovery matrix](../lab/ntfs/stage31_release.py) ran 54 cases each for AR, ZIP with XZ and ZIP64 with XZ in the local release candidate. The 162 cases include clean runs, process interruption at checkpoints and damaged journal tails. These are software interruption tests. Guest shutdown results are reported separately below.
+
 ## Ten parts on a nearly full disk
 
 The stage 44 Windows desktop extracted a generated 152 MiB Stored ZIP on a disposable 256 MiB NTFS virtual disk. The 38 files were 4 MiB each. There were nine full 16 MiB parts and one shorter final part. Safe required an estimated 160.8 MiB and refused to start with 45 MiB free. Max-Space estimated a 12.8 MiB peak requirement and completed.
