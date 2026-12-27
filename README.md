@@ -25,6 +25,21 @@ The test used an uncompressed ZIP on NTFS. Different compression methods, file s
 
 [Deletion timeline](docs/results/part-deletions.csv) · [File hashes](docs/results/file-verification.csv) · [Performance and recovery tests](docs/RESULTS-1.0.md)
 
+## ArcSafe vs. HatchZip, 7-Zip and WinRAR
+
+**ArcSafe used the least extra disk space. 7-Zip finished fastest.** We extracted the same 5.13 GiB ZIP64 archive to 7.50 GiB of verified files. Each tool ran separately on the same Windows NTFS SSD with a fresh copy of the archive.
+
+| Tool | Elapsed time (seconds) | Peak extra disk space observed (GiB) |
+| --- | ---: | ---: |
+| **ArcSafe** | 62.94 | **2.38** |
+| HatchZip 0.2.0 | 33.55 | 5.00 |
+| 7-Zip 26.06 | **27.05** | 7.50 |
+| WinRAR 7.22 | 27.44 | 7.50 |
+
+ArcSafe and HatchZip reclaimed space during extraction. ArcSafe used **2.62 GiB less** than HatchZip at peak and took **29.39 seconds longer**. 7-Zip and WinRAR kept the original archive.
+
+These measurements used a pre-release build of ArcSafe. Timings varied between runs. [Test method, baseline and repeat runs](docs/RESULTS-1.0.md#performance-engine-20)
+
 ## Your first extraction
 
 1. **Open ArcSafe.** The MSI adds a Start menu shortcut and Explorer commands for your account. For the portable version, unzip the download and open `arcsafe-gui.exe`.
