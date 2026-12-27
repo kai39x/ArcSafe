@@ -1,7 +1,7 @@
 use anyhow::{Result, bail};
 use arcsafe_core::{
     Boundary, Mode, RecoveryFileState, Request, diagnose_recovery, export_recovery,
-    extract_with_checkpoints, journal_path, repair_recovery_journal, restore, resume,
+    extract_with_checkpoints, journal_path, repair_recovery_journal, resume,
     scan_recovery_journals,
 };
 use std::{fs, io::Write, path::Path};
@@ -133,7 +133,7 @@ fn recovery_reports_a_cut_and_restores_the_remaining_member() -> Result<()> {
     assert!(info.original_bytes > cut.len() as u64);
     assert_eq!(info.files[0].state, RecoveryFileState::Verified);
     let destination = root.path().join("retained.zip");
-    assert_eq!(restore(&journal, &destination)?, 1);
+    assert_eq!(arcsafe_core::restore(&journal, &destination)?, 1);
     let mut rebuilt = ZipArchive::new(fs::File::open(&destination)?)?;
     assert_eq!(rebuilt.len(), 1);
     let mut member = rebuilt.by_index(0)?;
