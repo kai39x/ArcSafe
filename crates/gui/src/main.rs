@@ -535,14 +535,9 @@ impl App {
             ui.checkbox(&mut draft.auto_update, lang.text("Automatically check GitHub for updates at startup", "البحث تلقائيًا عن تحديثات على GitHub عند التشغيل"));
             ui.horizontal_wrapped(|ui| {
                 ui.label(lang.text("Language", "اللغة"));
-                ui.radio_value(&mut draft.language, Language::English, "English");
-                ui.radio_value(&mut draft.language, Language::Spanish, "Español");
-                ui.radio_value(&mut draft.language, Language::French, "Français");
-                ui.radio_value(
-                    &mut draft.language,
-                    Language::Arabic,
-                    Language::Arabic.text("", "العربية"),
-                );
+                for language in Language::ALL {
+                    ui.radio_value(&mut draft.language, language, language.name());
+                }
             });
             ui.horizontal(|ui| {
                 ui.label(lang.text("Appearance", "المظهر"));

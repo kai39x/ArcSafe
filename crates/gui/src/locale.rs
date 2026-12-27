@@ -12,6 +12,17 @@ pub enum Language {
 }
 
 impl Language {
+    pub const ALL: [Self; 4] = [Self::English, Self::Arabic, Self::Spanish, Self::French];
+
+    pub fn name(self) -> Cow<'static, str> {
+        match self {
+            Self::English => Cow::Borrowed("English"),
+            Self::Arabic => self.text("", "العربية"),
+            Self::Spanish => Cow::Borrowed("Español"),
+            Self::French => Cow::Borrowed("Français"),
+        }
+    }
+
     pub fn arabic(self) -> bool {
         self == Self::Arabic
     }

@@ -1,5 +1,7 @@
 # ArcSafe verification report
 
+[Release 1.0 performance, interruption and integrity results](docs/RESULTS-1.0.md) · [Changes since stage 32](docs/RELEASE-1.0.md)
+
 Phases 23â€“26, verification and hardening only. 18 December 2026.
 
 ## Environment and method

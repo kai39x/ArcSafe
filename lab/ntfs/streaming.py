@@ -192,7 +192,7 @@ def exercise_budget(cli, root, original, payload):
     if not 0 < reserve <= 1024**4:
         return {"skipped": "Effective free-space floor is outside CLI range"}
     flags = (source, "-o", output, "--journal", journal, "--mode", "max-space", "--keep-free", str(reserve))
-    ordinary = run(cli, "plan", *flags)
+    ordinary = run(cli, "plan", *flags, "--eof-only")
     assert "Refused: Insufficient free space" in ordinary, ordinary
     streamed = run(cli, "plan", *flags, "--stream=auto")
     assert "Accepted:" in streamed, streamed

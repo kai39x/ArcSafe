@@ -219,6 +219,10 @@ def check_max_space_shortfall(cli, root):
     archive.write_bytes(data)
 
     flags = (archive, "-o", output, "--mode", "max-space")
+    # Automatic streaming checks the actual Deflate length before space planning.
+    assert "Deflate stream length differs" in run(cli, "plan", *flags, success=False)
+    assert archive.read_bytes() == data and not output.exists()
+    flags += ("--eof-only",)
     report = run(cli, "plan", *flags)
     assert "Estimated peak additional bytes:" in report
     assert "Refused: Insufficient free space:" in report, report

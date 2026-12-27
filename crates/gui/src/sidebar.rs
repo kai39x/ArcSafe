@@ -297,18 +297,16 @@ impl App {
                 {
                     self.draft_settings.theme = theme;
                 }
-                if ui
-                    .button(format!(
-                        "{} / English",
-                        Language::Arabic.text("", "العربية")
-                    ))
-                    .clicked()
-                {
-                    let language = if lang.arabic() {
-                        Language::English
-                    } else {
-                        Language::Arabic
-                    };
+                let mut language = lang;
+                egui::ComboBox::from_id_salt("interface_language")
+                    .selected_text(lang.name())
+                    .width(104.0)
+                    .show_ui(ui, |ui| {
+                        for choice in Language::ALL {
+                            ui.selectable_value(&mut language, choice, choice.name());
+                        }
+                    });
+                if language != lang {
                     if !self.save_settings(
                         ui.ctx(),
                         Settings {
