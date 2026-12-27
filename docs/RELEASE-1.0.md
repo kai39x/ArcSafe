@@ -14,21 +14,21 @@ ArcSafe extracts archives on a local disk, checks peak space before writing, and
 
 ## Changes since v0.2.6
 
-| Stage | What changed |
+| Feature | What changed |
 | --- | --- |
-| 33 | Reconstruct an index and restore eligible remaining archive data from a journal. |
-| 34 | Scan damaged archives, extract verified files to a fresh folder and review a JSON report of skipped items. |
-| 35 | Create verified ZIP and 7z archives, including encryption and numbered parts. |
-| 36 | Pack eligible local NTFS files in recoverable batches with explicit permission to delete verified originals. |
-| 37 | Search, sort and preview entries, expand nested ZIP and TAR files, and save edits to a separate ZIP copy. |
-| 38 | Smart compares the Safe and Max-Space plans and explains its recommendation. |
-| 39 | The space simulator plots estimated writes and releases, minimum free space and any shortfall. |
-| 40 | Queue independent Safe jobs, pause and resume work, set resource limits and choose a completion action. |
-| 41 | Improve planning for large archives, adaptive streaming, split RAR and ZIP64 recovery. Retain legacy Game reports. |
-| 42 | Find unfinished jobs, diagnose missing files, export reports and back up a damaged journal before repairing its incomplete tail. |
-| 43 | Adjust parallel decoding, reduce journal replay overhead and handle up to 250,000 entries within other size limits. |
-| 44 | Introduce the Obsidian sidebar, updated icon, Arabic rendering fixes, multi-archive selection and verified desktop cleanup. |
-| 45 | Add Spanish and French controls, optional Windows update checks, release documentation and published reliability results. |
+| Archive restoration | Reconstruct an index and restore eligible remaining archive data from a journal. |
+| File salvage | Scan damaged archives, extract verified files to a fresh folder and review a JSON report of skipped items. |
+| Archive creation | Create verified ZIP and 7z archives, including encryption and numbered parts. |
+| Max-Space packing | Pack eligible local NTFS files in recoverable batches with explicit permission to delete verified originals. |
+| Archive manager | Search, sort and preview entries, expand nested ZIP and TAR files, and save edits to a separate ZIP copy. |
+| Smart mode | Smart compares the Safe and Max-Space plans and explains its recommendation. |
+| Space simulator | The space simulator plots estimated writes and releases, minimum free space and any shortfall. |
+| Extraction queue | Queue independent Safe jobs, pause and resume work, set resource limits and choose a completion action. |
+| Large archives | Improve planning for large archives, adaptive streaming, split RAR and ZIP64 recovery. Retain legacy Game reports. |
+| Recovery | Find unfinished jobs, diagnose missing files, export reports and back up a damaged journal before repairing its incomplete tail. |
+| Performance | Adjust parallel decoding, reduce journal replay overhead and handle up to 250,000 entries within other size limits. |
+| Windows interface | Introduce the Obsidian sidebar, updated icon, Arabic rendering fixes, multi-archive selection and verified desktop cleanup. |
+| Languages and updates | Add Spanish and French controls, optional Windows update checks, release documentation and published reliability results. |
 
 ## Updates and trust
 

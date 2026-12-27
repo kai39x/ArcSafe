@@ -82,7 +82,7 @@
 
 <div dir="rtl" align="right">
 
-[مرجع الواجهة وسطر الأوامر](docs/REFERENCE.ar.md) · [البناء من المصدر](docs/REFERENCE.ar.md#البناء-والتحقق) · [الجديد في الإصدار 1.0](docs/RELEASE-1.0.md) · [سياسة الأمان](SECURITY.md)
+[مرجع الواجهة وسطر الأوامر](docs/REFERENCE.ar.md) · [البناء من المصدر](docs/REFERENCE.ar.md#البناء-والتحقق) · [مزايا الإصدار 1.0](docs/RELEASE-1.0.md#changes-since-v026) · [سياسة الأمان](SECURITY.md)
 
 اختر أحد الترخيصين [MIT](LICENSE-MIT) أو [Apache-2.0](LICENSE-APACHE).
 

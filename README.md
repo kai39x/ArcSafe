@@ -75,6 +75,6 @@ Open PowerShell in the portable folder. The first command checks space. The seco
 .\arcsafe.exe extract .\Studio.zip -o .\Studio --keep-free 512MiB
 ```
 
-[CLI and desktop reference](docs/REFERENCE.md) · [Build from source](docs/REFERENCE.md#build-and-verification) · [What changed in 1.0](docs/RELEASE-1.0.md) · [Security](SECURITY.md)
+[CLI and desktop reference](docs/REFERENCE.md) · [Build from source](docs/REFERENCE.md#build-and-verification) · [Features in 1.0](docs/RELEASE-1.0.md#changes-since-v026) · [Security](SECURITY.md)
 
 Licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

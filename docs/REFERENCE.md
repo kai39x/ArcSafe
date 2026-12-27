@@ -126,7 +126,7 @@ Supply a trusted SHA-256 digest with `--sha256` (64 hexadecimal digits), or a ch
 
 Checksum files use UTF-8 and are limited to 1 MiB. SHA-256 files use the usual hash followed by filename (with an optional `*`), and `.sfv` files use the filename followed by eight hexadecimal CRC32 digits. Names must match the actual archive basenames. Every physical part of a split archive needs its own checksum, even when starting from the middle. Use a manifest for split sets or batch extraction. Missing, duplicate or malformed entries stop verification. SFV detects accidental corruption. Obtain SHA-256 values from a trusted source. Resume uses the journal's existing source and output fingerprints.
 
-### Automatic Max-Space (stage 41)
+### Automatic Max-Space
 
 Safe remains the default. On Windows, choosing Max-Space compares applicable EOF and streaming profiles and uses the qualified plan with the lower modeled peak. The plan lists the concrete release strategy, source allocation, output allocation, largest indivisible write, journal budget and expected release. Use `--eof-only` to review ordinary truncation explicitly. `--stream` accepts 16, 32, 64, 128, or 256 MiB, or `auto`. A compressed stream can restart only at a verified format boundary. A supplied password enables review of the qualified ZIP AES profile, which authenticates the retained members before allowing any release.
 
@@ -137,7 +137,7 @@ Safe remains the default. On Windows, choosing Max-Space compares applicable EOF
 
 Reviewed profiles use the existing journal and resume command. Source allocation is released only after the corresponding verified output or staging bytes are durable. Keep the staging file and journal until completion. See the [qualification matrix](../VERIFICATION_REPORT.md#phase-41--extreme-max-space).
 
-### Experimental advanced RAR (stage 27)
+### Experimental advanced RAR
 
 Select any part of a complete `.part1.rar` or `.rar` + `.r00` set. Safe keeps every part intact. If parts are in different folders, use **Add RAR volumes** in the Windows GUI, or repeat `--rar-part` for every other part in the CLI. The complete explicit set is required. `list`, `verify`, `plan`, `extract` and selective Safe extraction accept these paths. Resume uses the recorded paths from the journal. Explicitly located sets use a separate output folder.
 
@@ -207,7 +207,7 @@ Enable **Wait for disk space** or `--wait-for-space` to pause on insufficient sp
 
 CLI exit codes are `0` success, `1` other error, `2` argument syntax, `3` insufficient space, `4` corruption or checksum mismatch, `5` missing or invalid password, `6` unsupported or insufficient checksum coverage, and `7` destination or journal conflict. `plan` and `--dry-run` print preflight refusals in their reports.
 
-## ArcSafe Pack (stage 35)
+## ArcSafe Pack
 
 Open **Pack**, add or drop files and folders, and choose a new ZIP or 7z destination outside the selected folders. Select compression level 0 (store) through 9. The default is 5. ArcSafe keeps the originals and verifies the archive before publishing it.
 
@@ -219,9 +219,9 @@ Open **Pack**, add or drop files and folders, and choose a new ZIP or 7z destina
 
 Enable **Encrypt with AES-256** in Pack or use `--password-file` in the CLI. 7z encrypts the archive headers, including member names. ZIP encrypts file contents while member names remain visible. The CLI reads the exact password file bytes, including trailing spaces or line endings. Use UTF-8 for 7z.
 
-Split output uses numbered byte volumes in a new `<archive>.parts` directory. Keep all parts together and open `.001` in ArcSafe or 7-Zip. Pack needs room to stage the complete archive and its parts on the destination volume. [Pack limitations](../LIMITATIONS.md#arcsafe-pack-stage-35)
+Split output uses numbered byte volumes in a new `<archive>.parts` directory. Keep all parts together and open `.001` in ArcSafe or 7-Zip. Pack needs room to temporarily store the complete archive and its parts on the destination volume. [Pack limitations](../LIMITATIONS.md#arcsafe-pack-stage-35)
 
-### Max-Space Pack (stage 36)
+### Max-Space Pack
 
 Max-Space Pack compresses regular files from one folder on fixed local Windows NTFS into separate ZIP batches. It verifies each batch against the originals and records the authorization before releasing the originals. Safe Pack remains the default. Max-Space Pack requires explicit deletion confirmation at start and resume. Batches whose ZIP uses as much disk allocation as their originals leave the originals in place.
 
@@ -234,7 +234,7 @@ Max-Space Pack compresses regular files from one folder on fixed local Windows N
 
 The job folder must be new and beside the input files. The GUI can pause at the next checkpoint. Keep the job folder and all its ZIP batches. Restore copies the files from authorized batches into a new sibling folder and keeps the archives. The fixed local Windows NTFS profile passed seven Hyper-V guest hard-off cases. [Max-Space Pack limits](../LIMITATIONS.md#max-space-pack-stage-36)
 
-## Archive Manager (stage 37)
+## Archive Manager
 
 Open **Manage archives** to browse supported archives, search member names, sort by name, size or date, and open text or hexadecimal previews in the app. The ZIP and plain TAR catalogues show available dates, Unix permissions and link types. TAR link targets and ZIP symbolic-link data can be inspected without following them.
 
@@ -247,7 +247,7 @@ Open **Manage archives** to browse supported archives, search member names, sort
 
 **Edit ZIP copy** adds regular files at the root and removes exact selected entries from a new unencrypted standalone ZIP or ZIP64. The source is preserved. Managed extraction publishes a new folder and can automatically expand nested ZIP/ZIP64 and plain TAR beside their archived files. A TAR hard link to a regular file in the same archive becomes a verified independent copy. Other links require explicit permission to skip. [Limits and metadata coverage](../LIMITATIONS.md#archive-manager-stage-37)
 
-## Archive salvage (stage 34)
+## Archive salvage
 
 Use the Salvage screen or the read-only CLI scan to identify verified, corrupt, missing, unsafe and unsupported members of a single-volume ZIP/ZIP64.
 
@@ -258,9 +258,9 @@ Use the Salvage screen or the read-only CLI scan to identify verified, corrupt, 
 
 A complete central directory allows checking later members even if an earlier payload or local header is damaged. When the directory is missing, ArcSafe follows consecutive local records and verifies known-size members or complete Deflate streams with matching data descriptors. Review the JSON report and explicitly approve skipping damaged or unknown members before recovering files. Recovery creates a new destination and writes `.arcsafe-salvage.json` with individual outcomes, a source SHA-256, and verified member BLAKE3 hashes. It preserves the damaged source. Unknown later members are reported as an incomplete inventory. [Salvage limitations](../LIMITATIONS.md#archive-salvage-stage-34)
 
-## Filesystem support (stage 32)
+## Filesystem support
 
-Run `arcsafe doctor <directory>` or review the preflight report to see the detected filesystem, per-file size limits, and qualified truncation and sparse-release capabilities. Safe extraction and resume were tested on exFAT, FAT32 and ReFS (Dev Drive) on Windows. FAT32 rejects selected files exceeding 4,294,967,295 bytes before extraction. The existing NTFS and Linux release protocols remain eligible for their supported archive layouts. ReFS on a fixed local volume also supports the EOF release profile for ordinary single-volume, unencrypted ZIP/ZIP64 with Stored/Deflate regular-file entries. Forty Hyper-V guest hard-off and resume cases passed on Windows Server 2025. ReFS space reclamation can be deferred, so planning requires enough space for the outputs without crediting future release. FAT32 and exFAT use Safe in the normal build. APFS and Linux capability detection are implemented; the new paths were not runtime-tested on those platforms in this phase. [Filesystem limits](../LIMITATIONS.md#filesystem-capabilities-stage-32)
+Run `arcsafe doctor <directory>` or review the preflight report to see the detected filesystem, per-file size limits, and qualified truncation and sparse-release capabilities. Safe extraction and resume were tested on exFAT, FAT32 and ReFS (Dev Drive) on Windows. FAT32 rejects selected files exceeding 4,294,967,295 bytes before extraction. The existing NTFS and Linux release protocols remain eligible for their supported archive layouts. ReFS on a fixed local volume also supports the EOF release profile for ordinary single-volume, unencrypted ZIP/ZIP64 with Stored/Deflate regular-file entries. Forty Hyper-V guest hard-off and resume cases passed on Windows Server 2025. ReFS space reclamation can be deferred, so planning requires enough space for the outputs without crediting future release. FAT32 and exFAT use Safe in the normal build. APFS and Linux capability detection are implemented; the new paths were not runtime-tested on those platforms. [Filesystem limits](../LIMITATIONS.md#filesystem-capabilities-stage-32)
 
 ## Supported formats
 
@@ -277,7 +277,7 @@ Run `arcsafe doctor <directory>` or review the preflight report to see the detec
 | Encrypted 7z and RAR | AES, supported encrypted headers and complete multi-volume sets | Safe only. |
 | Plain TAR | Regular files and directories | Linux and fixed local Windows NTFS, for contiguous layouts with payload fingerprints |
 | tar.gz, tar.xz, tar.zst, tar.bz2 | Yes | Experimental `--hole-punch` on fixed local Windows NTFS; complete checksummed compression streams/frames at TAR entry boundaries. |
-| Standalone .gz, .xz, .zst, .bz2 (stage 30 source) | Yes, one decoded file | Experimental `--hole-punch` on fixed local Windows NTFS; independent checksummed units, with a whole-file fallback for a single unit. |
+| Standalone .gz, .xz, .zst, .bz2 | Yes, one decoded file | Experimental `--hole-punch` on fixed local Windows NTFS; independent checksummed units, with a whole-file fallback for a single unit. |
 | Non-solid, unencrypted 7z | Yes | Linux or fixed local Windows NTFS, independently decodable and checksummed streams |
 | Solid, unencrypted 7z | Yes | Fixed local Windows NTFS, eligible single-volume archives, one cut per verified block |
 | Unencrypted RAR | Supported single-volume members | Fixed local Windows NTFS, eligible non-solid single-volume RAR4 and RAR5/7 with CRC32 per file. One cut per file; experimental Stored sparse/streaming release. |
@@ -288,13 +288,13 @@ Run `arcsafe doctor <directory>` or review the preflight report to see the detec
 
 **RAR licensing.** ArcSafe decodes RAR with the independent Rust `rars` library (Apache-2.0). ArcSafe does not bundle or link RARLAB's UnRAR code or binaries. RARLAB's terms restrict using or reverse-engineering UnRAR to recreate the proprietary RAR compressor. [rars source and license](https://github.com/bitplane/rars) · [RARLAB license](https://www.rarlab.com/license.htm)
 
-### Extended formats (stage 31)
+### Extended formats
 
 ISO 9660/Joliet and physical-partition UDF images expose their regular files and directories without mounting the image. AR exposes ordinary members including GNU/BSD names; DEB exposes its package members, such as `control.tar.*` and `data.tar.*`. RPM exposes supported regular CPIO payload files without installing the package or running scripts. LZ4 and Brotli expose one decoded file. Self-extracting ZIP files are read as ZIP data. Unicode filenames use the declared encoding and Windows component limits are measured in UTF-16 code units.
 
-Safe remains the default. Stage 31 adds tail truncation for simple AR layouts and single-volume ZIP/XZ on fixed local Windows NTFS. Other new layouts remain Safe. Container checks without a payload checksum report unverified integrity and compare payloads to a BLAKE3 baseline from preflight. [Detailed limits](../LIMITATIONS.md#extended-formats-stage-31) · [Verification](../VERIFICATION_REPORT.md)
+Safe remains the default. ArcSafe supports tail truncation for simple AR layouts and single-volume ZIP/XZ on fixed local Windows NTFS. Other new layouts remain Safe. Container checks without a payload checksum report unverified integrity and compare payloads to a BLAKE3 baseline from preflight. [Detailed limits](../LIMITATIONS.md#extended-formats-stage-31) · [Verification](../VERIFICATION_REPORT.md)
 
-The stage 31 portable Release CLI passed 60 Hyper-V hard-power-off and resume cases, 20 each for AR, ZIP/XZ and ZIP64/XZ. At the first recorded cut, 2,097,152 bytes of source allocation remained released after reboot for every profile. All output, retained source and journal SHA-256 checks passed. [Guest evidence](../lab/ntfs/results/stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb/README.md)
+The tested portable CLI passed 60 Hyper-V hard-power-off and resume cases, 20 each for AR, ZIP/XZ and ZIP64/XZ. At the first recorded cut, 2,097,152 bytes of source allocation remained released after reboot for every profile. All output, retained source and journal SHA-256 checks passed. [Guest evidence](../lab/ntfs/results/stage31-powerloss-cd6486ca6f03434c8d2bc9094e2f02cb/README.md)
 
 Safe streams compressed TAR directly to the output without an intermediate TAR file. Experimental Max-Space `--hole-punch` supports gzip members, bzip2 streams, checksummed XZ streams and checksummed Zstandard frames. ArcSafe groups units that cross TAR entries, verifies the original stream and independently verifies each restart group before punching aligned ranges from the beginning of the archive. A single compression stream may require the whole output before release. Keep the journal and output to resume; the archive retains its logical length. The Windows NTFS Release CLI passed 52 generated local cases, including 40 process interruptions and resumes, followed by 44 Hyper-V guest hard-power-off and resume cases using an ordinary account. The first recorded multi-unit release survived reboot with 2,035,712 bytes for gzip, XZ and Zstandard, and 2,064,384 bytes for bzip2. [Guest evidence](../lab/ntfs/results/stage29-powerloss-5f96d01184ef46bea9be350c07557595/README.md) · [Local results](../lab/ntfs/results/stage29-compressed-tar-ntfs-release/README.md) · [Limits](../LIMITATIONS.md#space-reclamation-in-compressed-tar)
 
@@ -303,7 +303,7 @@ Safe streams compressed TAR directly to the output without an intermediate TAR f
 .\arcsafe.exe extract .\sample.tar.gz -o .\unpacked --mode max-space --hole-punch --yes
 ```
 
-### Single compressed files (stage 30)
+### Single compressed files
 
 Extract standalone gzip, XZ, Zstandard and bzip2 files directly, including compressed ISO/IMG images and backups. ArcSafe removes the compression suffix from the selected filename and exposes one regular payload in preview. Safe preserves the source. Explicit TAR names retain TAR extraction, and recognizable USTAR headers preserve earlier TAR aliases.
 
@@ -343,9 +343,9 @@ Windows validation covered Safe and Max-Space on generated ZIP and ZIP64. The NT
 
 ## Performance on Windows
 
-The revised Phase 43 engine verifies staged chunks and reconstructs the whole-member digest on resume. [Serial comparisons and checkpoint results](RESULTS-1.0.md#performance-engine-20)
+The revised engine verifies staged chunks and reconstructs the whole-member digest on resume. [Serial comparisons and checkpoint results](RESULTS-1.0.md#performance-engine-20)
 
-The Phase 43 engine accepts up to 250,000 entries within the existing name and journal size budgets. With multiple workers enabled, eligible ZIP Deflate and independent 7z decode batches adjust their width to observed read and decode times. The configured worker count is the ceiling. Journal replay reads ahead in 64 KiB blocks, and each appended record retains its synchronization point. [Phase 43 measurements](RESULTS-1.0.md#performance-engine-20)
+The engine accepts up to 250,000 entries within the existing name and journal size budgets. With multiple workers enabled, eligible ZIP Deflate and independent 7z decode batches adjust their width to observed read and decode times. The configured worker count is the ceiling. Journal replay reads ahead in 64 KiB blocks, and each appended record retains its synchronization point. [Performance measurements](RESULTS-1.0.md#performance-engine-20)
 
 Measured on 15 December 2026 with the x64 Release CLI built using Rust 1.100.0. Each archive held 12 generated files totalling 72 MiB. Figures are medians of five runs per worker count with alternating run order. Timing covers preflight, decode, writing and journal synchronization, plus truncation in Max-Space. Source copies and SHA-256 checks were outside the timer. The OS disk cache was left in its normal state. [Raw timings](../lab/performance/results/2026-12-15-stage20/timings.csv) · [CLI and fixture hashes](../lab/performance/results/2026-12-15-stage20/report.json)
 
