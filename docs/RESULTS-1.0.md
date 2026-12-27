@@ -6,6 +6,10 @@ These are project-run tests. Each section identifies the development build measu
 
 [Version 1.0.0 workflow and logs](https://github.com/kai39x/ArcSafe/actions/runs/52038773421) · [Report a security issue privately](https://github.com/kai39x/ArcSafe/security/advisories/new)
 
+The tagged build passed on all three GitHub runners. Rust reported 135 passes on Windows, 90 on Linux and 77 on macOS. Two Windows tests require separately provisioned disks and were skipped. The Windows distribution test checked the installed and portable binaries, extracted test data and uninstalled the MSI. The dependency policy exception is described below.
+
+Microsoft Defender reported no threats in a local custom scan of the five GitHub Actions artifacts for v1.0.0 on 27 December 2026. The scan covered the MSI, ZIP, standalone GUI, standalone CLI and checksum file. This is a point-in-time malware scan. It cannot establish that an application is free of vulnerabilities.
+
 The Windows test suite includes [19 format cases](../lab/ntfs/stage31_verify.py) covering 11 supported examples and 8 rejected malformed inputs. The [NTFS recovery matrix](../lab/ntfs/stage31_release.py) ran 54 cases each for AR, ZIP with XZ and ZIP64 with XZ in the local release candidate. The 162 cases include clean runs, process interruption at checkpoints and damaged journal tails. These are software interruption tests. Guest shutdown results are reported separately below.
 
 ## Ten parts on a nearly full disk
