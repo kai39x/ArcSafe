@@ -81,6 +81,37 @@ pub struct VolumeFeatures {
     pub read_only: bool,
 }
 
+/// Windows disk number for a fixed volume with exactly one reported extent.
+pub fn single_disk(file: &File) -> io::Result<u32> {
+    use std::{fs::OpenOptions, os::windows::fs::OpenOptionsExt};
+    use windows_sys::Win32::System::Ioctl::VOLUME_DISK_EXTENTS;
+
+    let root = local_volume(file)?;
+    let volume = OpenOptions::new()
+        .access_mode(0)
+        .share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE)
+        .open(root.trim_end_matches('\\'))?;
+    let mut extents = VOLUME_DISK_EXTENTS::default();
+    let mut returned = 0;
+    // SAFETY: the volume handle and both output buffers are live for the call.
+    checked(unsafe {
+        DeviceIoControl(
+            volume.as_raw_handle(),
+            IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS,
+            std::ptr::null(),
+            0,
+            (&raw mut extents).cast(),
+            size_of::<VOLUME_DISK_EXTENTS>() as u32,
+            &mut returned,
+            null_mut(),
+        )
+    })?;
+    if returned < size_of::<VOLUME_DISK_EXTENTS>() as u32 || extents.NumberOfDiskExtents != 1 {
+        return Err(io::Error::other("Expected a single disk extent"));
+    }
+    Ok(extents.Extents[0].DiskNumber)
+}
+
 pub fn volume_features(file: &File) -> io::Result<VolumeFeatures> {
     let mut name = [0u16; 256];
     let mut flags = 0;
@@ -187,6 +218,11 @@ pub fn unlink_empty_part(file: &File) -> io::Result<()> {
             "Refusing to unlink a nonempty archive part",
         ));
     }
+    unlink_verified_file(file)
+}
+
+/// Unlink a file held by its DELETE-capable handle after the caller's durable authorization.
+pub fn unlink_verified_file(file: &File) -> io::Result<()> {
     let info = FILE_DISPOSITION_INFO_EX {
         Flags: FILE_DISPOSITION_FLAG_DELETE | FILE_DISPOSITION_FLAG_POSIX_SEMANTICS,
     };
@@ -199,4 +235,73 @@ pub fn unlink_empty_part(file: &File) -> io::Result<()> {
             size_of::<FILE_DISPOSITION_INFO_EX>() as u32,
         )
     })
+}
+
+/// Refuse extra data streams, including streams with no allocated bytes.
+pub fn only_default_stream(file: &File) -> io::Result<bool> {
+    let buffer = stream_info(file)?;
+    let fields = buffer[0];
+    if fields as u32 != 0 || (fields >> 32) != 14 {
+        return Ok(false);
+    }
+    let name = [buffer[3].to_le_bytes(), buffer[4].to_le_bytes()].concat();
+    Ok(name[..14] == *b":\0:\0$\0D\0A\0T\0A\0")
+}
+
+fn stream_info(file: &File) -> io::Result<[u64; 64]> {
+    // FILE_STREAM_INFO requires 8-byte alignment. A small buffer suffices for
+    // the unnamed stream alone. A buffer-size failure also refuses admission.
+    let mut buffer = [0u64; 64];
+    // SAFETY: the aligned buffer is writable and valid for the call's byte count.
+    checked(unsafe {
+        GetFileInformationByHandleEx(
+            file.as_raw_handle(),
+            FileStreamInfo,
+            buffer.as_mut_ptr().cast(),
+            size_of::<[u64; 64]>() as u32,
+        )
+    })?;
+    Ok(buffer)
+}
+
+/// A downloaded archive may carry Windows origin metadata. Refuse unrelated
+/// named payloads. Never remove a stream separately from its archive.
+pub fn archive_streams_only(file: &File) -> io::Result<bool> {
+    let info = stream_info(file)?;
+    let bytes: Vec<_> = info.into_iter().flat_map(u64::to_le_bytes).collect();
+    let mut entry = bytes.as_slice();
+    let mut data = false;
+    let mut zone = false;
+    while entry.len() >= 24 {
+        let next = u32::from_le_bytes(entry[..4].try_into().unwrap()) as usize;
+        let len = u32::from_le_bytes(entry[4..8].try_into().unwrap()) as usize;
+        if len > entry.len() - 24 || !len.is_multiple_of(2) {
+            return Ok(false);
+        }
+        let name = &entry[24..24 + len];
+        if !data
+            && name
+                .iter()
+                .copied()
+                .eq("::$DATA".encode_utf16().flat_map(u16::to_le_bytes))
+        {
+            data = true;
+        } else if !zone
+            && name.iter().copied().eq(":Zone.Identifier:$DATA"
+                .encode_utf16()
+                .flat_map(u16::to_le_bytes))
+        {
+            zone = true;
+        } else {
+            return Ok(false);
+        }
+        if next == 0 {
+            return Ok(data);
+        }
+        if next < 24 + len || next > entry.len() {
+            return Ok(false);
+        }
+        entry = &entry[next..];
+    }
+    Ok(false)
 }

@@ -26,7 +26,7 @@ pub use zip_format::{
     ZIP_AES_METHOD, ZipAesCut, ZipMembers, stream_selected as stream_selected_zip, zip_cut_method,
 };
 
-pub const MAX_ENTRIES: usize = 100_000;
+pub const MAX_ENTRIES: usize = 250_000;
 pub const MAX_NAME: usize = 1024;
 const BLOCK: u64 = 512;
 
@@ -341,7 +341,7 @@ fn recognizable_tar(data: &[u8]) -> bool {
         || (data.len() >= 1024 && data[..1024].iter().all(|&b| b == 0))
 }
 
-fn tar_reader(file: &mut File, format: Format) -> Result<Box<dyn Read + '_>> {
+fn tar_reader(file: &mut (impl Read + Seek), format: Format) -> Result<Box<dyn Read + '_>> {
     file.rewind()?;
     tar_decoder(file, format)
 }
@@ -368,7 +368,7 @@ fn tar_decoder<'a>(file: impl Read + 'a, format: Format) -> Result<Box<dyn Read 
 }
 
 fn read_tar(
-    file: &mut File,
+    file: &mut (impl Read + Seek),
     format: Format,
     mut visit: impl FnMut(usize, &mut tar::Entry<'_, &mut Box<dyn Read + '_>>) -> Result<()>,
 ) -> Result<()> {
@@ -502,6 +502,36 @@ pub fn stream_with_threads(
     }
 }
 
+pub fn supports_metered_read(format: Format) -> bool {
+    matches!(
+        format,
+        Format::Zip
+            | Format::SevenZip
+            | Format::Tar
+            | Format::TarGzip
+            | Format::TarXz
+            | Format::TarZstd
+            | Format::TarBzip2
+    )
+}
+
+pub fn stream_metered(
+    source: &mut (impl Read + Seek),
+    format: Format,
+    password: Option<&[u8]>,
+    selection: Option<&std::collections::BTreeSet<usize>>,
+    mut visit: impl FnMut(usize, &mut dyn Read) -> Result<()>,
+) -> Result<()> {
+    match format {
+        Format::Zip => zip_format::stream(source, password, selection, visit),
+        Format::SevenZip => seven::stream(source, password, 1, visit),
+        Format::Tar | Format::TarGzip | Format::TarXz | Format::TarZstd | Format::TarBzip2 => {
+            read_tar(source, format, |index, input| visit(index, input))
+        }
+        _ => bail!("Read bandwidth control is unavailable for this archive format"),
+    }
+}
+
 pub fn direct(
     file: &mut (impl Read + Seek),
     extent: &Extent,
@@ -532,7 +562,14 @@ pub fn direct(
 
 pub fn hash_reader(input: &mut dyn Read) -> Result<(String, u64)> {
     let mut hash = blake3::Hasher::new();
-    let size = io::copy(input, &mut hash)?;
+    // Small members need no heap buffer. For long verification passes, let
+    // BufReader feed the hasher in full blocks even through a dyn Read/Take.
+    const PROBE: u64 = 8192;
+    let mut size = io::copy(&mut input.take(PROBE), &mut hash)?;
+    if size == PROBE {
+        let mut reader = BufReader::with_capacity(256 * 1024, input);
+        size += io::copy(&mut reader, &mut hash)?;
+    }
     Ok((hash.finalize().to_hex().to_string(), size))
 }
 

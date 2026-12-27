@@ -62,6 +62,7 @@ pub(super) fn validate_stage(journal: &Journal) -> Result<()> {
 #[cfg(not(windows))]
 pub(super) fn run_member(
     _: &mut File,
+    _: Option<&mut Volumes>,
     _: &mut Journal,
     _: Observer<'_>,
     _: Hook<'_>,
@@ -72,6 +73,7 @@ pub(super) fn run_member(
 #[cfg(windows)]
 pub(super) fn run_member(
     source: &mut File,
+    mut volumes: Option<&mut Volumes>,
     journal: &mut Journal,
     observer: Observer<'_>,
     hook: Hook<'_>,
@@ -92,11 +94,38 @@ pub(super) fn run_member(
     fsops::identity_matches(&staged, &path)?;
     fsops::single_link(&staged)?;
     fsops::same_device(source, &path)?;
-    verify_prefix(
-        &mut staged,
-        &chunks,
-        journal.state.authorized_stream_count(),
-    )?;
+    // Build the whole-member digest from synchronized readbacks on this
+    // writer-exclusive handle. Resume reconstructs it from the retained prefix.
+    let mut whole = blake3::Hasher::new();
+    let mut crc = crc32fast::Hasher::new();
+    let mut buffer = vec![0u8; 256 * 1024];
+    let mut readback = |staged: &mut File, index: usize| -> Result<()> {
+        let start = index.checked_sub(1).map_or(0, |i| chunks[i].output);
+        let mut left = chunks[index]
+            .output
+            .checked_sub(start)
+            .context("Invalid chunk range")?;
+        staged.seek(SeekFrom::Start(start))?;
+        let mut digest = blake3::Hasher::new();
+        while left != 0 {
+            let n = left.min(buffer.len() as u64) as usize;
+            staged.read_exact(&mut buffer[..n])?;
+            digest.update(&buffer[..n]);
+            whole.update(&buffer[..n]);
+            if matches!(entry.check, Check::Crc32(_)) {
+                crc.update(&buffer[..n]);
+            }
+            left -= n as u64;
+        }
+        ensure!(
+            digest.finalize().to_hex().as_str() == chunks[index].hash,
+            "Streamed staging checksum differs"
+        );
+        Ok(())
+    };
+    for chunk in 0..journal.state.authorized_stream_count() {
+        readback(&mut staged, chunk)?;
+    }
     ensure!(
         staged.metadata()?.len() >= checkpoint,
         "Streamed staging is shorter than its checkpoint"
@@ -108,7 +137,15 @@ pub(super) fn run_member(
         observer(Event::Written(checkpoint))?;
     }
     if journal.state.stream_pending {
-        release_chunk(source, &mut staged, journal, &chunks, true, observer, hook)?;
+        release_chunk(
+            source,
+            volumes.as_deref_mut(),
+            &mut staged,
+            journal,
+            true,
+            observer,
+            hook,
+        )?;
     }
     while journal.state.stream_count < chunks.len() {
         let first = journal.state.stream_count;
@@ -116,10 +153,24 @@ pub(super) fn run_member(
         let available = fs2::available_space(&journal.plan.output)?;
         let adaptive = journal.plan.options.adaptive;
         let end = if adaptive {
+            let peak_room = journal
+                .plan
+                .space_estimate
+                .filter(|_| journal.plan.options.limit_streaming_peak)
+                .and_then(|estimate| {
+                    estimate
+                        .peak_required_bytes
+                        .map(|peak| (estimate.available_bytes, peak))
+                })
+                .map_or(u64::MAX, |(baseline, peak)| {
+                    let growth = peak.saturating_sub(journal.plan.options.extra_reserve_bytes);
+                    available.saturating_sub(baseline.saturating_sub(growth))
+                });
             crate::streaming::adaptive_batch_end(
                 &chunks,
                 first,
                 available.saturating_sub(journal.plan.options.reserve()),
+                peak_room,
             )
         } else {
             first + 1
@@ -148,19 +199,33 @@ pub(super) fn run_member(
         }
         let expected = stamp(source)?;
         let mut written = 0u64;
+        let mut checked_through = 0;
         let mut writing_checkpoint = false;
         for chunk in first..end {
             let previous = chunk.checked_sub(1).map_or(0, |i| chunks[i].output);
-            let mut dictionary = vec![0; previous.min(32768) as usize];
-            staged.seek(SeekFrom::Start(previous - dictionary.len() as u64))?;
-            staged.read_exact(&mut dictionary)?;
+            let mut dictionary = Vec::new();
+            if volumes.is_none()
+                && entry
+                    .extent
+                    .as_ref()
+                    .is_some_and(|extent| extent.method == 8)
+            {
+                dictionary.resize(previous.min(32768) as usize, 0);
+                staged.seek(SeekFrom::Start(previous - dictionary.len() as u64))?;
+                staged.read_exact(&mut dictionary)?;
+            }
             staged.seek(SeekFrom::Start(previous))?;
-            crate::streaming::decode(source, &entry, &chunks, chunk, &dictionary, |data| {
-                journal.plan.options.check_keep_free(
-                    &journal.plan.output,
-                    data.len() as u64,
-                    false,
-                )?;
+            let write = |data: &[u8]| {
+                if written + data.len() as u64 > checked_through {
+                    let next = (bytes - written)
+                        .min(crate::streaming::MIB)
+                        .max(data.len() as u64);
+                    journal
+                        .plan
+                        .options
+                        .check_keep_free(&journal.plan.output, next, false)?;
+                    checked_through = written + next;
+                }
                 staged.write_all(data)?;
                 written += data.len() as u64;
                 observer(Event::Written(data.len() as u64))?;
@@ -169,7 +234,17 @@ pub(super) fn run_member(
                     hook(Boundary::StreamBatchWriting)?;
                 }
                 Ok(())
-            })?;
+            };
+            if let Some(parts) = volumes.as_deref_mut() {
+                crate::streaming::decode_stored(
+                    &mut parts.reader()?,
+                    crate::streaming::split_chunk_range(&chunks, chunk)?,
+                    &chunks[chunk].hash,
+                    write,
+                )?;
+            } else {
+                crate::streaming::decode(source, &entry, &chunks, chunk, &dictionary, write)?;
+            }
         }
         ensure!(
             stamp(source)? == expected,
@@ -182,7 +257,7 @@ pub(super) fn run_member(
             "Unexpected streamed staging size"
         );
         for chunk in first..end {
-            verify_chunk(&mut staged, &chunks, chunk)?;
+            readback(&mut staged, chunk)?;
         }
         if end == chunks.len() {
             break;
@@ -200,16 +275,27 @@ pub(super) fn run_member(
             )?;
         }
         hook(Boundary::StreamChunkReady)?;
-        release_chunk(source, &mut staged, journal, &chunks, false, observer, hook)?;
+        release_chunk(
+            source,
+            volumes.as_deref_mut(),
+            &mut staged,
+            journal,
+            false,
+            observer,
+            hook,
+        )?;
     }
-    staged.rewind()?;
-    let hash = copy_payload(&entry, &mut staged, |_| Ok(()))?;
+    ensure!(
+        staged.metadata()?.len() == entry.size,
+        "Unexpected final staging size"
+    );
+    let hash = finish_payload_hash(&entry, whole, crc)?;
     drop(staged);
     hook(Boundary::StageSynced)?;
     record_staged(journal, index, hash, hook)?;
     publish_staged(journal, Some(source), observer, hook)?;
     let expected = stamp(source)?;
-    cut(source, None, journal, expected, false, observer, hook)
+    cut(source, volumes, journal, expected, false, observer, hook)
 }
 
 #[cfg(windows)]
@@ -232,9 +318,9 @@ fn verify_chunk(staged: &mut File, chunks: &[crate::streaming::Chunk], chunk: us
 #[cfg(windows)]
 fn release_chunk(
     source: &mut File,
+    mut volumes: Option<&mut Volumes>,
     staged: &mut File,
     journal: &mut Journal,
-    chunks: &[crate::streaming::Chunk],
     recovering: bool,
     observer: Observer<'_>,
     hook: Hook<'_>,
@@ -244,12 +330,13 @@ fn release_chunk(
     let through = journal.state.authorized_stream_count();
     let adaptive = journal.state.stream_pending_end.is_some();
     let plan = &journal.plan;
+    let chunks = &plan.stream_chunks[&index];
     ensure!(
         journal.state.stream_pending,
         "Missing streamed range authorization"
     );
     let ranges = (chunk..through)
-        .map(|i| plan::chunk_hole(&plan.entries[index], chunks, i))
+        .map(|i| plan.stream_hole(index, i))
         .collect::<Result<Vec<_>>>()?;
     let expected = stamp(source)?;
     let record = |allocated| {
@@ -270,7 +357,11 @@ fn release_chunk(
     journal.check_record_space(&record(u64::MAX))?;
     if !recovering {
         for &(start, end) in &ranges {
-            plan.verify_sparse_range(source, start, end)?;
+            if let Some(parts) = volumes.as_deref_mut() {
+                plan.verify_sparse_range(&mut parts.reader()?, start, end)?;
+            } else {
+                plan.verify_sparse_range(source, start, end)?;
+            }
         }
     }
     ensure!(
@@ -287,36 +378,64 @@ fn release_chunk(
     fsops::single_link(staged)?;
     ensure!(
         plan.ntfs_source.as_ref() == Some(&fsops::ntfs_id(source)?)
-            && source.metadata()?.len() == plan.original
+            && (volumes.is_some() || source.metadata()?.len() == plan.original)
             && stamp(source)? == expected,
         "Stream source changed before release"
     );
-    if ranges.iter().any(|(start, end)| start < end) {
-        arcsafe_ntfs::mark_sparse(source)?;
-        source.sync_all()?;
-        hook(Boundary::StreamSparseMarked)?;
-        for &(start, end) in &ranges {
-            if start < end {
-                arcsafe_ntfs::punch(source, start, end)?;
-                hook(Boundary::StreamHoleZeroed)?;
-            }
+    let allocated = if let Some(parts) = volumes {
+        let manifest = plan
+            .volumes
+            .as_ref()
+            .context("Missing split RAR manifest")?;
+        parts.check_ids(
+            plan.split_cut_ids
+                .as_deref()
+                .context("Missing RAR part identities")?,
+        )?;
+        ensure!(
+            parts.retained_length(manifest)? == journal.state.length,
+            "RAR volume layout changed before streaming release"
+        );
+        for &(start, end) in ranges.iter().filter(|(start, end)| start < end) {
+            parts.sparse_range(manifest, start, end, |file, _, start, end| {
+                punch_ranges(file, &[(start, end)], hook)
+            })?;
+            plan::verify_zero_range(&mut parts.reader()?, start, end)?;
         }
-    }
-    source.sync_all()?;
-    ensure!(
-        source.metadata()?.len() == plan.original,
-        "Sparse release changed EOF"
-    );
-    for &(start, end) in &ranges {
-        plan::verify_zero_range(source, start, end)?;
-    }
-    let allocated = fs2::FileExt::allocated_size(source)?;
+        parts.allocation()?
+    } else {
+        punch_ranges(source, &ranges, hook)?;
+        for &(start, end) in &ranges {
+            plan::verify_zero_range(source, start, end)?;
+        }
+        fs2::FileExt::allocated_size(source)?
+    };
     hook(Boundary::StreamHoleSynced)?;
     journal.append_with_checkpoint(record(allocated), hook)?;
     hook(Boundary::StreamChunkRecorded)?;
     observer(Event::Released {
         step: ranges.iter().map(|(start, end)| end - start).sum(),
-        total: journal.state.hole_bytes,
+        total: logical_release(journal),
         allocated: released_allocation(journal),
     })
+}
+
+#[cfg(windows)]
+fn punch_ranges(file: &File, ranges: &[(u64, u64)], hook: Hook<'_>) -> Result<()> {
+    let length = file.metadata()?.len();
+    if ranges.iter().any(|(start, end)| start < end) {
+        arcsafe_ntfs::mark_sparse(file)?;
+        file.sync_all()?;
+        hook(Boundary::StreamSparseMarked)?;
+        for &(start, end) in ranges.iter().filter(|(start, end)| start < end) {
+            arcsafe_ntfs::punch(file, start, end)?;
+            hook(Boundary::StreamHoleZeroed)?;
+        }
+    }
+    file.sync_all()?;
+    ensure!(
+        file.metadata()?.len() == length,
+        "Sparse release changed EOF"
+    );
+    Ok(())
 }

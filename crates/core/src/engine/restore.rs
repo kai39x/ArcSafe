@@ -4,13 +4,15 @@ use super::{
 use crate::{Mode, Refusal, RefusalKind, fsops, journal::Journal};
 use anyhow::{Context, Result, ensure};
 use arcsafe_formats::Entry;
+mod native;
 use std::{
     io::{self, Read, Write},
     path::Path,
 };
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
-/// Rebuild a standard ZIP from verified ranges still present in a shortened archive.
+/// Rebuild a standalone archive from verified ranges still present in a shortened archive.
+/// The output extension selects the format; ZIP also supports the legacy conversion.
 pub fn restore(journal: &Path, destination: &Path) -> Result<usize> {
     restore_with_password(journal, destination, None)
 }
@@ -38,42 +40,46 @@ pub fn restore_with_password(
     #[cfg(windows)]
     fsops::verify_windows_source(plan, &source)?;
     let retained = validate_retained_source(&journal, &mut source, volumes.as_mut())?;
+    let tar_first = retained_start(&journal, retained)?;
+    let stays = |index: usize| retained_member(&journal, index, retained, tar_first);
+    let selected: Vec<&Entry> = plan
+        .entries
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| stays(*index))
+        .map(|(_, entry)| entry)
+        .collect();
     ensure!(
-        !plan.format.single_compressed(),
-        "A partly released compressed file has no complete remaining member to restore; resume using its journal and verified staging file"
+        !selected.is_empty(),
+        "No complete archive members remain to restore"
     );
-    let tar_first = if plan.compressed_tar_sparse() {
+    if let Some(kind) = native::select(plan, &destination)? {
+        let parent = destination
+            .parent()
+            .context("Missing restore destination folder")?;
+        let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
+        native::rebuild(
+            kind,
+            &journal,
+            &mut source,
+            volumes.as_mut(),
+            retained,
+            tar_first,
+            &selected,
+            parent,
+            temporary.as_file_mut(),
+        )?;
+        temporary.as_file_mut().sync_all()?;
         ensure!(
-            journal.state.solid_count > 0 || journal.state.solid_pending,
-            "The archive has no released group"
+            validate_retained_source(&journal, &mut source, volumes.as_mut())? == retained,
+            "The retained archive changed during restore"
         );
-        plan.solid_segments
-            .get(journal.state.solid_count + usize::from(journal.state.solid_pending))
-            .map(|s| s.first)
-            .unwrap_or(plan.entries.len())
-    } else {
-        ensure!(
-            retained < plan.original,
-            "The archive has not been shortened"
-        );
-        0
-    };
-    let stays = |index: usize| {
-        let entry = &plan.entries[index];
-        if plan.compressed_tar_sparse() {
-            return index >= tar_first && !entry.path.is_empty();
-        }
-        !entry.path.is_empty()
-            && entry.extent.as_ref().map_or_else(
-                || journal.state.completed[index].is_none(),
-                |extent| {
-                    extent
-                        .data
-                        .checked_add(extent.packed)
-                        .is_some_and(|end| end <= retained)
-                },
-            )
-    };
+        temporary
+            .persist_noclobber(&destination)
+            .map_err(|err| err.error)?;
+        fsops::sync_dir(parent)?;
+        return Ok(selected.len());
+    }
     let mut members = 0;
     let mut required = crate::plan::MARGIN;
     for (_, member) in plan.entries.iter().enumerate().filter(|(i, _)| stays(*i)) {
@@ -181,6 +187,55 @@ pub fn restore_with_password(
         .map_err(|err| err.error)?;
     fsops::sync_dir(parent)?;
     Ok(members)
+}
+
+pub(super) fn has_retained_members(journal: &Journal, retained: u64) -> bool {
+    retained_start(journal, retained).is_ok_and(|tar_first| {
+        (0..journal.plan.entries.len())
+            .any(|index| retained_member(journal, index, retained, tar_first))
+    })
+}
+
+fn retained_start(journal: &Journal, retained: u64) -> Result<usize> {
+    let plan = &journal.plan;
+    ensure!(
+        !plan.format.single_compressed(),
+        "A partly released compressed file has no complete remaining member to restore; resume using its journal and verified staging file"
+    );
+    if plan.compressed_tar_sparse() {
+        ensure!(
+            journal.state.solid_count > 0 || journal.state.solid_pending,
+            "The archive has no released group"
+        );
+        Ok(plan
+            .solid_segments
+            .get(journal.state.solid_count + usize::from(journal.state.solid_pending))
+            .map_or(plan.entries.len(), |segment| segment.first))
+    } else {
+        ensure!(
+            retained < plan.original,
+            "The archive has not been shortened"
+        );
+        Ok(0)
+    }
+}
+
+fn retained_member(journal: &Journal, index: usize, retained: u64, tar_first: usize) -> bool {
+    let entry = &journal.plan.entries[index];
+    !entry.path.is_empty()
+        && if journal.plan.compressed_tar_sparse() {
+            index >= tar_first
+        } else {
+            entry.extent.as_ref().map_or_else(
+                || journal.state.completed[index].is_none(),
+                |extent| {
+                    extent
+                        .data
+                        .checked_add(extent.packed)
+                        .is_some_and(|end| end <= retained)
+                },
+            )
+        }
 }
 
 fn add_member(

@@ -5,6 +5,33 @@ use std::path::PathBuf;
 const ACCENT: Color32 = Color32::from_rgb(160, 247, 190);
 const BORDER: Color32 = Color32::from_rgb(42, 60, 49);
 
+pub fn disclosure(
+    ui: &mut egui::Ui,
+    lang: crate::locale::Language,
+    key: &str,
+    label: impl AsRef<str>,
+    default_open: bool,
+    body: impl FnOnce(&mut egui::Ui),
+) {
+    let id = ui.make_persistent_id(key);
+    let mut state = egui::collapsing_header::CollapsingState::load_with_default_open(
+        ui.ctx(),
+        id,
+        default_open,
+    );
+    let title = label.as_ref();
+    let mark = if state.is_open() { "−" } else { "+" };
+    let text = if lang.arabic() {
+        format!("{title}   {mark}")
+    } else {
+        format!("{mark}   {title}")
+    };
+    if ui.add(egui::Button::new(text).frame(false)).clicked() {
+        state.toggle(ui);
+    }
+    state.show_body_unindented(ui, body);
+}
+
 pub fn icon() -> egui::IconData {
     eframe::icon_data::from_png_bytes(include_bytes!("../assets/arc-obsidian.png"))
         .expect("embedded ArcSafe icon is a valid PNG")
@@ -17,6 +44,10 @@ pub fn apply_theme(ctx: &egui::Context, theme: Theme) {
         visuals.window_fill = Color32::from_rgb(252, 254, 253);
         visuals.extreme_bg_color = Color32::from_rgb(231, 240, 235);
         visuals.hyperlink_color = Color32::from_rgb(20, 102, 60);
+        visuals.selection.bg_fill = Color32::from_rgb(205, 236, 218);
+        visuals.selection.stroke.color = visuals.hyperlink_color;
+        visuals.widgets.inactive.bg_stroke =
+            egui::Stroke::new(1.0_f32, Color32::from_rgb(192, 211, 199));
         ctx.set_visuals(visuals);
         return;
     }
@@ -27,6 +58,21 @@ pub fn apply_theme(ctx: &egui::Context, theme: Theme) {
     visuals.selection.bg_fill = Color32::from_rgb(40, 91, 60);
     visuals.hyperlink_color = ACCENT;
     visuals.widgets.inactive.weak_bg_fill = Color32::from_rgb(21, 32, 25);
+    visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, BORDER);
+    visuals.widgets.inactive.fg_stroke.color = Color32::from_rgb(222, 231, 225);
+    visuals.widgets.noninteractive.fg_stroke.color = Color32::from_rgb(231, 238, 233);
+    visuals.widgets.noninteractive.bg_stroke.color = BORDER;
+    visuals.weak_text_color = Some(Color32::from_gray(180));
+    visuals.warn_fg_color = Color32::from_rgb(243, 193, 107);
+    visuals.error_fg_color = Color32::from_rgb(255, 133, 133);
+    visuals.faint_bg_color = visuals.extreme_bg_color;
+    for widget in [
+        &mut visuals.widgets.inactive,
+        &mut visuals.widgets.hovered,
+        &mut visuals.widgets.active,
+    ] {
+        widget.corner_radius = 8.into();
+    }
     visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(30, 51, 38);
     visuals.widgets.active.weak_bg_fill = Color32::from_rgb(36, 66, 48);
     ctx.set_visuals(visuals);
@@ -35,9 +81,9 @@ pub fn apply_theme(ctx: &egui::Context, theme: Theme) {
 pub fn setup(ctx: &egui::Context, theme: Theme) -> egui::TextureHandle {
     apply_theme(ctx, theme);
     ctx.style_mut(|style| {
-        style.spacing.item_spacing = egui::vec2(9.0, 9.0);
-        style.spacing.button_padding = egui::vec2(12.0, 6.0);
-        style.spacing.interact_size.y = 27.0;
+        style.spacing.item_spacing = egui::vec2(10.0, 10.0);
+        style.spacing.button_padding = egui::vec2(13.0, 8.0);
+        style.spacing.interact_size.y = 32.0;
         style
             .text_styles
             .get_mut(&egui::TextStyle::Body)
@@ -55,7 +101,7 @@ pub fn setup(ctx: &egui::Context, theme: Theme) -> egui::TextureHandle {
         [icon.width as usize, icon.height as usize],
         &icon.rgba,
     );
-    ctx.load_texture("ArcSafe archive arc", image, egui::TextureOptions::LINEAR)
+    ctx.load_texture("ArcSafe bundle", image, egui::TextureOptions::LINEAR)
 }
 
 fn install_font(ctx: &egui::Context) {
@@ -83,6 +129,17 @@ fn install_font(ctx: &egui::Context) {
             .entry(egui::FontFamily::Monospace)
             .or_default()
             .push(family);
+        if let Some(windows) = std::env::var_os("WINDIR")
+            && let Ok(symbols) = std::fs::read(PathBuf::from(windows).join("Fonts/segmdl2.ttf"))
+        {
+            fonts
+                .font_data
+                .insert("symbols".into(), egui::FontData::from_owned(symbols).into());
+            fonts.families.insert(
+                egui::FontFamily::Name("symbols".into()),
+                vec!["symbols".into()],
+            );
+        }
         ctx.set_fonts(fonts);
     }
 }
@@ -114,5 +171,18 @@ pub fn primary(label: impl Into<egui::WidgetText>) -> egui::Button<'static> {
     let rich = egui::RichText::new(label.text())
         .color(Color32::from_rgb(11, 37, 22))
         .strong();
-    egui::Button::new(rich).fill(ACCENT)
+    egui::Button::new(rich)
+        .fill(ACCENT)
+        .min_size(egui::vec2(0.0, 40.0))
+}
+
+pub fn permanent(label: impl Into<egui::WidgetText>) -> egui::Button<'static> {
+    let label: egui::WidgetText = label.into();
+    egui::Button::new(
+        egui::RichText::new(label.text())
+            .color(Color32::from_rgb(49, 13, 17))
+            .strong(),
+    )
+    .fill(Color32::from_rgb(255, 133, 133))
+    .min_size(egui::vec2(0.0, 40.0))
 }

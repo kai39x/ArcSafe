@@ -3,9 +3,10 @@
 //! The dictionary is recovered from the verified durable output prefix.
 use anyhow::{Context, Result, ensure};
 use arcsafe_deflate::Decoder;
-use arcsafe_formats::{Check, Damage, Entry, Format};
+use arcsafe_formats::{Check, Damage, Entry, Format, RarCut};
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
+use std::ops::Range;
 
 pub const MIB: u64 = 1024 * 1024;
 
@@ -14,34 +15,31 @@ pub(crate) fn batch_target(requested: u32, usable: u64, member: u64) -> u64 {
         return u64::from(requested) * MIB;
     }
     let target = (usable / 4).min(member / 2);
-    if target >= 256 * MIB {
-        256 * MIB
-    } else if target >= 128 * MIB {
-        128 * MIB
-    } else {
-        64 * MIB
-    }
+    preferred_batch(target)
+}
+
+fn preferred_batch(target: u64) -> u64 {
+    [256, 128, 64, 32, 16]
+        .into_iter()
+        .map(|mib| mib * MIB)
+        .find(|&bytes| bytes <= target)
+        .unwrap_or(16 * MIB)
 }
 
 /// Coalesce verified micro-checkpoints using the current free-space budget.
 /// The last checkpoint is reserved for the ordinary final publication protocol.
 #[cfg(any(windows, test))]
-pub(crate) fn adaptive_batch_end(chunks: &[Chunk], start: usize, usable: u64) -> usize {
+pub(crate) fn adaptive_batch_end(
+    chunks: &[Chunk],
+    start: usize,
+    usable: u64,
+    peak_room: u64,
+) -> usize {
     if start + 1 == chunks.len() {
         return chunks.len();
     }
     let prior = start.checked_sub(1).map_or(0, |i| chunks[i].output);
-    let desired = usable / 4;
-    let target = if desired >= 256 * MIB {
-        256 * MIB
-    } else if desired >= 128 * MIB {
-        128 * MIB
-    } else if desired >= 64 * MIB {
-        64 * MIB
-    } else {
-        16 * MIB
-    };
-    let budget = target.min(usable);
+    let budget = preferred_batch(usable / 4).min(usable).min(peak_room);
     let mut end = start + 1;
     while end < chunks.len() - 1 && chunks[end].output - prior <= budget {
         end += 1;
@@ -55,6 +53,139 @@ pub(crate) struct Chunk {
     pub output: u64,
     pub bits: u8,
     pub hash: String,
+}
+
+pub(crate) fn split_stored_ranges(
+    cut: &RarCut,
+    entry: &Entry,
+    adaptive: bool,
+) -> Result<Vec<Range<u64>>> {
+    let mut ranges = Vec::new();
+    let batch = if adaptive { 16 * MIB } else { 64 * MIB };
+    let alignment = crate::plan::HOLE_ALIGNMENT;
+    for (base, fragment) in cut.split_stored_ranges(entry.ordinal)? {
+        let mut start = fragment.start;
+        while start < fragment.end {
+            let next = start.saturating_add(batch).min(fragment.end);
+            let end = if adaptive && next < fragment.end {
+                base + (next - base) / alignment * alignment
+            } else {
+                next
+            };
+            ranges.push(start..end);
+            ensure!(
+                ranges.len() <= 1_000_000,
+                "Too many RAR streaming checkpoints"
+            );
+            start = end;
+        }
+    }
+    Ok(ranges)
+}
+
+pub(crate) fn validate_split_stored(cut: &RarCut, entry: &Entry, chunks: &[Chunk]) -> Result<()> {
+    ensure!(
+        (2..=1_000_000).contains(&chunks.len()),
+        "Invalid RAR streaming index"
+    );
+    let mut remaining = chunks.iter().enumerate();
+    for (_, fragment) in cut.split_stored_ranges(entry.ordinal)? {
+        let mut next = fragment.start;
+        while next < fragment.end {
+            let (index, chunk) = remaining.next().context("Incomplete RAR staging index")?;
+            let range = split_chunk_range(chunks, index)?;
+            ensure!(
+                range.start == next
+                    && range.end > next
+                    && range.end <= fragment.end
+                    && range.end - next <= 64 * MIB
+                    && chunk.bits == 0
+                    && blake3::Hash::from_hex(&chunk.hash).is_ok(),
+                "RAR checkpoint differs from its Stored fragment"
+            );
+            next = range.end;
+        }
+    }
+    ensure!(
+        remaining.next().is_none() && chunks.last().unwrap().output == entry.size,
+        "Incomplete RAR staging index"
+    );
+    Ok(())
+}
+
+pub(crate) fn index_split_stored(
+    source: &mut (impl Read + Seek),
+    entry: &Entry,
+    ranges: &[Range<u64>],
+) -> Result<Vec<Chunk>> {
+    let mut chunks = Vec::with_capacity(ranges.len());
+    let mut buffer = vec![0; 128 * 1024];
+    let mut output = 0u64;
+    let mut crc = crc32fast::Hasher::new();
+    for range in ranges {
+        source.seek(SeekFrom::Start(range.start))?;
+        let mut left = range.end - range.start;
+        let mut hash = blake3::Hasher::new();
+        while left > 0 {
+            let n = left.min(buffer.len() as u64) as usize;
+            source.read_exact(&mut buffer[..n])?;
+            crc.update(&buffer[..n]);
+            hash.update(&buffer[..n]);
+            left -= n as u64;
+        }
+        output += range.end - range.start;
+        chunks.push(Chunk {
+            input: range.end,
+            output,
+            bits: 0,
+            hash: hash.finalize().to_hex().to_string(),
+        });
+    }
+    ensure!(
+        output == entry.size
+            && matches!(entry.check, Check::Crc32(expected) if expected == crc.finalize()),
+        Damage("Split Stored RAR payload checksum differs")
+    );
+    Ok(chunks)
+}
+
+pub(crate) fn split_chunk_range(chunks: &[Chunk], index: usize) -> Result<Range<u64>> {
+    let chunk = &chunks[index];
+    let prior = index.checked_sub(1).map_or(0, |i| chunks[i].output);
+    let size = chunk
+        .output
+        .checked_sub(prior)
+        .context("Invalid RAR checkpoint size")?;
+    let start = chunk
+        .input
+        .checked_sub(size)
+        .context("Invalid RAR checkpoint offset")?;
+    Ok(start..chunk.input)
+}
+
+#[cfg(any(windows, test))]
+pub(crate) fn decode_stored(
+    source: &mut (impl Read + Seek),
+    range: Range<u64>,
+    expected: &str,
+    mut write: impl FnMut(&[u8]) -> Result<()>,
+) -> Result<()> {
+    source.seek(SeekFrom::Start(range.start))?;
+    let mut left = range.end - range.start;
+    let mut buffer = vec![0; 128 * 1024];
+    let mut hash = blake3::Hasher::new();
+    while left > 0 {
+        let n = left.min(buffer.len() as u64) as usize;
+        source.read_exact(&mut buffer[..n])?;
+        hash.update(&buffer[..n]);
+        write(&buffer[..n])?;
+        left -= n as u64;
+    }
+    ensure!(
+        hash.finalize().to_hex().as_str() == expected,
+        Damage("Stored stream checkpoint digest differs")
+    );
+    Ok(())
 }
 
 /// Scan the original member before any destructive permission is recorded.
@@ -219,8 +350,13 @@ fn index_stored(source: &mut (impl Read + Seek), entry: &Entry, target: u64) -> 
             let n = (end - output).min(buffer.len() as u64) as usize;
             source.read_exact(&mut buffer[..n])?;
             hash.update(&buffer[..n]);
-            total.update(&buffer[..n]);
-            crc.update(&buffer[..n]);
+            match entry.check {
+                Check::Crc32(_) => crc.update(&buffer[..n]),
+                Check::Blake3(_) => {
+                    total.update(&buffer[..n]);
+                }
+                _ => anyhow::bail!("Missing Stored payload checksum"),
+            }
             output += n as u64;
         }
         chunks.push(Chunk {
@@ -297,22 +433,12 @@ pub(crate) fn decode(
     }
     if extent.method == 0 {
         let target = &chunks[index];
-        source.seek(SeekFrom::Start(extent.data + start_in))?;
-        let mut left = target.input - start_in;
-        let mut buffer = vec![0; 128 * 1024];
-        let mut hash = blake3::Hasher::new();
-        while left > 0 {
-            let n = left.min(buffer.len() as u64) as usize;
-            source.read_exact(&mut buffer[..n])?;
-            hash.update(&buffer[..n]);
-            write(&buffer[..n])?;
-            left -= n as u64;
-        }
-        ensure!(
-            hash.finalize().to_hex().as_str() == target.hash,
-            Damage("Stored stream checkpoint digest differs")
+        return decode_stored(
+            source,
+            extent.data + start_in..extent.data + target.input,
+            &target.hash,
+            write,
         );
-        return Ok(());
     }
     ensure!(
         dictionary.len() as u64 == start_out.min(32768),
@@ -428,7 +554,8 @@ mod tests {
 
     #[test]
     fn adaptive_batch_respects_available_headroom_and_member_size() {
-        assert_eq!(batch_target(0, 128 * MIB, 1024 * MIB), 64 * MIB);
+        assert_eq!(batch_target(0, 64 * MIB, 1024 * MIB), 16 * MIB);
+        assert_eq!(batch_target(0, 128 * MIB, 1024 * MIB), 32 * MIB);
         assert_eq!(batch_target(0, 2048 * MIB, 300 * MIB), 128 * MIB);
         assert_eq!(batch_target(0, 2048 * MIB, 600 * MIB), 256 * MIB);
         assert_eq!(batch_target(128, 100 * MIB, 80 * MIB), 128 * MIB);
@@ -444,11 +571,14 @@ mod tests {
                 hash: String::new(),
             })
             .collect();
-        assert_eq!(adaptive_batch_end(&chunks, 0, 48 * MIB), 1);
-        assert_eq!(adaptive_batch_end(&chunks, 0, 300 * MIB), 4);
-        assert_eq!(adaptive_batch_end(&chunks, 0, 1024 * MIB), 16);
-        assert_eq!(adaptive_batch_end(&chunks, 23, 1024 * MIB), 24);
-        assert_eq!(adaptive_batch_end(&chunks, 24, 1024 * MIB), 25);
+        assert_eq!(adaptive_batch_end(&chunks, 0, 48 * MIB, u64::MAX), 1);
+        assert_eq!(adaptive_batch_end(&chunks, 0, 128 * MIB, u64::MAX), 2);
+        assert_eq!(adaptive_batch_end(&chunks, 0, 300 * MIB, u64::MAX), 4);
+        assert_eq!(adaptive_batch_end(&chunks, 0, 1024 * MIB, u64::MAX), 16);
+        assert_eq!(adaptive_batch_end(&chunks, 0, 1024 * MIB, 24 * MIB), 1);
+        assert_eq!(adaptive_batch_end(&chunks, 0, 1024 * MIB, 48 * MIB), 3);
+        assert_eq!(adaptive_batch_end(&chunks, 23, 1024 * MIB, u64::MAX), 24);
+        assert_eq!(adaptive_batch_end(&chunks, 24, 1024 * MIB, 0), 25);
     }
 
     #[test]

@@ -14,10 +14,18 @@ use std::{
 };
 
 mod parallel;
+pub(crate) use parallel::{BUFFER_BUDGET, MIN_BATCH_BYTES};
+mod game;
+mod recovery;
 mod restore;
 mod solid;
 mod space;
 mod stream;
+pub use game::{GameFile, GameReport, export_game_report, game_report};
+pub use recovery::{
+    RecoveryDiagnosis, RecoveryFile, RecoveryFileState, RecoveryOperation, RecoveryScan,
+    diagnose_recovery, export_recovery, repair_recovery_journal, scan_recovery_journals,
+};
 pub use restore::{restore, restore_with_password};
 
 #[derive(Clone, Debug)]
@@ -45,6 +53,7 @@ pub enum Event {
     Written(u64),
     Published(String),
     SpaceReport(MaxSpaceReport),
+    SpaceSample(crate::SpaceSample),
     Released {
         step: u64,
         total: u64,
@@ -56,6 +65,7 @@ pub enum Event {
 #[derive(Clone, Debug)]
 pub struct JournalStatus {
     pub encrypted: bool,
+    pub game: bool,
     id: uuid::Uuid,
     pub journal: PathBuf,
     pub archive: PathBuf,
@@ -68,6 +78,7 @@ pub struct JournalStatus {
     pub recorded_allocated_release: Option<u64>,
     pub space_estimate: Option<SpaceEstimate>,
     pub replaces_files: bool,
+    pub full_safe_job: bool,
     pub deletes_consumed_parts: bool,
     pub hole_punch: bool,
     pub wait_for_space: bool,
@@ -127,6 +138,34 @@ pub enum Boundary {
 type Observer<'a> = &'a mut dyn FnMut(Event) -> Result<()>;
 type Hook<'a> = &'a mut dyn FnMut(Boundary) -> Result<()>;
 
+/// Consent is per invocation. In particular, a journal never authorizes final deletion.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ExtractionConsent {
+    Unconfirmed,
+    Confirmed,
+    /// Windows Max-Space only. Includes removal of the recovery anchor after verification.
+    RemoveAfterVerification,
+}
+
+impl From<bool> for ExtractionConsent {
+    fn from(value: bool) -> Self {
+        if value {
+            Self::Confirmed
+        } else {
+            Self::Unconfirmed
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct CleanupFailure;
+
+impl std::fmt::Display for CleanupFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Extraction finished but final verification or source removal failed")
+    }
+}
+
 pub fn extract(
     request: &Request,
     confirmed: bool,
@@ -156,7 +195,7 @@ pub fn extract_with_checkpoints(
 pub fn extract_checked(
     request: &Request,
     reviewed: &Preflight,
-    confirmed: bool,
+    confirmed: impl Into<ExtractionConsent>,
     password: Option<&[u8]>,
     observer: impl FnMut(Event) -> Result<()>,
 ) -> Result<()> {
@@ -166,7 +205,7 @@ pub fn extract_checked(
 pub fn extract_checked_with_checkpoints(
     request: &Request,
     reviewed: &Preflight,
-    confirmed: bool,
+    confirmed: impl Into<ExtractionConsent>,
     password: Option<&[u8]>,
     mut observer: impl FnMut(Event) -> Result<()>,
     mut checkpoint: impl FnMut(Boundary) -> Result<()>,
@@ -183,13 +222,18 @@ pub fn extract_checked_with_checkpoints(
 
 fn extract_inner(
     request: &Request,
-    confirmed: bool,
+    confirmed: impl Into<ExtractionConsent>,
     password: Option<&[u8]>,
     reviewed: Option<&Preflight>,
     observer: Observer<'_>,
     hook: Hook<'_>,
 ) -> Result<()> {
-    confirm(request.mode, confirmed)?;
+    let confirmed = confirmed.into();
+    let remove_after = confirm(request.mode, confirmed)?;
+    ensure!(
+        !remove_after || reviewed.is_some(),
+        "Review the archive before removal"
+    );
     let options = reviewed.map_or_else(Default::default, |reviewed| reviewed.options);
     let paths = plan::paths_with_options(request, options)?;
     let destructive = request.mode == Mode::MaxSpace;
@@ -205,6 +249,7 @@ fn extract_inner(
             &reviewed.volume_stamps,
             destructive && options.rar_split,
             options.stream_chunk_mib.is_none(),
+            remove_after,
         )?)
     } else {
         Volumes::for_extract(
@@ -212,9 +257,10 @@ fn extract_inner(
             destructive,
             options.stream_chunk_mib.is_none(),
             options.rar_split,
+            remove_after,
         )?
     };
-    let mut source = plan::open_source(&paths.0, destructive, volumes.as_ref())?;
+    let mut source = open_for_run(&paths.0, destructive, volumes.as_ref(), remove_after)?;
     let initial = stamp(&source)?;
     let selection = reviewed.and_then(|reviewed| reviewed.selection.clone());
     let mut report = loop {
@@ -278,6 +324,7 @@ fn extract_inner(
         !destructive || volumes.as_ref().is_none_or(Volumes::cut_candidate),
         cut_disabled()
     );
+    crate::queue_io::validate(report.mode, report.inspection.format, volumes.is_some())?;
     if report.inspection.encrypted == Some(true) {
         ensure!(password.is_some(), arcsafe_formats::ArchivePassword);
     }
@@ -394,21 +441,25 @@ fn extract_inner(
         stamp(&source)? == initial,
         "Archive changed before the journal was created"
     );
-    let mut journal = loop {
-        match Journal::create(plan.clone()) {
-            Ok(journal) => break journal,
-            Err(error) if options.wait_for_space && space::is_space(&error) => {
-                space::wait(&error, &plan.output, &plan.journal, observer)?;
-                if fsops::metadata(&plan.journal)?.is_some() {
-                    let journal = Journal::open(&plan.journal, true)?;
-                    ensure!(
-                        journal.plan.id == plan.id,
-                        "Journal was replaced while waiting for space"
-                    );
-                    break journal;
+    let mut journal = if !options.wait_for_space {
+        Journal::create(plan)?
+    } else {
+        loop {
+            match Journal::create(plan.clone()) {
+                Ok(journal) => break journal,
+                Err(error) if options.wait_for_space && space::is_space(&error) => {
+                    space::wait(&error, &plan.output, &plan.journal, observer)?;
+                    if fsops::metadata(&plan.journal)?.is_some() {
+                        let journal = Journal::open(&plan.journal, true)?;
+                        ensure!(
+                            journal.plan.id == plan.id,
+                            "Journal was replaced while waiting for space"
+                        );
+                        break journal;
+                    }
                 }
+                Err(error) => return Err(error),
             }
-            Err(error) => return Err(error),
         }
     };
     let result = (|| {
@@ -427,7 +478,8 @@ fn extract_inner(
         hook(Boundary::JournalCreated)?;
         observer(Event::Journal(journal.plan.journal.clone()))?;
         report_max_space(&journal, observer)?;
-        run(
+        run_and_finish(
+            remove_after,
             &mut source,
             volumes.as_mut(),
             &mut journal,
@@ -437,7 +489,7 @@ fn extract_inner(
         )
     })();
     match result {
-        Err(error) if options.wait_for_space && space::is_space(&error) => {
+        Err(error) if !journal.state.done && options.wait_for_space && space::is_space(&error) => {
             let path = journal.plan.journal.clone();
             let output = journal.plan.output.clone();
             let id = journal.plan.id;
@@ -466,7 +518,7 @@ pub fn resume(
 pub fn resume_checked(
     path: &Path,
     reviewed: &JournalStatus,
-    confirmed: bool,
+    confirmed: impl Into<ExtractionConsent>,
     password: Option<&[u8]>,
     mut observer: impl FnMut(Event) -> Result<()>,
 ) -> Result<()> {
@@ -476,7 +528,7 @@ pub fn resume_checked(
 fn resume_inner(
     path: &Path,
     reviewed: Option<&JournalStatus>,
-    confirmed: bool,
+    confirmed: impl Into<ExtractionConsent>,
     password: Option<&[u8]>,
     observer: Observer<'_>,
 ) -> Result<()> {
@@ -494,7 +546,7 @@ fn resume_inner(
     resume_loop(
         path,
         &status,
-        confirmed,
+        confirmed.into(),
         password,
         observer,
         &mut |_| Ok(()),
@@ -504,14 +556,18 @@ fn resume_inner(
 fn resume_loop(
     path: &Path,
     status: &JournalStatus,
-    confirmed: bool,
+    confirmed: ExtractionConsent,
     password: Option<&[u8]>,
     observer: Observer<'_>,
     hook: Hook<'_>,
 ) -> Result<()> {
     loop {
         match resume_once(path, status, confirmed, password, observer, hook) {
-            Err(error) if status.wait_for_space && space::is_space(&error) => {
+            Err(error)
+                if !error.is::<CleanupFailure>()
+                    && status.wait_for_space
+                    && space::is_space(&error) =>
+            {
                 space::wait(&error, &status.output, &status.journal, observer)?
             }
             result => return result,
@@ -522,7 +578,7 @@ fn resume_loop(
 fn resume_once(
     path: &Path,
     reviewed: &JournalStatus,
-    confirmed: bool,
+    confirmed: ExtractionConsent,
     password: Option<&[u8]>,
     observer: Observer<'_>,
     hook: Hook<'_>,
@@ -539,7 +595,16 @@ fn resume_once(
             "The journal was replaced. Open it again before resuming"
         );
     }
-    confirm(journal.plan.mode, confirmed)?;
+    let remove_after = confirm(journal.plan.mode, confirmed)?;
+    ensure!(
+        !remove_after || !journal.state.done,
+        "Cannot remove a source from an already completed journal"
+    );
+    crate::queue_io::validate(
+        journal.plan.mode,
+        journal.plan.format,
+        journal.plan.volumes.is_some(),
+    )?;
     if journal.plan.encrypted {
         ensure!(
             password.is_some_and(|p| !p.is_empty()),
@@ -559,7 +624,7 @@ fn resume_once(
         !journal.plan.solid_seven() || cfg!(all(windows, feature = "windows-ntfs-seven-zip")),
         "Solid 7z Max-Space is unavailable on this platform or build"
     );
-    let (mut source, mut volumes) = open_recorded_source(&journal, write)?;
+    let (mut source, mut volumes) = open_recorded_for_run(&journal, write, remove_after)?;
     if write {
         let archive_parent = journal
             .plan
@@ -582,10 +647,10 @@ fn resume_once(
             &journal.plan.archive,
             &journal.plan.output,
             &path,
-            journal.plan.options.hole_punch,
+            journal.plan.options.hole_punch || journal.plan.split_rar_stream(),
         )?;
         if let Some(parts) = &volumes {
-            if journal.plan.solid_stream() {
+            if journal.plan.solid_stream() || journal.plan.split_rar_stream() {
                 parts.check_sparse_paths(
                     journal
                         .plan
@@ -645,7 +710,8 @@ fn resume_once(
     }
     observer(Event::Journal(path))?;
     report_max_space(&journal, observer)?;
-    run(
+    run_and_finish(
+        remove_after,
         &mut source,
         volumes.as_mut(),
         &mut journal,
@@ -663,6 +729,7 @@ pub fn journal_status(path: &Path) -> Result<JournalStatus> {
     let recorded_released_bytes = logical_release(&journal);
     Ok(JournalStatus {
         encrypted: journal.plan.encrypted,
+        game: journal.plan.options.game,
         id: journal.plan.id,
         journal: path,
         archive: journal.plan.archive,
@@ -679,6 +746,11 @@ pub fn journal_status(path: &Path) -> Result<JournalStatus> {
             .destinations
             .values()
             .any(|action| matches!(action, Destination::Replace { .. })),
+        full_safe_job: journal.plan.mode == Mode::Safe
+            && !journal.plan.options.archive_parent
+            && !journal.plan.options.wait_for_space
+            && journal.plan.selection.is_none()
+            && journal.plan.destinations.is_empty(),
         deletes_consumed_parts: journal.plan.delete_consumed_split,
         hole_punch: journal.plan.options.hole_punch,
         wait_for_space: journal.plan.options.wait_for_space,
@@ -716,7 +788,7 @@ fn logical_release(journal: &Journal) -> u64 {
     if journal.plan.options.hole_punch {
         journal.state.hole_bytes
     } else {
-        journal.plan.original - journal.state.length
+        journal.plan.original - journal.state.length + journal.state.hole_bytes
     }
 }
 
@@ -763,12 +835,17 @@ pub fn clean(path: &Path) -> Result<()> {
     remove_stage_dir(&journal.plan)
 }
 
-fn confirm(mode: Mode, confirmed: bool) -> Result<()> {
+fn confirm(mode: Mode, consent: ExtractionConsent) -> Result<bool> {
+    let remove_after = consent == ExtractionConsent::RemoveAfterVerification;
     ensure!(
-        mode == Mode::Safe || confirmed,
+        !remove_after || (cfg!(windows) && mode == Mode::MaxSpace),
+        "Source removal requires Windows Max-Space"
+    );
+    ensure!(
+        mode == Mode::Safe || consent != ExtractionConsent::Unconfirmed,
         "{SOLE_COPY_WARNING} Explicit confirmation is required"
     );
-    Ok(())
+    Ok(remove_after)
 }
 
 fn lock_archive(path: &Path) -> Result<File> {
@@ -822,13 +899,17 @@ pub fn verified_checkpoint(path: &Path) -> Result<serde_json::Value> {
         checkpoint["recordedHoleBytes"] = journal.state.hole_bytes.into();
         checkpoint["recordedAllocatedRelease"] = released_allocation(&journal).into();
     }
-    if journal.plan.options.stream_chunk_mib.is_some() {
+    if journal.plan.options.stream_chunk_mib.is_some() || journal.plan.split_rar_stream() {
         checkpoint["streamChunks"] = journal.state.stream_count.into();
         checkpoint["streamPending"] = journal.state.stream_pending.into();
         if journal.plan.options.adaptive {
             checkpoint["streamBatchEnd"] = journal.state.stream_pending_end.into();
         }
         checkpoint["streamOutputBytes"] = stream::checkpoint_bytes(&journal)?.into();
+        if journal.plan.split_rar_stream() {
+            checkpoint["recordedHoleBytes"] = journal.state.hole_bytes.into();
+            checkpoint["recordedAllocatedRelease"] = released_allocation(&journal).into();
+        }
     }
     if journal.plan.grouped_sparse() {
         checkpoint["solidSegments"] = journal.state.solid_count.into();
@@ -847,7 +928,47 @@ pub fn verified_checkpoint(path: &Path) -> Result<serde_json::Value> {
     Ok(checkpoint)
 }
 
+fn open_for_run(
+    path: &Path,
+    write: bool,
+    volumes: Option<&Volumes>,
+    remove_after: bool,
+) -> Result<File> {
+    #[cfg(windows)]
+    if remove_after && let Some(parts) = volumes {
+        for (file, path) in parts.live_parts() {
+            ensure!(
+                arcsafe_ntfs::archive_streams_only(file)?,
+                "Archive has extra data streams: {}",
+                path.display()
+            );
+        }
+    }
+    if remove_after && volumes.is_none() {
+        ensure!(write, "Removal requires write access");
+        let file = fsops::release_part(path, true)
+            .context("Cannot open archive for Max-Space with deletion rights")?;
+        #[cfg(windows)]
+        ensure!(
+            arcsafe_ntfs::archive_streams_only(&file)?,
+            "Archive has extra data streams: {}",
+            path.display()
+        );
+        Ok(file)
+    } else {
+        plan::open_source(path, write, volumes)
+    }
+}
+
 fn open_recorded_source(journal: &Journal, write: bool) -> Result<(File, Option<Volumes>)> {
+    open_recorded_for_run(journal, write, false)
+}
+
+fn open_recorded_for_run(
+    journal: &Journal,
+    write: bool,
+    remove_after: bool,
+) -> Result<(File, Option<Volumes>)> {
     let plan = &journal.plan;
     let volumes = if plan.volumes.is_some() {
         let manifest = plan.volumes.as_ref().context("Missing volume manifest")?;
@@ -858,6 +979,7 @@ fn open_recorded_source(journal: &Journal, write: bool) -> Result<(File, Option<
                 write,
                 plan.delete_consumed_split,
                 journal.state.length,
+                remove_after,
             )?)
         } else {
             ensure!(!write, cut_disabled());
@@ -867,7 +989,7 @@ fn open_recorded_source(journal: &Journal, write: bool) -> Result<(File, Option<
         None
     };
     Ok((
-        plan::open_source(&plan.archive, write, volumes.as_ref())?,
+        open_for_run(&plan.archive, write, volumes.as_ref(), remove_after)?,
         volumes,
     ))
 }
@@ -985,6 +1107,21 @@ fn validate_retained_source(
         if let Some(ids) = &journal.plan.split_cut_ids {
             volumes.check_ids(ids)?;
             let len = retained_cut_length(journal, volumes)?;
+            if journal.plan.split_rar_stream() && journal.state.authorized_stream_count() > 0 {
+                journal.plan.verify_split_rar_ranges(
+                    &mut volumes.reader()?,
+                    0,
+                    len,
+                    journal.state.count,
+                    journal.state.stream_count,
+                    journal.state.authorized_stream_count(),
+                )?;
+                return Ok(journal
+                    .plan
+                    .cut_extent(journal.state.count)
+                    .context("Missing streamed member extent")?
+                    .header);
+            }
             journal.plan.verify_prefix(&mut volumes.reader()?, len)?;
             Ok(len)
         } else {
@@ -996,7 +1133,8 @@ fn validate_retained_source(
         if journal.plan.mode == Mode::MaxSpace {
             fsops::verify_windows_source(&journal.plan, source)?;
         }
-        let len = source.metadata()?.len();
+        let observed = stamp(source)?;
+        let len = observed.0;
         let possible_cut = journal
             .state
             .pending
@@ -1004,6 +1142,24 @@ fn validate_retained_source(
             .filter(|p| p.phase == Phase::Published)
             .and_then(|p| journal.plan.cut_extent(p.index))
             .map(|x| x.header);
+        if let Some(end) = possible_cut
+            && journal.plan.recovers_ntfs_zip_truncate()
+        {
+            // validate_resume checks the Published output before accepting
+            // this checkpoint or permitting any subsequent release.
+            let retained = journal.plan.verify_ntfs_zip_truncate(
+                source,
+                observed,
+                journal.state.length,
+                end,
+            )?;
+            ensure!(
+                stamp(source)? == observed,
+                "Archive changed while verifying retained prefix"
+            );
+            fsops::identity_matches(source, &journal.plan.archive)?;
+            return Ok(retained);
+        }
         let interrupted_candidate = journal.plan.windows_source.is_some()
             && possible_cut.is_some_and(|end| end <= len && len <= journal.state.length);
         ensure!(
@@ -1030,6 +1186,155 @@ fn validate_retained_source(
         fsops::identity_matches(source, &journal.plan.archive)?;
         Ok(retained)
     }
+}
+
+fn run_and_finish(
+    remove_after: bool,
+    source: &mut File,
+    mut volumes: Option<&mut Volumes>,
+    journal: &mut Journal,
+    password: Option<&[u8]>,
+    observer: Observer<'_>,
+    hook: Hook<'_>,
+) -> Result<()> {
+    if !remove_after {
+        return run_measured(source, volumes, journal, password, observer, hook);
+    }
+    run_measured(
+        source,
+        volumes.as_deref_mut(),
+        journal,
+        password,
+        &mut |event| {
+            if matches!(event, Event::Finished) {
+                Ok(())
+            } else {
+                observer(event)
+            }
+        },
+        hook,
+    )?;
+    #[cfg(windows)]
+    {
+        observer(Event::Verifying)
+            .and_then(|()| remove_verified_sources(journal, source, volumes, observer))
+            .context(CleanupFailure)?;
+    }
+    observer(Event::Finished)
+}
+
+#[cfg(windows)]
+fn remove_verified_sources(
+    journal: &Journal,
+    source: &mut File,
+    mut volumes: Option<&mut Volumes>,
+    observer: Observer<'_>,
+) -> Result<()> {
+    // Keep the original exclusive handles through Done and the output hash pass.
+    // Never discover new siblings or reopen a name to delete it.
+    ensure!(
+        journal.plan.mode == Mode::MaxSpace
+            && journal.state.done
+            && journal.state.pending.is_none()
+            && journal.state.count == journal.plan.entry_count()
+            && journal.state.completed.iter().any(Option::is_some),
+        "A completed extraction with verified files is required"
+    );
+    journal.sync_all()?;
+    validate_resume(journal, source, volumes.as_deref_mut())?;
+    // Honor cancellation during the final hash pass before removing the anchor.
+    observer(Event::Verified)?;
+    let files: Vec<(&File, &Path)> = match volumes {
+        Some(parts) => {
+            parts.check_ids(
+                journal
+                    .plan
+                    .split_cut_ids
+                    .as_deref()
+                    .context("Missing part identities")?,
+            )?;
+            parts.live_parts().rev().collect()
+        }
+        None => {
+            fsops::verify_windows_source(&journal.plan, source)?;
+            vec![(source, journal.plan.archive.as_path())]
+        }
+    };
+    for (file, path) in &files {
+        fsops::identity_matches(file, path)?;
+        fsops::single_link(file)?;
+        ensure!(
+            arcsafe_ntfs::archive_streams_only(file)?,
+            "Archive has extra data streams: {}",
+            path.display()
+        );
+    }
+    for (file, path) in files {
+        arcsafe_ntfs::unlink_verified_file(file)
+            .with_context(|| format!("Cannot remove {}", path.display()))?;
+        fsops::flush_dir(source, path.parent().context("Missing source parent")?)?;
+    }
+    Ok(())
+}
+
+fn run_measured(
+    source: &mut File,
+    volumes: Option<&mut Volumes>,
+    journal: &mut Journal,
+    password: Option<&[u8]>,
+    observer: Observer<'_>,
+    hook: Hook<'_>,
+) -> Result<()> {
+    use std::{
+        cell::Cell,
+        time::{Duration, Instant},
+    };
+    let parent = journal.plan.output.parent().map(Path::to_owned);
+    let baseline = parent
+        .as_ref()
+        .filter(|_| journal.plan.mode == Mode::MaxSpace)
+        .and_then(|path| fs2::available_space(path).ok());
+    let Some((parent, baseline)) = parent.zip(baseline) else {
+        return run(source, volumes, journal, password, observer, hook);
+    };
+    let low = Cell::new(baseline);
+    let sample = || {
+        let available_bytes = fs2::available_space(&parent).ok()?;
+        low.set(low.get().min(available_bytes));
+        Some(crate::SpaceSample {
+            available_bytes,
+            observed_peak_extra_bytes: baseline - low.get(),
+        })
+    };
+    let mut last = Instant::now();
+    run(
+        source,
+        volumes,
+        journal,
+        password,
+        &mut |event| {
+            if last.elapsed() >= Duration::from_millis(250) || matches!(event, Event::Finished) {
+                if let Some(sample) = sample() {
+                    observer(Event::SpaceSample(sample))?;
+                }
+                last = Instant::now();
+            }
+            observer(event)
+        },
+        &mut |point| {
+            if matches!(
+                point,
+                Boundary::StageSynced
+                    | Boundary::StreamChunkReady
+                    | Boundary::SolidReady
+                    | Boundary::BeforeTruncate
+                    | Boundary::BeforeHole
+            ) {
+                sample();
+            }
+            hook(point)
+        },
+    )
 }
 
 fn run(
@@ -1121,10 +1426,13 @@ fn run(
     }
     let mut expected = stamp(source)?;
     let mode = journal.plan.mode;
+    let bandwidth = crate::queue_io::limits();
     match mode {
         Mode::Safe
             if volumes.is_none()
                 && !encrypted_safe
+                && bandwidth.read_bytes_per_second == 0
+                && bandwidth.write_bytes_per_second == 0
                 && parallel::run_safe(source, journal, expected, observer, hook)? => {}
         Mode::Safe => {
             let format = journal.plan.format;
@@ -1170,7 +1478,19 @@ fn run(
                 }
                 Ok(())
             };
-            if let Some(volumes) = volumes {
+            if bandwidth.read_bytes_per_second != 0 {
+                let mut reader = crate::queue_io::Reader(
+                    &mut *source,
+                    crate::queue_io::Pacer::new(bandwidth.read_bytes_per_second),
+                );
+                arcsafe_formats::stream_metered(
+                    &mut reader,
+                    format,
+                    password,
+                    selection.as_ref(),
+                    visit,
+                )?;
+            } else if let Some(volumes) = volumes {
                 volumes.stream(password, selection.as_ref(), threads, visit)?;
                 volumes.unchanged()?;
             } else if let Some(selection) = &selection
@@ -1199,6 +1519,7 @@ fn run(
                 .as_ref()
                 .map(|tail| seven_decoder(source, volumes.as_deref_mut(), tail))
                 .transpose()?;
+            let mut worker_limit = journal.plan.options.workers;
             while journal.state.count < journal.plan.entries.len() {
                 let index = journal.state.count;
                 ensure!(
@@ -1206,7 +1527,7 @@ fn run(
                     "Archive changed between cut checkpoints"
                 );
                 if journal.plan.stream_chunks.contains_key(&index) {
-                    stream::run_member(source, journal, observer, hook)?;
+                    stream::run_member(source, volumes.as_deref_mut(), journal, observer, hook)?;
                     expected = stamp(source)?;
                     continue;
                 }
@@ -1223,6 +1544,7 @@ fn run(
                         expected,
                         observer,
                         hook,
+                        &mut worker_limit,
                     )?
                 {
                     expected = stamp(source)?;
@@ -1421,7 +1743,7 @@ fn observe_file(journal: &Journal, entry: &Entry, observer: Observer<'_>) -> Res
         path: entry.path.clone(),
         bytes: entry.size,
         index: journal.state.count + 1,
-        total: journal.plan.entry_count(),
+        total: journal.entry_count,
     })
 }
 
@@ -1536,19 +1858,25 @@ fn stage(
         None
     } else {
         plan.options.check_keep_free(&plan.output, 0, false)?;
-        Some(
-            OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&path)?,
-        )
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            // Retain the same file against replacement through synchronized readback.
+            options.read(true).share_mode(1);
+        }
+        Some(options.open(&path)?)
     };
     let mut staged_bytes = 0u64;
     let mut checkpointed = false;
+    let mut write_rate =
+        crate::queue_io::Pacer::new(crate::queue_io::limits().write_bytes_per_second);
     let hash = copy_payload(entry, input, |bytes| {
         if let Some(temp) = &mut temp {
             plan.options
                 .check_keep_free(&plan.output, bytes.len() as u64, false)?;
+            write_rate.wait(bytes.len());
             temp.write_all(bytes)?;
             staged_bytes += bytes.len() as u64;
             if !checkpointed && staged_bytes < entry.size {
@@ -1562,14 +1890,27 @@ fn stage(
     if let Some(mut temp) = temp {
         temp.flush()?;
         temp.sync_all()?;
-        drop(temp);
         fsops::sync_dir(&stage_dir(plan))?;
-        verify_file(&path, entry.size, &hash)?;
+        #[cfg(windows)]
+        {
+            io::Seek::rewind(&mut temp)?;
+            let (actual, bytes) = arcsafe_formats::hash_reader(&mut temp)?;
+            ensure!(
+                bytes == entry.size && actual == hash,
+                "Staged payload checksum differs"
+            );
+            fsops::identity_matches(&temp, &path)?;
+        }
+        #[cfg(not(windows))]
+        {
+            drop(temp);
+            verify_file(&path, entry.size, &hash)?;
+        }
     }
     Ok(hash)
 }
 
-fn copy_payload(
+pub(crate) fn copy_payload(
     entry: &Entry,
     input: &mut dyn Read,
     mut write: impl FnMut(&[u8]) -> Result<()>,
@@ -1577,7 +1918,7 @@ fn copy_payload(
     let mut hash = blake3::Hasher::new();
     let mut crc = crc32fast::Hasher::new();
     let mut written = 0u64;
-    let mut buffer = vec![0u8; 128 * 1024];
+    let mut buffer = vec![0u8; entry.size.clamp(1, 128 * 1024) as usize];
     loop {
         let n = input
             .read(&mut buffer)
@@ -1593,10 +1934,20 @@ fn copy_payload(
             Damage("Decoder exceeded the planned payload size")
         );
         hash.update(&buffer[..n]);
-        crc.update(&buffer[..n]);
+        if matches!(entry.check, Check::Crc32(_)) {
+            crc.update(&buffer[..n]);
+        }
         write(&buffer[..n])?;
     }
     ensure!(written == entry.size, Damage("Truncated archive payload"));
+    finish_payload_hash(entry, hash, crc)
+}
+
+fn finish_payload_hash(
+    entry: &Entry,
+    hash: blake3::Hasher,
+    crc: crc32fast::Hasher,
+) -> Result<String> {
     let hash = hash.finalize().to_hex().to_string();
     match &entry.check {
         Check::Crc32(expected) => ensure!(
@@ -1958,6 +2309,7 @@ fn cut(
     let extent = plan.cut_extent(index).context("Missing cut target")?;
     let end = extent.header;
     let prev = journal.state.length;
+    let streamed = journal.state.hole_bytes;
     ensure!(
         pending.phase == Phase::Published && end < prev,
         "Invalid cut checkpoint"
@@ -1979,7 +2331,8 @@ fn cut(
     let remaining = if let Some(parts) = volumes.as_deref_mut() {
         Some(cut_split(source, journal, parts, end, hook)?)
     } else {
-        let recover_candidate = recovering_published && plan.windows_source.is_some();
+        let recover_candidate = recovering_published
+            && (plan.windows_source.is_some() || plan.recovers_ntfs_zip_truncate());
         if recover_candidate {
             ensure!(
                 end <= expected.0 && expected.0 <= prev,
@@ -2034,7 +2387,7 @@ fn cut(
     hook(Boundary::CutRecorded)?;
     prune_split(journal, source, volumes, hook)?;
     observer(Event::Released {
-        step: prev - end,
+        step: prev - end - streamed,
         total,
         allocated,
     })
@@ -2195,7 +2548,18 @@ fn cut_split(
     )?;
     let len = retained_cut_length(journal, parts)?;
     if len > end {
-        plan.verify_tail(&mut parts.reader()?, len, end)?;
+        if plan.split_rar_stream() && journal.state.stream_count > 0 {
+            plan.verify_split_rar_ranges(
+                &mut parts.reader()?,
+                end,
+                len,
+                journal.state.count,
+                journal.state.stream_count,
+                journal.state.stream_count,
+            )?;
+        } else {
+            plan.verify_tail(&mut parts.reader()?, len, end)?;
+        }
     }
     hook(Boundary::BeforeTruncate)?;
     let _verified_outputs = verify_cut_outputs(source, journal)?;
@@ -2228,6 +2592,8 @@ fn cut_split(
 
 #[cfg(windows)]
 fn trim_ntfs(source: &File, path: &Path, end: u64) -> Result<()> {
+    use std::os::windows::fs::MetadataExt;
+
     let cluster = fs2::allocation_granularity(path)?;
     let rounded = end
         .checked_next_multiple_of(cluster)
@@ -2235,14 +2601,20 @@ fn trim_ntfs(source: &File, path: &Path, end: u64) -> Result<()> {
     if arcsafe_ntfs::is_ntfs(source)? || fs2::FileExt::allocated_size(source)? > rounded {
         arcsafe_ntfs::trim_to_eof(source, end)?;
     }
+    let metadata = source.metadata()?;
+    let eof = metadata.len();
+    // NTFS can retain a 64 KiB sparse allocation unit around a partial EOF.
+    let limit = if metadata.file_attributes() & 0x200 != 0 {
+        end.checked_next_multiple_of(cluster.max(64 * 1024))
+            .context("Sparse allocation overflow")?
+    } else {
+        rounded
+    };
+    let allocation = fs2::FileExt::allocated_size(source)?;
     ensure!(
-        cluster > 0
-            && source.metadata()?.len() == end
-            && fs2::FileExt::allocated_size(source)?
-                <= end
-                    .checked_next_multiple_of(cluster)
-                    .context("Allocation overflow")?,
-        "NTFS allocation or EOF differs after trim"
+        cluster > 0 && eof == end && allocation <= limit,
+        "NTFS allocation or EOF differs after trim for {}: EOF {eof} (expected {end}), allocation {allocation} (limit {limit})",
+        path.display()
     );
     Ok(())
 }

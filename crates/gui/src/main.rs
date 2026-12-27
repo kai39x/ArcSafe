@@ -6,16 +6,29 @@ mod archive_tree;
 #[cfg(windows)]
 mod drag;
 mod explorer;
+mod extract_ui;
 mod locale;
+mod manager;
+mod pack;
+mod pack_max;
 mod paths;
+#[cfg(windows)]
+mod queue;
 mod recent;
+mod recovery_center;
 mod settings;
+mod sidebar;
 mod space;
 mod text_input;
+mod translations;
+#[cfg(windows)]
+mod updates;
 
+use arcsafe_core::smart::{self, ExtractionMode};
 use arcsafe_core::{
     Event, ExistingFiles, ExtractionOptions, IntegrityReport, JournalStatus, MaxSpaceReport, Mode,
     Preflight, Refusal, RefusalKind, Request, SOLE_COPY_WARNING, SPLIT_DELETE_WARNING,
+    SalvagePreview, SalvageReport, SalvageState,
 };
 use eframe::egui;
 use locale::Language;
@@ -41,6 +54,13 @@ fn main() -> eframe::Result {
     {
         let mut args = std::env::args_os().skip(1);
         if let (Some(action), None) = (args.next(), args.next()) {
+            if action == "--queue-worker" {
+                if let Err(error) = queue::worker::main() {
+                    eprintln!("{error:#}");
+                    std::process::exit(1);
+                }
+                return Ok(());
+            }
             let registration: Option<fn(&Path) -> anyhow::Result<()>> = match action.to_str() {
                 Some("--register-installed-explorer") => Some(explorer::register_installed),
                 Some("--unregister-installed-explorer") => Some(explorer::unregister_installed),
@@ -60,7 +80,7 @@ fn main() -> eframe::Result {
     }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([970.0, 660.0])
+            .with_inner_size([1180.0, 790.0])
             .with_min_inner_size([540.0, 480.0])
             .with_icon(appearance::icon()),
         ..Default::default()
@@ -75,11 +95,16 @@ fn main() -> eframe::Result {
                 Some(Err(error)) => (Settings::default(), Some(format!("{error:#}"))),
                 None => (Settings::default(), None),
             };
+            #[cfg(windows)]
+            let queue = queue::Panel::load(recent_dir.as_deref());
             let mut app = App {
                 logo: Some(appearance::setup(&cc.egui_ctx, settings.theme)),
                 recent_dir,
+                #[cfg(windows)]
+                queue,
                 language: settings.language,
                 mode: settings.default_mode,
+                collision: settings.collision,
                 settings,
                 draft_settings: settings,
                 settings_error,
@@ -90,23 +115,38 @@ fn main() -> eframe::Result {
                 Err(message) => app.status = message.into(),
             }
             app.load_recent(&cc.egui_ctx);
+            #[cfg(windows)]
+            if settings.auto_update {
+                app.updates.check(&cc.egui_ctx);
+            }
             Ok(Box::new(app))
         }),
     )
 }
 
 enum Message {
+    Managed(Result<manager::Outcome, String>),
+    MaxPacked(Result<pack_max::Outcome, String>),
+    PackProgress(arcsafe_core::PackProgress),
+    Packed(Result<arcsafe_core::PackReport, String>),
     Verified(IntegrityReport),
+    SalvageScanned(Result<Arc<SalvagePreview>, String>),
+    Salvaged(Result<SalvageReport, String>),
     CredentialResult(Result<(), String>),
     Previewed(Result<Box<archive_tree::Tree>, String>),
     #[cfg(windows)]
     DragPrepared(Result<drag::Prepared, String>),
     Planned(Result<Box<Preflight>, String>),
-    FoundJournal(Result<JournalStatus, String>, bool),
+    FoundJournal(Result<JournalStatus, String>),
+    RecoveryDiagnosis(Arc<arcsafe_core::RecoveryDiagnosis>),
+    RecoveryScan(Result<arcsafe_core::RecoveryScan, String>),
+    RecoveryAction(Result<String, String>),
     LoadedRecent(Result<Vec<recent::Operation>, String>),
     UpdatedRecent(Result<Vec<recent::Operation>, String>),
     Progress(Event),
     Stopped(Result<PathBuf, JobFailure>),
+    CleanupFailed(PathBuf, String),
+    GameVerified(Result<arcsafe_core::GameReport, String>),
 }
 
 struct JobFailure {
@@ -114,17 +154,26 @@ struct JobFailure {
     kind: Option<RefusalKind>,
 }
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, Hash)]
 enum View {
     #[default]
     Extract,
+    Manager,
+    Pack,
+    #[cfg(windows)]
+    Queue,
     Resume,
     Integrity,
+    Salvage,
     Settings,
 }
 
 #[derive(Default)]
 struct App {
+    #[cfg(windows)]
+    updates: updates::Updater,
+    disk: sidebar::DiskUsage,
+    collision: Collision,
     language: Language,
     settings: Settings,
     draft_settings: Settings,
@@ -132,6 +181,16 @@ struct App {
     view: View,
     logo: Option<egui::TextureHandle>,
     archive: String,
+    pack: pack::Panel,
+    #[cfg(windows)]
+    queue: queue::Panel,
+    #[cfg(windows)]
+    batch: Option<queue::Batch>,
+    #[cfg(windows)]
+    series: Option<queue::Series>,
+    #[cfg(windows)]
+    volumes: Option<queue::Volumes>,
+    manager: manager::Panel,
     rar_parts: Vec<PathBuf>,
     rar_split: bool,
     encrypted_zip: bool,
@@ -149,12 +208,18 @@ struct App {
     verify_password: zeroize::Zeroizing<String>,
     verify_remember_password: bool,
     integrity: Option<IntegrityReport>,
-    mode: Mode,
+    salvage_archive: String,
+    salvage_output: String,
+    salvage_preview: Option<Arc<SalvagePreview>>,
+    salvage_result: Option<SalvageReport>,
+    salvage_confirm: bool,
+    mode: ExtractionMode,
     tree: Option<Box<archive_tree::Tree>>,
     #[cfg(windows)]
     prepared_drag: Option<drag::Prepared>,
     preflight: Option<Box<Preflight>>,
     recovery: Option<JournalStatus>,
+    recovery_center: recovery_center::Center,
     checked: bool,
     verify_first: bool,
     source_checksum: String,
@@ -162,13 +227,17 @@ struct App {
     control: Option<Arc<AtomicU8>>,
     status: String,
     completed_output: Option<PathBuf>,
+    game_result: Option<Result<arcsafe_core::GameReport, String>>,
+    game_export: Option<Result<(), String>>,
     open_output_error: Option<String>,
     log: VecDeque<String>,
     current: String,
     files: (usize, usize),
     bytes: (u64, u64),
     space_report: Option<MaxSpaceReport>,
+    space_sample: Option<arcsafe_core::SpaceSample>,
     max_space_failure: Option<JobFailure>,
+    cleanup_failure: Option<String>,
     speed: f64,
     last_progress: Option<Instant>,
     explorer_launch: Option<explorer::Launch>,
@@ -185,29 +254,35 @@ impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         self.receive(ctx);
         #[cfg(windows)]
-        if self.explorer_picker_at.is_some_and(|at| {
-            let remaining = at.saturating_duration_since(Instant::now());
-            ctx.request_repaint_after(remaining);
-            remaining.is_zero()
-        }) {
+        self.queue.tick(ctx, self.messages.is_some());
+        #[cfg(windows)]
+        if self.queue.exclusive() {
+            self.view = View::Queue;
+        }
+        #[cfg(windows)]
+        if !self.queue.exclusive()
+            && self.explorer_picker_at.is_some_and(|at| {
+                let remaining = at.saturating_duration_since(Instant::now());
+                ctx.request_repaint_after(remaining);
+                remaining.is_zero()
+            })
+        {
             self.explorer_picker_at = None;
             if let Some(output) = paths::pick_output(frame, self.language, &self.output) {
                 self.output = output.display().to_string();
                 self.preflight(ctx, false);
             }
         }
-        if self.messages.is_none()
-            && let Some(launch) = self.explorer_launch.take()
-        {
+        let foreground_available = self.messages.is_none();
+        #[cfg(windows)]
+        let foreground_available = foreground_available && !self.queue.exclusive();
+        if foreground_available && let Some(launch) = self.explorer_launch.take() {
+            self.collision = self.settings.collision;
             self.archive = launch.archive.display().to_string();
-            self.rar_parts.clear();
-            self.rar_split = false;
-            self.encrypted_zip = false;
-            self.compressed_sparse = false;
-            self.password.zeroize();
-            self.remember_password = false;
-            self.credential_feedback = None;
+            self.clear_source();
             self.output = default_output(&launch.archive);
+            #[cfg(windows)]
+            self.detect_volumes(true);
             self.mode = launch.action.mode(self.settings.default_mode);
             #[cfg(windows)]
             if launch.action == explorer::Action::Folder {
@@ -227,81 +302,148 @@ impl eframe::App for App {
                 input
                     .raw
                     .dropped_files
-                    .first()
-                    .and_then(|file| file.path.clone())
+                    .iter()
+                    .filter_map(|file| file.path.clone())
+                    .collect::<Vec<_>>()
             });
-            #[cfg(windows)]
-            let dropped = dropped.filter(|path| {
-                if self
-                    .prepared_drag
-                    .as_ref()
-                    .is_some_and(|drag| drag.contains(path))
-                {
-                    self.status = "Drop the selection into an Explorer folder.".into();
-                    false
-                } else {
-                    true
-                }
-            });
-            if let Some(path) = dropped {
-                if self.view == View::Integrity {
-                    self.verify_archive = path.display().to_string();
-                    self.verify_rar_parts.clear();
-                    self.verify_password.zeroize();
-                    self.verify_remember_password = false;
-                } else {
-                    self.view = View::Extract;
-                    self.archive = path.display().to_string();
-                    self.rar_parts.clear();
-                    self.rar_split = false;
-                    self.encrypted_zip = false;
-                    self.compressed_sparse = false;
-                    self.password.zeroize();
-                    self.remember_password = false;
-                    self.credential_feedback = None;
-                    self.tree = None;
-                    self.output = default_output(&path);
-                    self.journal.clear();
-                }
-                self.status.clear();
-                self.reset_progress();
-                self.reset_report();
+            if !dropped.is_empty() {
+                self.handle_drop(dropped);
             }
         }
+        self.sidebar(ctx, busy);
+        let padding = if ctx.available_rect().width() > 760.0 {
+            26
+        } else {
+            12
+        };
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
                     .fill(ctx.style().visuals.panel_fill)
-                    .inner_margin(18),
+                    .inner_margin(egui::Margin::symmetric(padding, 14)),
             )
             .show(ctx, |ui| {
-                self.header(ui, busy);
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    if self.view == View::Settings {
-                        self.preferences(ui);
-                        #[cfg(windows)]
-                        self.explorer_settings(ui);
-                        return;
-                    }
-                    let rtl = self.language.arabic();
-                    if ui.available_width() >= 700.0 {
-                        ui.columns(2, |columns| {
-                            let (setup, review) = if rtl { (1, 0) } else { (0, 1) };
-                            self.setup(&mut columns[setup], ctx, frame, busy);
-                            self.review(&mut columns[review], ctx, busy);
-                            self.recent_list(&mut columns[review], ctx, busy);
+                ui.with_layout(egui::Layout::top_down(self.language.align()), |ui| {
+                    self.toolbar(ui);
+                    let view = self.view;
+                    egui::ScrollArea::vertical()
+                        .id_salt(view)
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            ui.push_id(view, |ui| {
+                                ui.set_min_width(ui.available_width());
+                                ui.spacing_mut().item_spacing.y = 14.0;
+                                self.page_title(ui, busy);
+                                match view {
+                                    View::Settings => {
+                                        self.preferences(ui);
+                                        #[cfg(windows)]
+                                        self.explorer_settings(ui);
+                                    }
+                                    View::Pack | View::Manager => {
+                                        appearance::panel(ui).show(ui, |ui| {
+                                            ui.set_min_width(ui.available_width());
+                                            if view == View::Pack {
+                                                self.pack.show(
+                                                    ui,
+                                                    frame,
+                                                    self.language,
+                                                    busy,
+                                                    &mut self.messages,
+                                                );
+                                            } else {
+                                                self.manager.show(
+                                                    ui,
+                                                    frame,
+                                                    self.language,
+                                                    &mut self.messages,
+                                                );
+                                            }
+                                        });
+                                    }
+                                    #[cfg(windows)]
+                                    View::Queue => {
+                                        appearance::panel(ui).show(ui, |ui| {
+                                            ui.set_min_width(ui.available_width());
+                                            self.queue.show(
+                                                ui,
+                                                frame,
+                                                self.language,
+                                                self.settings.options(false).extra_reserve_bytes,
+                                            );
+                                        });
+                                    }
+                                    View::Extract => self.extract_setup(ui, ctx, frame, busy),
+                                    View::Resume => self.journal_setup(ui, ctx, frame, busy),
+                                    View::Integrity => self.integrity_setup(ui, ctx, frame, busy),
+                                    View::Salvage => self.salvage_setup(ui, ctx, frame, busy),
+                                }
+                                if matches!(
+                                    view,
+                                    View::Extract | View::Resume | View::Integrity | View::Salvage
+                                ) {
+                                    self.review(ui, ctx, frame, busy || self.messages.is_some());
+                                    self.recent_list(ui, ctx, busy || self.messages.is_some());
+                                }
+                            });
                         });
-                    } else {
-                        self.recent_list(ui, ctx, busy);
-                        self.setup(ui, ctx, frame, busy);
-                        self.review(ui, ctx, busy);
-                    }
                 });
             });
     }
 }
 
 impl App {
+    fn handle_drop(&mut self, dropped: Vec<PathBuf>) {
+        match self.view {
+            View::Pack => return self.pack.add(dropped),
+            #[cfg(windows)]
+            View::Queue => {
+                return self
+                    .queue
+                    .add(dropped, self.settings.options(false).extra_reserve_bytes);
+            }
+            _ => {}
+        }
+        #[cfg(windows)]
+        if let Some(drag) = &self.prepared_drag
+            && dropped.iter().any(|path| drag.contains(path))
+        {
+            self.status = "Drop the selection into an Explorer folder.".into();
+            return;
+        }
+        #[cfg(windows)]
+        if !matches!(self.view, View::Manager | View::Integrity | View::Salvage) {
+            self.view = View::Extract;
+            self.select_archives(dropped, false);
+            return;
+        }
+        let Some(path) = dropped.into_iter().next() else {
+            return;
+        };
+        if self.view == View::Manager {
+            self.manager.set_archive(path);
+        } else if self.view == View::Salvage {
+            self.salvage_archive = path.display().to_string();
+            self.salvage_output = format!("{}.salvaged", path.display());
+            self.reset_salvage();
+        } else if self.view == View::Integrity {
+            self.verify_archive = path.display().to_string();
+            self.verify_rar_parts.clear();
+            self.verify_password.zeroize();
+            self.verify_remember_password = false;
+        } else {
+            self.view = View::Extract;
+            self.archive = path.display().to_string();
+            self.clear_source();
+            self.collision = self.settings.collision;
+            self.output = default_output(&path);
+            self.journal.clear();
+        }
+        self.status.clear();
+        self.reset_progress();
+        self.reset_report();
+    }
+
     fn start_explorer_review(&mut self, ctx: &egui::Context, action: explorer::Action) {
         let here = matches!(
             action,
@@ -317,73 +459,30 @@ impl App {
         self.preflight(ctx, here);
     }
 
-    fn header(&mut self, ui: &mut egui::Ui, busy: bool) {
-        let lang = self.language;
-        ui.horizontal(|ui| {
-            if let Some(logo) = &self.logo {
-                ui.image((logo.id(), egui::vec2(34.0, 34.0)));
-            }
-            ui.heading(egui::RichText::new("ArcSafe").strong().size(23.0));
-            ui.weak(concat!("v", env!("CARGO_PKG_VERSION")));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .button(if lang.arabic() {
-                        "English".into()
-                    } else {
-                        Language::Arabic.text("", "العربية")
-                    })
-                    .clicked()
-                {
-                    let language = if lang.arabic() {
-                        Language::English
-                    } else {
-                        Language::Arabic
-                    };
-                    if !self.save_settings(
-                        ui.ctx(),
-                        Settings {
-                            language,
-                            ..self.settings
-                        },
-                    ) {
-                        self.language = language;
-                    }
-                    self.draft_settings.language = language;
-                }
-            });
-        });
-        ui.separator();
-        ui.add_enabled_ui(!busy, |ui| {
-            ui.horizontal(|ui| {
-                for (view, label) in [
-                    (View::Extract, lang.text("Extract", "الاستخراج")),
-                    (View::Resume, lang.text("Resume", "الاستئناف")),
-                    (View::Integrity, lang.text("Integrity", "سلامة الأرشيف")),
-                    (View::Settings, lang.text("Settings", "الإعدادات")),
-                ] {
-                    if ui.selectable_label(self.view == view, label).clicked() && self.view != view
-                    {
-                        self.view = view;
-                        if view == View::Integrity && self.verify_archive.is_empty() {
-                            self.verify_archive.clone_from(&self.archive);
-                            self.verify_rar_parts.clone_from(&self.rar_parts);
-                        }
-                        self.password.zeroize();
-                        self.remember_password = false;
-                        self.credential_feedback = None;
-                        self.verify_password.zeroize();
-                        self.verify_remember_password = false;
-                        self.status.clear();
-                        self.reset_progress();
-                        self.reset_report();
-                        #[cfg(windows)]
-                        if view == View::Settings {
-                            self.refresh_explorer();
-                        }
-                    }
-                }
-            });
-        });
+    fn switch_view(&mut self, view: View) {
+        self.pack.clear_password();
+        self.manager.clear_password();
+        self.view = view;
+        if view == View::Salvage && self.salvage_archive.is_empty() && !self.archive.is_empty() {
+            self.salvage_archive.clone_from(&self.archive);
+            self.salvage_output = format!("{}.salvaged", self.archive);
+        }
+        if view == View::Integrity && self.verify_archive.is_empty() {
+            self.verify_archive.clone_from(&self.archive);
+            self.verify_rar_parts.clone_from(&self.rar_parts);
+        }
+        self.password.zeroize();
+        self.remember_password = false;
+        self.credential_feedback = None;
+        self.verify_password.zeroize();
+        self.verify_remember_password = false;
+        self.status.clear();
+        self.reset_progress();
+        self.reset_report();
+        #[cfg(windows)]
+        if view == View::Settings {
+            self.refresh_explorer();
+        }
     }
 
     fn save_settings(&mut self, ctx: &egui::Context, settings: Settings) -> bool {
@@ -401,6 +500,16 @@ impl App {
         {
             self.preflight = None;
             self.prepared_plan_changed();
+        }
+        if self.settings.collision != settings.collision {
+            self.collision = settings.collision;
+        }
+        #[cfg(windows)]
+        if settings.auto_update != self.settings.auto_update {
+            self.updates = updates::Updater::default();
+            if settings.auto_update {
+                self.updates.check(ctx);
+            }
         }
         self.settings = settings;
         self.language = settings.language;
@@ -422,9 +531,13 @@ impl App {
             ui.set_min_width(ui.available_width());
             heading(ui, lang, "Preferences", "التفضيلات");
             let draft = &mut self.draft_settings;
-            ui.horizontal(|ui| {
+            #[cfg(windows)]
+            ui.checkbox(&mut draft.auto_update, lang.text("Automatically check GitHub for updates at startup", "البحث تلقائيًا عن تحديثات على GitHub عند التشغيل"));
+            ui.horizontal_wrapped(|ui| {
                 ui.label(lang.text("Language", "اللغة"));
                 ui.radio_value(&mut draft.language, Language::English, "English");
+                ui.radio_value(&mut draft.language, Language::Spanish, "Español");
+                ui.radio_value(&mut draft.language, Language::French, "Français");
                 ui.radio_value(
                     &mut draft.language,
                     Language::Arabic,
@@ -443,15 +556,16 @@ impl App {
             ui.separator();
             ui.horizontal_wrapped(|ui| {
                 ui.label(lang.text("Default extraction mode", "وضع الاستخراج الافتراضي"));
-                ui.radio_value(&mut draft.default_mode, Mode::Safe, "Safe");
-                ui.radio_value(&mut draft.default_mode, Mode::MaxSpace, "Max-Space");
+                ui.radio_value(&mut draft.default_mode, ExtractionMode::Safe, "Safe");
+                ui.radio_value(&mut draft.default_mode, ExtractionMode::MaxSpace, "Max-Space");
+                ui.radio_value(&mut draft.default_mode, ExtractionMode::Smart, "Smart");
             });
             ui.weak(lang.text(
                 "Max-Space always asks before changing the archive.",
                 "يتطلب Max-Space تأكيدك قبل تعديل الأرشيف في كل مرة.",
             ));
             ui.horizontal_wrapped(|ui| {
-                ui.label(lang.text("Keep free space", "اترك مساحة حرة"));
+                ui.label(lang.text("Minimum free space", "الحد الأدنى للمساحة الحرة"));
                 ui.add(
                     egui::DragValue::new(&mut draft.reserve_mib)
                         .range(0..=ExtractionOptions::MAX_RESERVE_MIB)
@@ -460,11 +574,11 @@ impl App {
             });
             ui.weak(lang.text(
                 "Applies to the output and journal volumes. The output also has an 8 MiB margin.",
-                "ينطبق على وحدتَي الإخراج والسجل، مع هامش إضافي 8 MiB على وحدة الإخراج.",
+                "ينطبق الحد على وحدتي تخزين المخرجات والسجل.\nيُضاف هامش قدره \u{200e}8 MiB على وحدة تخزين المخرجات.",
             ));
             ui.label(lang.text(
                 "If output paths already exist",
-                "عند وجود ملفات أو مجلد إخراج",
+                "عند تعارض ملفات أو مجلدات الإخراج",
             ));
             ui.horizontal_wrapped(|ui| {
                 ui.radio_value(
@@ -478,20 +592,21 @@ impl App {
                     lang.text("Use a new folder", "استخدم مجلدًا جديدًا"),
                 );
                 ui.radio_value(&mut draft.collision, Collision::Replace, lang.text("Replace", "استبدال"));
-                ui.radio_value(&mut draft.collision, Collision::Skip, lang.text("Skip", "تخطي"));
-                ui.radio_value(&mut draft.collision, Collision::KeepBoth, lang.text("Keep both", "الاحتفاظ بالاثنين"));
+                ui.radio_value(&mut draft.collision, Collision::Skip, lang.text("Skip", "تخطّي"));
+                ui.radio_value(&mut draft.collision, Collision::KeepBoth, lang.text("Keep both", "الاحتفاظ بالنسختين"));
             });
             ui.weak(lang.text(
                 "Replace, Skip and Keep both apply to Safe. Keep both adds a number, as in name (2).ext.",
-                "يُطبّق الاستبدال والتخطي والاحتفاظ بالاثنين في Safe. يُضاف رقم للاسم عند الاحتفاظ بالاثنين، مثل name (2).ext.",
+                "تتوفر خيارات الاستبدال والتخطي والاحتفاظ بالنسختين في وضع Safe.\nعند الاحتفاظ بالنسختين، يُضاف رقم إلى اسم الملف الجديد، مثل name (2).ext.",
             ));
             ui.checkbox(
                 &mut draft.close_progress,
                 lang.text(
                     "Close progress details when extraction succeeds",
-                    "أغلق تفاصيل التقدم عند نجاح الاستخراج",
+                    "إغلاق تفاصيل التقدم بعد نجاح الاستخراج",
                 ),
             );
+            appearance::disclosure(ui, lang, "preferences_advanced", lang.text("Advanced options", "خيارات متقدمة"), false, |ui| {
             ui.checkbox(&mut draft.adaptive_space, lang.text("Adaptive Max-Space strategy (experimental)", "اختيار آلية Max-Space تلقائيًا (تجريبي)"));
             ui.checkbox(&mut draft.wait_for_space, lang.text("Wait and resume when disk space becomes available", "انتظر واستأنف عند توفر مساحة القرص"));
             ui.horizontal_wrapped(|ui| {
@@ -505,11 +620,12 @@ impl App {
                 );
             });
             ui.horizontal_wrapped(|ui| {
-                ui.label(lang.text("Parallel decode workers", "عمّال فك الضغط المتوازي"));
+                ui.label(lang.text("Parallel decode workers", "عدد عمليات فك الضغط المتوازية"));
                 ui.add(
                     egui::DragValue::new(&mut draft.workers)
                         .range(1..=ExtractionOptions::MAX_WORKERS),
                 );
+            });
             });
             if let Some(error) = &self.settings_error {
                 ui.colored_label(
@@ -519,21 +635,21 @@ impl App {
                         "تعذرت قراءة التفضيلات المحلية أو حفظها.",
                     ),
                 );
-                ui.label(locale::diagnostic(error));
+                locale::technical_details(ui, lang, error);
             }
             if ui
                 .add(appearance::primary(
-                    lang.text("Save settings", "احفظ الإعدادات"),
+                    lang.text("Save preferences", "حفظ التفضيلات"),
                 ))
                 .clicked()
                 && self.save_settings(ui.ctx(), self.draft_settings)
             {
-                self.status = "Settings saved".into();
+                self.status = "Preferences saved".into();
             }
-            if self.status == "Settings saved" && self.settings == self.draft_settings {
+            if self.status == "Preferences saved" && self.settings == self.draft_settings {
                 ui.colored_label(
                     ui.visuals().hyperlink_color,
-                    lang.text("Settings saved", "حُفظت الإعدادات"),
+                    lang.text("Preferences saved", "حُفظت التفضيلات"),
                 );
             }
         });
@@ -619,260 +735,10 @@ impl App {
         });
     }
 
-    fn setup(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, frame: &eframe::Frame, busy: bool) {
-        if self.view == View::Integrity {
-            self.integrity_setup(ui, ctx, frame, busy);
-            return;
-        }
-        let lang = self.language;
-        appearance::panel(ui).show(ui, |ui| {
-            ui.set_min_width(ui.available_width());
-            heading(ui, lang, "Setup", "الإعداد");
-            ui.add_enabled_ui(!busy, |ui| {
-                let mut changed = false;
-                if self.view == View::Extract {
-                    changed = paths::field(
-                        ui,
-                        frame,
-                        lang,
-                        lang.text("Archive", "الأرشيف"),
-                        &mut self.archive,
-                        Picker::Archive,
-                    );
-                    if changed {
-                        self.tree = None;
-                        self.rar_parts.clear();
-                        self.rar_split = false;
-                        self.encrypted_zip = false;
-                        self.compressed_sparse = false;
-                        self.password.zeroize();
-                        self.remember_password = false;
-                        self.credential_feedback = None;
-                    }
-                    let rar = paths::is_rar(&self.archive);
-                    #[cfg(windows)]
-                    if rar && paths::rar_parts(ui, frame, lang, &mut self.rar_parts) {
-                        self.tree = None;
-                        self.password.zeroize();
-                        self.remember_password = false;
-                        self.credential_feedback = None;
-                        changed = true;
-                    }
-                    if changed && self.output.is_empty() {
-                        self.output = default_output(Path::new(&self.archive));
-                    }
-                    let reuse = self.mode == Mode::Safe
-                        && self.settings.collision.existing_files() != ExistingFiles::Refuse;
-                    changed |= paths::field(
-                        ui,
-                        frame,
-                        lang,
-                        lang.text("Output", "مجلد الإخراج"),
-                        &mut self.output,
-                        if reuse {
-                            Picker::ExistingOutput
-                        } else {
-                            Picker::Output
-                        },
-                    );
-                    #[cfg(windows)]
-                    ui.label(
-                        egui::RichText::new(if reuse {
-                            lang.text(
-                                "Browse selects an existing output folder.",
-                                "استعرض لاختيار مجلد إخراج موجود.",
-                            )
-                        } else {
-                            lang.text(
-                                "Browse selects the parent of the new output folder.",
-                                "اختر المجلد الأب لمجلد الإخراج الجديد.",
-                            )
-                        })
-                        .weak()
-                        .small(),
-                    );
-                    ui.horizontal(|ui| {
-                        changed |= ui.radio_value(&mut self.mode, Mode::Safe, "Safe").changed();
-                        changed |= ui
-                            .radio_value(&mut self.mode, Mode::MaxSpace, "Max-Space")
-                            .changed();
-                    });
-                    let help = if self.mode == Mode::Safe {
-                        lang.text("Keeps the original archive", "يحتفظ بالأرشيف الأصلي")
-                    } else {
-                        lang.text(
-                            "Releases original archive data to reclaim space",
-                            "يحرر بيانات الأرشيف الأصلي لاستعادة المساحة",
-                        )
-                    };
-                    ui.label(egui::RichText::new(help).weak().small());
-                    if self.mode == Mode::MaxSpace {
-                        let archive_name = self.archive.to_ascii_lowercase();
-                        if cfg!(windows)
-                            && (archive_name.ends_with(".zip") || archive_name.contains(".zip."))
-                        {
-                            changed |= ui
-                                .checkbox(
-                                    &mut self.encrypted_zip,
-                                    lang.text(
-                                        "Authenticated ZIP AES (experimental)",
-                                        "مصادقة ZIP AES (تجريبي)",
-                                    ),
-                                )
-                                .changed();
-                        }
-                        if rar && cfg!(windows) {
-                            changed |= ui
-                                .checkbox(
-                                    &mut self.rar_split,
-                                    lang.text("Experimental split RAR", "دعم RAR المقسم (تجريبي)"),
-                                )
-                                .changed();
-                        }
-                        if cfg!(windows)
-                            && [
-                                ".gz", ".tgz", ".bz2", ".tbz2", ".xz", ".txz", ".zst", ".tzst",
-                            ]
-                            .iter()
-                            .any(|suffix| archive_name.ends_with(suffix))
-                        {
-                            changed |= ui
-                                .checkbox(
-                                    &mut self.compressed_sparse,
-                                    lang.text(
-                                        "Compressed file / TAR hole punching (experimental)",
-                                        "تحرير مساحة الملف المضغوط أو TAR (تجريبي)",
-                                    ),
-                                )
-                                .changed();
-                        }
-                        changed |= ui
-                            .checkbox(
-                                &mut self.verify_first,
-                                lang.text(
-                                    "Verify all checksums before cutting",
-                                    "تحقّق من جميع البصمات قبل القص",
-                                ),
-                            )
-                            .changed();
-                    }
-                    let archive_path = PathBuf::from(self.archive.trim());
-                    if password_controls(
-                        ui,
-                        lang,
-                        &mut self.password,
-                        &mut self.remember_password,
-                        (&archive_path, &self.rar_parts, false),
-                        &mut self.credential_feedback,
-                    ) {
-                        self.tree = None;
-                        changed = true;
-                    }
-                    changed |= paths::field(
-                        ui,
-                        frame,
-                        lang,
-                        lang.text(
-                            "SHA-256 or checksum file (optional)",
-                            "بصمة SHA-256 أو ملف البصمات (اختياري)",
-                        ),
-                        &mut self.source_checksum,
-                        Picker::Checksum,
-                    );
-                }
-                let journal_changed = paths::field(
-                    ui,
-                    frame,
-                    lang,
-                    if self.view == View::Resume {
-                        lang.text("Journal", "سجل الاستئناف")
-                    } else {
-                        lang.text("Journal (optional)", "سجل الاستئناف اختياري")
-                    },
-                    &mut self.journal,
-                    if self.view == View::Resume {
-                        Picker::OpenJournal
-                    } else {
-                        Picker::SaveJournal
-                    },
-                );
-                if journal_changed && self.view == View::Resume {
-                    self.password.zeroize();
-                    self.remember_password = false;
-                    self.credential_feedback = None;
-                }
-                changed |= journal_changed;
-                if changed {
-                    self.reset_report();
-                    self.reset_progress();
-                    self.status.clear();
-                }
-                if self.view == View::Resume {
-                    if ui
-                        .add_enabled(
-                            !self.journal.trim().is_empty(),
-                            egui::Button::new(lang.text("Open journal", "افتح السجل")),
-                        )
-                        .clicked()
-                    {
-                        self.lookup(ctx, None);
-                    }
-                } else {
-                    let has_archive = !self.archive.trim().is_empty();
-                    if self.mode == Mode::Safe
-                        && ui
-                            .add_enabled(
-                                has_archive,
-                                egui::Button::new(lang.text("Preview contents", "عاين المحتويات")),
-                            )
-                            .clicked()
-                    {
-                        self.preview(ctx);
-                    }
-                    let has_selection = self.mode != Mode::Safe
-                        || self
-                            .tree
-                            .as_ref()
-                            .is_none_or(|tree| !tree.is_empty_selection());
-                    if ui
-                        .add_enabled(
-                            has_archive && !self.output.trim().is_empty() && has_selection,
-                            egui::Button::new(
-                                lang.text("Check archive and disk space", "افحص الأرشيف والمساحة"),
-                            ),
-                        )
-                        .clicked()
-                    {
-                        self.preflight(ctx, false);
-                    }
-                    if ui
-                        .add_enabled(
-                            has_archive
-                                && self.rar_parts.is_empty()
-                                && self
-                                    .tree
-                                    .as_ref()
-                                    .is_none_or(|tree| !tree.is_empty_selection()),
-                            egui::Button::new(
-                                lang.text(
-                                    "Extract here (keep archive)",
-                                    "استخرج هنا مع حفظ الأرشيف",
-                                ),
-                            ),
-                        )
-                        .clicked()
-                    {
-                        self.mode = Mode::Safe;
-                        self.auto_extract = true;
-                        self.preflight(ctx, true);
-                    }
-                }
-            });
-        });
-    }
-
     fn recent_list(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, busy: bool) {
-        if self.view == View::Integrity || (self.recent.is_empty() && self.recent_error.is_none()) {
+        if matches!(self.view, View::Integrity | View::Salvage)
+            || (self.recent.is_empty() && self.recent_error.is_none())
+        {
             return;
         }
         let lang = self.language;
@@ -890,10 +756,10 @@ impl App {
                     ui.visuals().warn_fg_color,
                     lang.text(
                         "Recent history is unavailable",
-                        "تعذر الوصول للعمليات الأخيرة",
+                        "تعذر الوصول إلى عمليات الاستخراج الأخيرة",
                     ),
                 );
-                ui.label(error);
+                locale::technical_details(ui, lang, error);
             }
             egui::ScrollArea::vertical()
                 .id_salt("recent_extractions")
@@ -913,7 +779,7 @@ impl App {
                                 if ui
                                     .add_enabled(
                                         !busy,
-                                        egui::Button::new(lang.text("Resume", "استئناف")),
+                                        egui::Button::new(lang.text("Review", "مراجعة")),
                                     )
                                     .clicked()
                                 {
@@ -935,35 +801,29 @@ impl App {
         }
     }
 
-    fn review(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, busy: bool) {
+    fn review(
+        &mut self,
+        ui: &mut egui::Ui,
+        ctx: &egui::Context,
+        frame: &eframe::Frame,
+        busy: bool,
+    ) {
+        if self.view == View::Salvage {
+            self.salvage_review(ui, busy);
+            return;
+        }
         if self.view == View::Integrity {
             self.integrity_review(ui, busy);
             return;
         }
         let lang = self.language;
-        appearance::banner(ui).show(ui, |ui| {
-            ui.set_min_width(ui.available_width());
-            ui.horizontal(|ui| {
-                if let Some(logo) = &self.logo {
-                    ui.image((logo.id(), egui::vec2(66.0, 66.0)));
-                }
-                ui.vertical(|ui| {
-                    if self.view == View::Resume {
-                        heading(ui, lang, "Resume extraction", "استئناف الاستخراج");
-                        ui.label(lang.text("Verify a saved checkpoint.", "تحقق من نقطة الحفظ."));
-                    } else {
-                        heading(ui, lang, "Extract an archive", "استخراج أرشيف");
-                        ui.label(lang.text(
-                            "Drop an archive here or enter its path.",
-                            "أفلت الأرشيف هنا أو أدخل مساره.",
-                        ));
-                    }
-                });
-            });
-        });
+        if self.view == View::Resume {
+            self.recovery_tools(ui, ctx, frame, busy);
+        }
         if self.view == View::Extract
-            && self.mode == Mode::Safe
+            && self.mode != ExtractionMode::MaxSpace
             && self.control.is_none()
+            && self.completed_output.is_none()
             && let Some(tree) = &mut self.tree
         {
             let changed = appearance::panel(ui)
@@ -986,24 +846,33 @@ impl App {
             #[cfg(windows)]
             self.drag_controls(ui, ctx, busy);
         }
+        if self.view == View::Extract
+            && !busy
+            && self.preflight.is_none()
+            && self.status.is_empty()
+            && self.max_space_failure.is_none()
+            && self.completed_output.is_none()
+            && self.control.is_none()
+        {
+            return;
+        }
         appearance::panel(ui).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             if self.view == View::Resume {
                 // Recovery information takes the place of the preflight in this panel.
                 if let Some(record) = &self.recovery {
                     ui.label(
-                        egui::RichText::new(lang.text("Journal checkpoint", "نقطة الاستئناف"))
-                            .strong(),
+                        egui::RichText::new(lang.text("Journal checkpoint", "نقطة الحفظ")).strong(),
                     );
                     metric(
                         ui,
-                        lang.text("Recorded entries", "الملفات المسجلة"),
+                        lang.text("Recorded entries", "العناصر المسجلة"),
                         format!("{} / {} · {}", record.completed, record.total, record.mode),
                     );
                     if self.space_report.is_none()
                         && let Some(report) = record.max_space_report()
                     {
-                        space::report(ui, lang, report.estimate, Some(report));
+                        space::report(ui, lang, report.estimate, Some(report), self.space_sample);
                     }
                     ui.label(
                         egui::RichText::new(record.archive.display().to_string())
@@ -1023,7 +892,7 @@ impl App {
                     } else {
                         ui.label(lang.text(
                             "Keep the archive, output and journal in place.",
-                            "أبق الأرشيف ومجلد الإخراج والسجل في أماكنها.",
+                            "اترك الأرشيف ومجلد الإخراج والسجل في مواقعها الحالية.",
                         ));
                     }
                 } else if !busy && self.status.is_empty() {
@@ -1034,11 +903,6 @@ impl App {
                 }
             } else if let Some(report) = &self.preflight {
                 report_ui(ui, lang, report);
-            } else if !busy && self.status.is_empty() && self.max_space_failure.is_none() {
-                ui.label(lang.text(
-                    "Review archive details and available space before extraction.",
-                    "راجع الأرشيف والمساحة المتاحة قبل الاستخراج.",
-                ));
             }
             if busy && self.control.is_none() {
                 ui.spinner();
@@ -1055,24 +919,30 @@ impl App {
             archive: self.archive.trim().into(),
             output: self.output.trim().into(),
             journal: (!self.journal.trim().is_empty()).then(|| self.journal.trim().into()),
-            mode: self.mode,
+            mode: self.mode.initial_mode(),
         }
     }
 
     fn reset_report(&mut self) {
         self.integrity = None;
+        self.reset_salvage();
         self.preflight = None;
         self.recovery = None;
+        self.recovery_center.clear_review();
         self.prepared_plan_changed();
     }
 
     fn reset_progress(&mut self) {
         self.completed_output = None;
+        self.game_result = None;
+        self.game_export = None;
         self.open_output_error = None;
         self.files = (0, 0);
         self.bytes = (0, 0);
         self.space_report = None;
+        self.space_sample = None;
         self.max_space_failure = None;
+        self.cleanup_failure = None;
         self.speed = 0.0;
         self.last_progress = None;
         self.current.clear();
@@ -1080,7 +950,7 @@ impl App {
     }
 
     fn preflight(&mut self, ctx: &egui::Context, here: bool) {
-        let selection = if self.mode == Mode::Safe {
+        let selection = if self.mode != ExtractionMode::MaxSpace {
             self.tree.as_ref().and_then(|tree| tree.selection())
         } else {
             None
@@ -1089,7 +959,11 @@ impl App {
         self.reset_progress();
         self.status = "Reading archive metadata and checking free space…".into();
         let job = self.request();
-        let settings = self.settings;
+        let mode = self.mode;
+        let settings = Settings {
+            collision: self.collision,
+            ..self.settings
+        };
         let verify_first = self.verify_first;
         let rar_split = self.rar_split;
         let encrypted_zip = self.encrypted_zip;
@@ -1102,12 +976,30 @@ impl App {
             let review = |job: &Request, here| {
                 let mut options = settings.options(here);
                 options.adaptive &= job.mode == Mode::MaxSpace;
+                if matches!(mode, ExtractionMode::Smart | ExtractionMode::Game) {
+                    if mode == ExtractionMode::Game {
+                        options.game = true;
+                        options.existing_files = ExistingFiles::Refuse;
+                    }
+                    if options.workers == 1 {
+                        options.workers = smart::DEFAULT_WORKER_CAP;
+                    }
+                    return smart::plan_smart(
+                        job,
+                        options,
+                        selection.clone(),
+                        checksum.as_ref(),
+                        &rar_parts,
+                        secret,
+                    );
+                }
                 if job.mode == Mode::MaxSpace {
                     options.existing_files = ExistingFiles::Refuse;
                     options.verify_first = verify_first;
                     options.rar_split = rar_split;
                     options.encrypted_zip = encrypted_zip;
                     options.hole_punch = compressed_sparse;
+                    options.auto_max_space = !encrypted_zip && !compressed_sparse && !rar_split;
                     if encrypted_zip || compressed_sparse {
                         options.adaptive = false;
                     }
@@ -1178,8 +1070,8 @@ impl App {
         let lang = self.language;
         if !self.rar_parts.is_empty() {
             ui.weak(lang.text(
-                "Use Extract for explicitly located RAR volumes.",
-                "استخدم الاستخراج للأجزاء المحددة يدويًا.",
+                "Use the Extract tab when you add RAR parts manually.",
+                "استخدم تبويب الاستخراج عند إضافة أجزاء RAR يدويًا.",
             ));
             return;
         }
@@ -1203,7 +1095,9 @@ impl App {
         if ui
             .add_enabled(
                 !busy && tree.has_selected_entries(),
-                egui::Button::new(lang.text("Prepare selection to drag", "جهّز المحدد للسحب")),
+                egui::Button::new(
+                    lang.text("Prepare selection to drag", "تجهيز الملفات المحددة للسحب"),
+                ),
             )
             .clicked()
             && let Some((preview, ordinals)) = tree.selection()
@@ -1230,6 +1124,245 @@ impl App {
         }
     }
 
+    fn reset_salvage(&mut self) {
+        self.salvage_preview = None;
+        self.salvage_result = None;
+        self.salvage_confirm = false;
+    }
+
+    fn salvage_setup(
+        &mut self,
+        ui: &mut egui::Ui,
+        ctx: &egui::Context,
+        frame: &eframe::Frame,
+        busy: bool,
+    ) {
+        let lang = self.language;
+        appearance::panel(ui).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.label(lang.text(
+                "Scan the archive and recover only verified files to a new folder.",
+                "افحص الأرشيف واحفظ الملفات التي يجتاز محتواها التحقق في مجلد جديد.",
+            ));
+            ui.add_enabled_ui(!busy, |ui| {
+                if paths::field(
+                    ui,
+                    frame,
+                    lang,
+                    lang.text("Archive", "الأرشيف"),
+                    &mut self.salvage_archive,
+                    Picker::Archive,
+                ) {
+                    self.reset_salvage();
+                    self.salvage_output = if self.salvage_archive.trim().is_empty() {
+                        String::new()
+                    } else {
+                        format!("{}.salvaged", self.salvage_archive.trim())
+                    };
+                    self.status.clear();
+                }
+                paths::field(
+                    ui,
+                    frame,
+                    lang,
+                    lang.text("Output", "مجلد الإخراج"),
+                    &mut self.salvage_output,
+                    Picker::Output,
+                );
+                if ui
+                    .add_enabled(
+                        !self.salvage_archive.trim().is_empty(),
+                        appearance::primary(
+                            lang.text("Scan for recoverable files", "البحث عن ملفات قابلة للإنقاذ"),
+                        ),
+                    )
+                    .clicked()
+                {
+                    let archive = PathBuf::from(self.salvage_archive.trim());
+                    self.reset_salvage();
+                    self.status = "Scanning archive…".into();
+                    self.spawn(ctx, move |sender, ctx| {
+                        send(
+                            &sender,
+                            &ctx,
+                            Message::SalvageScanned(
+                                arcsafe_core::scan_salvage(&archive)
+                                    .map(Arc::new)
+                                    .map_err(|e| format!("{e:#}")),
+                            ),
+                        );
+                    });
+                }
+                if let Some(preview) = self.salvage_preview.clone() {
+                    let needs = preview.report().requires_skip_confirmation();
+                    if needs {
+                        ui.checkbox(
+                            &mut self.salvage_confirm,
+                            lang.text(
+                                "I approve skipping damaged or unknown members",
+                                "أوافق على تجاوز الملفات التالفة أو التي يتعذر تحديدها",
+                            ),
+                        );
+                    }
+                    let ready = preview.report().recoverable_count() > 0
+                        && !self.salvage_output.trim().is_empty()
+                        && (!needs || self.salvage_confirm)
+                        && self.salvage_result.is_none();
+                    if ui
+                        .add_enabled(
+                            ready,
+                            appearance::primary(lang.text(
+                                "Recover verified files",
+                                "إنقاذ الملفات التي اجتازت التحقق",
+                            )),
+                        )
+                        .clicked()
+                    {
+                        let output = PathBuf::from(self.salvage_output.trim());
+                        let confirmed = self.salvage_confirm;
+                        self.status = "Recovering verified files…".into();
+                        self.spawn(ctx, move |sender, ctx| {
+                            send(
+                                &sender,
+                                &ctx,
+                                Message::Salvaged(
+                                    arcsafe_core::salvage(&preview, &output, confirmed)
+                                        .map_err(|e| format!("{e:#}")),
+                                ),
+                            );
+                        });
+                    }
+                }
+            });
+        });
+    }
+
+    fn salvage_review(&mut self, ui: &mut egui::Ui, busy: bool) {
+        let lang = self.language;
+        if !busy
+            && self.status.is_empty()
+            && self.salvage_result.is_none()
+            && self.salvage_preview.is_none()
+        {
+            return;
+        }
+        appearance::panel(ui).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            heading(ui, lang, "Salvage report", "تقرير الإنقاذ");
+            if busy {
+                ui.spinner();
+            }
+            if !self.status.is_empty() {
+                self.show_status(ui, lang);
+            }
+            if let Some(report) = self
+                .salvage_result
+                .as_ref()
+                .or_else(|| self.salvage_preview.as_ref().map(|p| p.report()))
+            {
+                if !report.inventory_complete {
+                    ui.colored_label(
+                        ui.visuals().warn_fg_color,
+                        lang.text(
+                            "Incomplete inventory; later members may be unknown.",
+                            "فهرس الأرشيف غير مكتمل. قد توجد ملفات أخرى تعذر تحديدها.",
+                        ),
+                    );
+                    if let Some(note) = &report.inventory_warning {
+                        ui.label(locale::diagnostic(note));
+                    }
+                }
+                let recovered = report
+                    .entries
+                    .iter()
+                    .filter(|e| e.state == SalvageState::Recovered)
+                    .count();
+                metric(
+                    ui,
+                    lang.text("Recoverable files", "الملفات القابلة للإنقاذ"),
+                    report.recoverable_count(),
+                );
+                metric(ui, lang.text("Recovered", "تم إنقاذها"), recovered);
+                metric(
+                    ui,
+                    lang.text(
+                        "Skipped or unavailable",
+                        "ملفات تم تجاوزها أو تعذر الوصول إليها",
+                    ),
+                    report.entries.len() - report.recoverable_count() - recovered,
+                );
+                egui::ScrollArea::vertical()
+                    .id_salt("salvage-entries")
+                    .max_height(440.0)
+                    .show(ui, |ui| {
+                        for item in &report.entries {
+                            let label = match item.state {
+                                SalvageState::Recoverable => lang.text("Verified", "متحقق منه"),
+                                SalvageState::Recovered => lang.text("Recovered", "تم الإنقاذ"),
+                                SalvageState::Corrupt => lang.text("Corrupt", "تالف"),
+                                SalvageState::Missing => lang.text("Missing data", "بيانات مفقودة"),
+                                SalvageState::Unsupported => lang.text("Unsupported", "غير مدعوم"),
+                                SalvageState::Unsafe => lang.text("Unsafe path", "مسار غير آمن"),
+                                SalvageState::NotRecovered => {
+                                    lang.text("Not recovered", "لم يتم الإنقاذ")
+                                }
+                            };
+                            ui.group(|ui| {
+                                ui.label(locale::diagnostic(&item.path));
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.label(label);
+                                    if let Some(size) = item.size {
+                                        ui.label(format!("{size} B"));
+                                    }
+                                });
+                                if !matches!(
+                                    item.state,
+                                    SalvageState::Recoverable | SalvageState::Recovered
+                                ) {
+                                    ui.label(locale::diagnostic(&item.reason));
+                                }
+                                if let Some(warning) = &item.descriptor_warning {
+                                    ui.colored_label(
+                                        ui.visuals().warn_fg_color,
+                                        lang.text(
+                                            "Data Descriptor warning",
+                                            "تحذير واصف البيانات (Data Descriptor)",
+                                        ),
+                                    );
+                                    ui.label(locale::diagnostic(warning));
+                                }
+                            });
+                        }
+                    });
+                if let Some(error) = &report.error {
+                    ui.colored_label(ui.visuals().error_fg_color, locale::diagnostic(error));
+                }
+                if let Some(output) = &report.output {
+                    ui.label(lang.text(
+                        "Detailed JSON report: .arcsafe-salvage.json",
+                        "التقرير المفصل: .arcsafe-salvage.json",
+                    ));
+                    if ui
+                        .button(lang.text("Open output folder", "فتح مجلد الإخراج"))
+                        .clicked()
+                    {
+                        self.open_output_error =
+                            paths::open_output(output).err().map(|e| format!("{e:#}"));
+                    }
+                }
+            }
+            if let Some(error) = &self.open_output_error {
+                locale::error(
+                    ui,
+                    lang,
+                    "Could not open the output folder",
+                    "تعذر فتح مجلد الإخراج",
+                    error,
+                );
+            }
+        });
+    }
+
     fn integrity_setup(
         &mut self,
         ui: &mut egui::Ui,
@@ -1240,7 +1373,7 @@ impl App {
         let lang = self.language;
         appearance::panel(ui).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
-            heading(ui, lang, "Check archive integrity", "فحص سلامة الأرشيف");
+
             ui.add_enabled_ui(!busy, |ui| {
                 if paths::field(
                     ui,
@@ -1279,7 +1412,7 @@ impl App {
                 if ui
                     .add_enabled(
                         !self.verify_archive.trim().is_empty(),
-                        appearance::primary(lang.text("Check integrity", "افحص السلامة")),
+                        appearance::primary(lang.text("Check integrity", "فحص سلامة الأرشيف")),
                     )
                     .clicked()
                 {
@@ -1329,7 +1462,7 @@ impl App {
                     );
                     metric(
                         ui,
-                        lang.text("Verified entries", "الإدخالات التي تم التحقق منها"),
+                        lang.text("Verified entries", "العناصر التي اجتازت التحقق"),
                         entries,
                     );
                 }
@@ -1353,12 +1486,16 @@ impl App {
                 }
                 None if busy && !self.status.is_empty() => {
                     ui.spinner();
-                    ui.label(lang.status(&self.status));
+                    if self.completed_output.is_some() {
+                        ui.colored_label(ui.visuals().hyperlink_color, lang.status(&self.status));
+                    } else {
+                        ui.label(lang.status(&self.status));
+                    }
                 }
                 None => {
                     ui.label(lang.text(
                         "Checks archive data in read-only mode.",
-                        "يفحص بيانات الأرشيف في وضع القراءة فقط.",
+                        "يجري الفحص دون تعديل الأرشيف.",
                     ));
                 }
             }
@@ -1385,22 +1522,21 @@ impl App {
             |operation| operation.journal.clone(),
         );
         self.spawn(ctx, move |sender, ctx| {
+            let diagnosis = Arc::new(arcsafe_core::diagnose_recovery(&journal));
             let result = arcsafe_core::journal_status(&journal).and_then(|status| {
                 if let Some(operation) = &recent {
                     anyhow::ensure!(
                         operation.matches(&status),
                         "The journal does not match this recent extraction"
                     );
-                    if status.mode == Mode::MaxSpace {
-                        arcsafe_core::verified_checkpoint(&status.journal)?;
-                    }
                 }
                 Ok(status)
             });
+            send(&sender, &ctx, Message::RecoveryDiagnosis(diagnosis));
             send(
                 &sender,
                 &ctx,
-                Message::FoundJournal(result.map_err(|e| format!("{e:#}")), recent.is_some()),
+                Message::FoundJournal(result.map_err(|e| format!("{e:#}"))),
             );
         });
     }
@@ -1422,14 +1558,17 @@ impl App {
             .preflight
             .as_ref()
             .is_some_and(|report| report.can_start());
-        let can_resume = self.recovery.as_ref().is_some_and(|status| !status.done);
+        let can_resume = self.recovery.as_ref().is_some_and(|status| !status.done)
+            && !self.recovery_center.blocked();
         if !can_start && !can_resume {
             return;
         }
         let mode = self
             .recovery
             .as_ref()
-            .map_or(self.mode, |status| status.mode);
+            .map(|status| status.mode)
+            .or_else(|| self.preflight.as_ref().map(|report| report.mode))
+            .unwrap_or(Mode::Safe);
         let replaces_files = self
             .recovery
             .as_ref()
@@ -1450,18 +1589,26 @@ impl App {
                 &mut self.credential_feedback,
             );
         }
+        #[cfg(windows)]
+        if self.view == View::Extract
+            && let Some(series) = &self.series
+        {
+            ui.separator();
+            series.current_label(ui, lang);
+            ui.strong(locale::diagnostic(&self.archive));
+        }
         if mode == Mode::Safe {
             if replaces_files {
                 ui.checkbox(
                     &mut self.checked,
                     lang.text(
-                        "I confirm replacement of the existing files identified by the check",
-                        "أؤكد استبدال الملفات الموجودة التي حددها الفحص",
+                        "I agree to replace the existing files identified during the check",
+                        "أوافق على استبدال الملفات الموجودة التي حددها الفحص",
                     ),
                 );
             }
         } else {
-            ui.colored_label(ui.visuals().warn_fg_color, lang.text(SOLE_COPY_WARNING, "سيحرر البرنامج بيانات الأرشيف الأصلي نهائيا.\nلا يمكن استرجاع الأرشيف إن كان نسختك الوحيدة."));
+            ui.colored_label(ui.visuals().warn_fg_color, lang.text(SOLE_COPY_WARNING, "سيزيل البرنامج بيانات الأرشيف الأصلي نهائيًا لتحرير المساحة.\nإذا كانت هذه نسختك الوحيدة، فلن تتمكن من استعادة الأرشيف."));
             if self
                 .recovery
                 .as_ref()
@@ -1471,10 +1618,15 @@ impl App {
             }
             ui.checkbox(
                 &mut self.checked,
-                lang.text(
+                if cfg!(windows) {
+                    lang.text(
+                        "I agree to free disk space during extraction and permanently delete the archive and any remaining parts after verification",
+                        "أوافق على تحرير مساحة القرص أثناء الاستخراج، وحذف الأرشيف وأي أجزاء متبقية نهائيًا\nبعد التحقق من الملفات المستخرجة",
+                    )
+                } else { lang.text(
                     "I confirm permanent release of original archive data",
-                    "أؤكد تحرير بيانات الأرشيف الأصلي نهائيًا",
-                ),
+                    "أوافق على إزالة بيانات الأرشيف الأصلي نهائيًا لتحرير المساحة",
+                ) },
             );
         }
         let confirmed = (mode == Mode::Safe && !replaces_files) || self.checked;
@@ -1483,23 +1635,26 @@ impl App {
             .as_ref()
             .is_some_and(|report| report.is_selective())
         {
-            lang.text("Extract selected", "استخرج المحدد")
+            lang.text("Extract selected", "استخراج العناصر المحددة")
         } else {
             lang.text("Extract", "استخراج")
         };
-        ui.horizontal(|ui| {
-            if can_start
-                && ui
-                    .add_enabled(confirmed, appearance::primary(extract_label))
-                    .clicked()
-            {
+        let action = |label| {
+            if mode == Mode::MaxSpace || replaces_files {
+                appearance::permanent(label)
+            } else {
+                appearance::primary(label)
+            }
+        };
+        ui.horizontal_wrapped(|ui| {
+            if can_start && ui.add_enabled(confirmed, action(extract_label)).clicked() {
                 self.start(ctx, false);
             }
             if can_resume
                 && ui
                     .add_enabled(
                         confirmed,
-                        appearance::primary(lang.text("Resume extraction", "استأنف الاستخراج")),
+                        action(lang.text("Resume extraction", "استأنف الاستخراج")),
                     )
                     .clicked()
             {
@@ -1507,7 +1662,7 @@ impl App {
             }
             if let Some(status) = self.recovery.as_ref().filter(|status| !status.done)
                 && ui
-                    .button(lang.text("Clean partial payload", "نظف الملفات المؤقتة"))
+                    .button(lang.text("Clean up partial files", "تنظيف الملفات المؤقتة"))
                     .clicked()
             {
                 self.status = "Checking the checkpoint and cleaning staging…".into();
@@ -1518,7 +1673,7 @@ impl App {
                     send(
                         &sender,
                         &ctx,
-                        Message::FoundJournal(result.map_err(|e| format!("{e:#}")), false),
+                        Message::FoundJournal(result.map_err(|e| format!("{e:#}"))),
                     );
                 });
             }
@@ -1547,7 +1702,13 @@ impl App {
         };
         let recent_dir = self.recent_dir.clone();
         let reviewed = self.preflight.take();
-        let confirmed = self.checked;
+        let game = resume_status.as_ref().is_some_and(|status| status.game)
+            || reviewed.as_ref().is_some_and(|report| report.is_game());
+        let confirmed = if cfg!(windows) && self.checked && operation.mode == Mode::MaxSpace {
+            arcsafe_core::ExtractionConsent::RemoveAfterVerification
+        } else {
+            self.checked.into()
+        };
         self.checked = false;
         let password = Zeroizing::new(self.password.as_bytes().to_vec());
         self.password.zeroize();
@@ -1624,6 +1785,16 @@ impl App {
             } else {
                 Err(anyhow::anyhow!("Run preflight before extracting"))
             };
+            if let Err(error) = &result
+                && error.is::<arcsafe_core::CleanupFailure>()
+            {
+                send(
+                    &sender,
+                    &ctx,
+                    Message::CleanupFailed(operation.output, format!("{error:#}")),
+                );
+                return;
+            }
             if result.is_ok()
                 && remember
                 && let Some(secret) = secret
@@ -1647,6 +1818,15 @@ impl App {
                     })
                     .map_err(|e| format!("{e:#}"));
                 send(&sender, &ctx, Message::UpdatedRecent(history));
+            }
+            if game && result.is_ok() {
+                send(
+                    &sender,
+                    &ctx,
+                    Message::GameVerified(
+                        arcsafe_core::game_report(&operation.journal).map_err(|e| format!("{e:#}")),
+                    ),
+                );
             }
             send(
                 &sender,
@@ -1678,15 +1858,40 @@ impl App {
                             !matches!(
                                 m,
                                 Message::Progress(_)
+                                    | Message::PackProgress(_)
                                     | Message::UpdatedRecent(_)
                                     | Message::CredentialResult(_)
                             )
                         }) {
-                            messages.push(Message::Stopped(Err(JobFailure {
-                                detail: "The worker exited. Check the journal before continuing."
-                                    .into(),
-                                kind: None,
-                            })));
+                            if self.view == View::Pack {
+                                let error = self
+                                    .language
+                                    .text(
+                                        "The pack worker stopped unexpectedly.",
+                                        "توقفت عملية الضغط بشكل غير متوقع.",
+                                    )
+                                    .into();
+                                messages.push(if self.pack.max_space_selected() {
+                                    Message::MaxPacked(Err(error))
+                                } else {
+                                    Message::Packed(Err(error))
+                                });
+                            } else if self.view == View::Manager {
+                                messages.push(Message::Managed(Err(self
+                                    .language
+                                    .text(
+                                        "Archive manager worker stopped.",
+                                        "توقفت عملية إدارة الأرشيف.",
+                                    )
+                                    .into())));
+                            } else {
+                                messages.push(Message::Stopped(Err(JobFailure {
+                                    detail:
+                                        "The worker exited. Check the journal before continuing."
+                                            .into(),
+                                    kind: None,
+                                })));
+                            }
                         }
                         break;
                     }
@@ -1694,17 +1899,47 @@ impl App {
             }
             for message in messages {
                 match message {
+                    Message::Managed(result) => {
+                        self.messages = None;
+                        self.manager.finish(result);
+                    }
+                    Message::MaxPacked(result) => {
+                        self.messages = None;
+                        self.pack.max_space.finish(result);
+                    }
+                    Message::PackProgress(progress) => self.pack.progress = Some(progress),
+                    Message::Packed(result) => {
+                        self.messages = None;
+                        self.pack.progress = None;
+                        self.pack.result = Some(result);
+                    }
                     Message::CredentialResult(result) => {
                         let lang = self.language;
                         self.credential_feedback = Some(match result {
                             Ok(()) => lang
                                 .text(
                                     "Password saved in Windows Credential Manager",
-                                    "تم حفظ كلمة المرور في مخزن بيانات اعتماد ويندوز",
+                                    "حُفظت كلمة المرور في إدارة بيانات اعتماد ويندوز",
                                 )
                                 .to_string(),
                             Err(error) => error,
                         });
+                    }
+                    Message::SalvageScanned(result) => {
+                        self.messages = None;
+                        self.status.clear();
+                        match result {
+                            Ok(preview) => self.salvage_preview = Some(preview),
+                            Err(error) => self.status = error,
+                        }
+                    }
+                    Message::Salvaged(result) => {
+                        self.messages = None;
+                        self.status.clear();
+                        match result {
+                            Ok(report) => self.salvage_result = Some(report),
+                            Err(error) => self.status = error,
+                        }
                     }
                     Message::Verified(report) => {
                         self.messages = None;
@@ -1750,13 +1985,24 @@ impl App {
                                     self.start(ctx, false);
                                 }
                             }
-                            Err(detail) if self.mode == Mode::MaxSpace => {
+                            Err(detail) if self.mode == ExtractionMode::MaxSpace => {
                                 self.max_space_failure = Some(JobFailure { detail, kind: None });
                             }
                             Err(e) => self.status = e,
                         }
                     }
-                    Message::FoundJournal(result, from_recent) => {
+                    Message::RecoveryDiagnosis(report) => {
+                        self.recovery_center.diagnosis = Some(report)
+                    }
+                    Message::RecoveryScan(result) => {
+                        self.messages = None;
+                        self.recovery_center.set_scan(result);
+                    }
+                    Message::RecoveryAction(result) => {
+                        self.messages = None;
+                        self.recovery_center.feedback = Some(result);
+                    }
+                    Message::FoundJournal(result) => {
                         self.messages = None;
                         self.recovery = None;
                         self.status.clear();
@@ -1767,15 +2013,7 @@ impl App {
                                         op.journal != status.journal || !op.matches(&status)
                                     });
                                 }
-                                let quick_resume = from_recent
-                                    && status.mode == Mode::Safe
-                                    && !status.done
-                                    && !status.replaces_files
-                                    && !status.encrypted;
                                 self.recovery = Some(status);
-                                if quick_resume {
-                                    self.start(ctx, true);
-                                }
                             }
                             Err(e) => self.status = e,
                         }
@@ -1786,6 +2024,12 @@ impl App {
                     }
                     Message::UpdatedRecent(result) => self.set_recent(result),
                     Message::Progress(event) => match event {
+                        Event::Verifying
+                            if self.space_report.is_some() && self.status == "Extracting…" =>
+                        {
+                            self.status =
+                                "Verifying extracted files before deleting the archive…".into()
+                        }
                         Event::Verifying => self.status = "Verifying archive checksums…".into(),
                         Event::Verified => {
                             self.status = "Validating the source and journal…".into()
@@ -1831,6 +2075,7 @@ impl App {
                             self.files.0 = (self.files.0 + 1).min(self.files.1);
                         }
                         Event::SpaceReport(report) => self.space_report = Some(report),
+                        Event::SpaceSample(sample) => self.space_sample = Some(sample),
                         Event::Released {
                             total, allocated, ..
                         } => {
@@ -1841,12 +2086,31 @@ impl App {
                         }
                         Event::Finished | Event::DecodingBatch(_) => {}
                     },
+                    Message::GameVerified(report) => self.game_result = Some(report),
+                    Message::CleanupFailed(output, detail) => {
+                        self.messages = None;
+                        self.control = None;
+                        self.reset_report();
+                        self.status.clear();
+                        self.completed_output = Some(output);
+                        self.cleanup_failure = Some(detail);
+                    }
                     Message::Stopped(result) => {
                         self.messages = None;
                         self.control = None;
                         self.status = match result {
                             Ok(output) => {
                                 self.reset_report();
+                                // The last cut sample predates unlink of the first part.
+                                // On successful Windows Max-Space return all source handles
+                                // have closed, including sparse and header-only remnants.
+                                if cfg!(windows)
+                                    && let Some(report) = self.space_report.as_mut()
+                                    && let Some(budget) = report.estimate.and_then(|e| e.budget)
+                                {
+                                    report.logical_released_bytes = budget.source_logical_bytes;
+                                    report.allocated_released_bytes = budget.source_allocated_bytes;
+                                }
                                 self.completed_output = Some(output);
                                 "Extraction complete".into()
                             }
@@ -1859,6 +2123,10 @@ impl App {
                             }
                             Err(error) => error.detail,
                         };
+                        #[cfg(windows)]
+                        if self.view == View::Extract && self.completed_output.is_some() {
+                            self.advance_series(ctx);
+                        }
                     }
                 }
             }
@@ -1875,19 +2143,47 @@ impl App {
         }
     }
 
+    fn show_status(&self, ui: &mut egui::Ui, lang: Language) {
+        let status = lang.status(&self.status);
+        if self.completed_output.is_some() {
+            ui.colored_label(ui.visuals().hyperlink_color, status);
+        } else if lang.arabic() && status == self.status {
+            let (en, ar) = match self.view {
+                View::Salvage => ("Could not recover files", "تعذر إنقاذ الملفات"),
+                View::Resume => ("Could not continue recovery", "تعذرت متابعة الاستعادة"),
+                _ => ("Could not complete the operation", "تعذر إكمال العملية"),
+            };
+            locale::error(ui, lang, en, ar, &self.status);
+        } else {
+            ui.label(status);
+        }
+    }
+
     fn progress(&mut self, ui: &mut egui::Ui) {
         let lang = self.language;
         if !self.status.is_empty() {
-            ui.label(lang.status(&self.status));
+            self.show_status(ui, lang);
         }
         if let Some(error) = &self.max_space_failure {
             space::refusal(ui, lang, error.kind, &error.detail);
         }
         if let Some(report) = self.space_report {
             ui.separator();
-            space::report(ui, lang, report.estimate, Some(report));
+            space::report(ui, lang, report.estimate, Some(report), self.space_sample);
         }
         if let Some(folder) = &self.completed_output {
+            if let Some(error) = &self.cleanup_failure {
+                ui.colored_label(ui.visuals().error_fg_color, lang.text(
+                    "Files extracted. Final verification or source deletion failed. Check the output and remaining parts.",
+                    "استُخرجت الملفات، لكن تعذّر التحقق النهائي أو حذف المصدر. راجع المخرجات والأجزاء المتبقية.",
+                ));
+                locale::technical_details(ui, lang, error);
+            } else if cfg!(windows) && self.space_report.is_some() {
+                ui.label(lang.text(
+                    "Output verified. The original archive and its parts were deleted.",
+                    "تم التحقق من المخرجات وحذف الأرشيف الأصلي وأجزائه.",
+                ));
+            }
             ui.label(locale::diagnostic(
                 &paths::display_path(folder).to_string_lossy(),
             ));
@@ -1903,7 +2199,87 @@ impl App {
                 ui.visuals().error_fg_color,
                 lang.text("Could not open the output folder", "تعذر فتح مجلد الإخراج"),
             );
-            ui.label(error);
+            locale::technical_details(ui, lang, error);
+        }
+        if let Some(result) = &self.game_result {
+            match result {
+                Ok(report) => {
+                    let verified = report.files.iter().filter(|file| file.verified).count();
+                    metric(
+                        ui,
+                        lang.text("Game files verified", "ملفات اللعبة التي اجتازت التحقق"),
+                        format!("{verified}/{}", report.files.len()),
+                    );
+                    metric(
+                        ui,
+                        lang.text("Game folder", "مجلد اللعبة"),
+                        paths::display_path(&report.game_folder).display(),
+                    );
+                    if report.executables.is_empty() {
+                        ui.label(lang.text(
+                            "No Windows executable detected.",
+                            "تعذر العثور على ملف تنفيذي لنظام ويندوز.",
+                        ));
+                    } else {
+                        ui.collapsing(
+                            lang.text("Detected executables", "الملفات التنفيذية المكتشفة"),
+                            |ui| {
+                                for path in &report.executables {
+                                    ui.label(locale::diagnostic(
+                                        &paths::display_path(path).to_string_lossy(),
+                                    ));
+                                }
+                            },
+                        );
+                    }
+                    if !report.verified {
+                        ui.colored_label(
+                            ui.visuals().error_fg_color,
+                            lang.text(
+                                "Game verification failed. See the JSON report.",
+                                "تعذر التحقق من بعض ملفات اللعبة. راجع تقرير JSON.",
+                            ),
+                        );
+                    }
+                    if ui
+                        .button(lang.text("Save game report", "احفظ تقرير اللعبة"))
+                        .clicked()
+                        && let Some(path) = rfd::FileDialog::new()
+                            .set_title(lang.logical("Save game report", "حفظ تقرير اللعبة"))
+                            .set_file_name("arcsafe-game-report.json")
+                            .save_file()
+                    {
+                        self.game_export = Some(
+                            arcsafe_core::export_game_report(report, &path)
+                                .map_err(|e| format!("{e:#}")),
+                        );
+                    }
+                }
+                Err(error) => {
+                    ui.colored_label(
+                        ui.visuals().error_fg_color,
+                        lang.text(
+                            "Could not verify the game outputs",
+                            "تعذر التحقق من مخرجات اللعبة",
+                        ),
+                    );
+                    locale::technical_details(ui, lang, error);
+                }
+            }
+        }
+        if let Some(result) = &self.game_export {
+            match result {
+                Ok(()) => {
+                    ui.label(lang.text("Game report saved.", "تم حفظ تقرير اللعبة."));
+                }
+                Err(error) => locale::error(
+                    ui,
+                    lang,
+                    "Could not save the game report",
+                    "تعذر حفظ تقرير اللعبة",
+                    error,
+                ),
+            }
         }
         if let Some(control) = &self.control {
             ui.horizontal(|ui| {
@@ -1961,7 +2337,7 @@ impl App {
                         for line in &self.log {
                             metric(
                                 ui,
-                                lang.text("Verified and published", "تم التحقق والنشر"),
+                                lang.text("Verified and saved", "تم التحقق والحفظ"),
                                 locale::diagnostic(line),
                             );
                         }
@@ -2061,11 +2437,89 @@ fn bytes(bytes: u64) -> String {
     format!("{:.2} GiB", bytes as f64 / 1024.0 / 1024.0 / 1024.0)
 }
 fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
+    ui.spacing_mut().item_spacing.y = 8.0;
+    ui.spacing_mut().interact_size.y = 24.0;
+    if let Some(decision) = &report.smart {
+        use smart::Reason::*;
+        let reason = match decision.reason {
+            SafeFits => lang.text(
+                "Safe fits in the available space.",
+                "المساحة المتاحة تكفي للاستخراج في وضع Safe.",
+            ),
+            SafeRequired => lang.text(
+                "The selected extraction options require Safe.",
+                "خيارات الاستخراج المحددة تتطلب Safe.",
+            ),
+            SafeBlocked => lang.text(
+                "The Safe check stopped before comparing disk space.",
+                "توقف فحص وضع Safe قبل مقارنة المساحة المتاحة بالمطلوبة.",
+            ),
+            MaxSpaceFits => lang.text(
+                "Safe needs more space. The Max-Space plan fits.",
+                "يحتاج Safe إلى مساحة إضافية. خطة Max-Space المؤهلة تناسب المساحة.",
+            ),
+            GameSpacePriority => lang.text(
+                "The Max-Space plan prioritizes reclaiming disk space.",
+                "تعطي خطة Max-Space الأولوية لتحرير مساحة القرص.",
+            ),
+            MaxSpaceUnavailable => lang.text(
+                "Safe needs more space. No eligible Max-Space plan fits.",
+                "يحتاج Safe إلى مساحة إضافية، ولا توجد خطة Max-Space مؤهلة تناسب المساحة.",
+            ),
+        };
+        metric(
+            ui,
+            if report.is_game() {
+                lang.text("Game recommendation", "اقتراح وضع الألعاب")
+            } else {
+                lang.text("Smart recommendation", "اقتراح Smart")
+            },
+            match report.mode {
+                Mode::Safe => "Safe",
+                Mode::MaxSpace => "Max-Space",
+            },
+        );
+        ui.label(reason);
+        if let Some(required) = decision.safe_required {
+            metric(
+                ui,
+                lang.text("Safe peak requirement", "ذروة المساحة المطلوبة في Safe"),
+                bytes(required),
+            );
+        }
+        if let Some(required) = decision.max_space_required {
+            metric(
+                ui,
+                lang.text(
+                    "Max-Space peak requirement",
+                    "ذروة المساحة المطلوبة في Max-Space",
+                ),
+                bytes(required),
+            );
+        }
+        if let Some(refusal) = &decision.max_space_refusal {
+            ui.label(refusal);
+        }
+        if let Some(rate) = decision.read_bytes_per_second {
+            metric(
+                ui,
+                lang.text("Sample source read speed", "عيّنة سرعة قراءة المصدر"),
+                format!("{}/s", bytes(rate)),
+            );
+        }
+        metric(
+            ui,
+            lang.text(
+                "Maximum parallel decoding tasks",
+                "الحد الأقصى لعمليات فك الضغط المتوازية",
+            ),
+            decision.workers,
+        );
+    }
     if report.checked_source_count() > 0 {
         ui.label(lang.text("Source checksums verified", "تم التحقق من بصمات المصدر"));
     }
-    ui.separator();
-    ui.label(egui::RichText::new(lang.text("Preflight", "نتيجة الفحص")).strong());
+    heading(ui, lang, "Preflight", "نتيجة الفحص");
     metric(
         ui,
         lang.text("Destination", "الوجهة"),
@@ -2077,7 +2531,7 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
     metric(
         ui,
         if report.is_selective() {
-            lang.text("Selected entries", "الإدخالات المحددة")
+            lang.text("Selected items", "العناصر المحددة")
         } else {
             lang.text("Entries", "الملفات")
         },
@@ -2088,26 +2542,14 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
             report.entry_count()
         ),
     );
-    metric(
-        ui,
-        lang.text("Archive", "حجم الأرشيف"),
-        bytes(report.original_bytes),
-    );
-    metric(
-        ui,
-        lang.text("Output", "حجم الإخراج"),
-        bytes(report.output_bytes),
-    );
-    metric(
-        ui,
-        lang.text("Source filesystem", "نظام ملفات المصدر"),
-        &report.source_filesystem.name,
-    );
-    metric(
-        ui,
-        lang.text("Output filesystem", "نظام ملفات الإخراج"),
-        &report.output_filesystem.name,
-    );
+    space::summary(ui, lang, report);
+    ui.horizontal_wrapped(|ui| {
+        ui.weak(lang.text("Source filesystem", "نظام ملفات المصدر"));
+        ui.label(&report.source_filesystem.name);
+        ui.separator();
+        ui.weak(lang.text("Output filesystem", "نظام ملفات الإخراج"));
+        ui.label(&report.output_filesystem.name);
+    });
     if let Some(limit) = report.output_filesystem.max_file_bytes {
         metric(
             ui,
@@ -2117,7 +2559,10 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
     }
     if report.mode == Mode::MaxSpace {
         let release = if report.source_filesystem.hole_punching {
-            lang.text("Truncation and hole punching", "القص والتحرير الداخلي")
+            lang.text(
+                "Truncation and hole punching",
+                "تقليص الأرشيف وتحرير المساحة داخله",
+            )
         } else if report.source_filesystem.truncation {
             lang.text("Truncation", "القص")
         } else {
@@ -2125,21 +2570,24 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
         };
         metric(
             ui,
-            lang.text("Qualified release methods", "طرق التحرير المؤهلة"),
+            lang.text(
+                "Supported space recovery methods",
+                "طرق تحرير المساحة المدعومة",
+            ),
             release,
         );
     }
     if report.keep_free_bytes() != 0 {
         metric(
             ui,
-            lang.text("Keep free", "المساحة الحرة المحجوزة"),
+            lang.text("Minimum free space", "المساحة الحرة المحجوزة"),
             bytes(report.keep_free_bytes()),
         );
     }
     if report.skipped_count() != 0 {
         metric(
             ui,
-            lang.text("Existing files to skip", "ملفات موجودة ستُتخطى"),
+            lang.text("Existing files to skip", "ملفات موجودة سيتجاوزها الاستخراج"),
             report.skipped_count(),
         );
     }
@@ -2155,32 +2603,19 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
             space::refusal(ui, lang, report.refusal_kind, reason);
         }
         ui.separator();
-        space::report(ui, lang, Some(report.space_estimate()), None);
-    } else {
-        metric(
-            ui,
-            lang.text("Free on volume", "المساحة المتاحة"),
-            bytes(report.free_bytes),
-        );
-        if let Some(peak) = report.peak_extra_bytes {
-            metric(
-                ui,
-                lang.text("Peak extra space", "المساحة الإضافية المطلوبة"),
-                bytes(peak),
-            );
-        }
+        space::report(ui, lang, Some(report.space_estimate()), None, None);
     }
+    space::simulation(ui, lang, report.simulation.as_ref());
     for warning in &report.warnings {
         let text = if warning == SOLE_COPY_WARNING {
-            lang.text(warning, "سيحرر البرنامج بيانات الأرشيف الأصلي نهائيا.")
+            lang.text(
+                warning,
+                "سيزيل البرنامج بيانات الأرشيف الأصلي نهائيًا لتحرير المساحة.",
+            )
         } else if warning == SPLIT_DELETE_WARNING {
             split_delete_warning(lang)
-        } else if warning
-            == "The estimate gives no credit for released blocks on this filesystem or allocation layout."
-        {
-            lang.text(warning, "حُسبت المساحة المطلوبة دون خصم مساحة من قص الأرشيف.")
         } else {
-            std::borrow::Cow::Borrowed(warning.as_str())
+            locale::preflight_warning(lang, warning)
         };
         ui.colored_label(ui.visuals().warn_fg_color, text);
     }
@@ -2188,7 +2623,7 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
         if report.mode == Mode::Safe {
             ui.colored_label(
                 ui.visuals().error_fg_color,
-                lang.text("Preflight refused", "لم يجتز الأرشيف الفحص"),
+                lang.text("Preflight check failed", "تعذر بدء الاستخراج بعد الفحص"),
             );
             let label = match report.refusal_kind {
                 Some(RefusalKind::OutputExists) => Some(lang.text(
@@ -2197,7 +2632,7 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
                 )),
                 Some(RefusalKind::JournalExists) => Some(lang.text(
                     "There is already a journal for this operation. Open it from Resume.",
-                    "يوجد سجل لهذه العملية. افتحه من تبويب الاستئناف.",
+                    "يوجد سجل لهذه العملية. افتحه من مركز الاستعادة.",
                 )),
                 Some(RefusalKind::FileSizeLimit) => Some(lang.text(
                     "A file exceeds the filesystem's maximum file size.",
@@ -2230,21 +2665,18 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
                 Some(RefusalKind::OutputSpace { .. } | RefusalKind::JournalSpace { .. })
             )
         {
-            ui.label(lang.text(
-                "Choose Safe and check again.",
-                "اختر الوضع الآمن وأعد الفحص.",
-            ));
+            ui.label(lang.text("Choose Safe and check again.", "اختر وضع Safe وأعد الفحص."));
         }
     } else {
         let status = if report.mode == Mode::MaxSpace {
             lang.text(
-                "Accepted: verified cut layout and supported filesystem.",
-                "جاهز للقص بعد التحقق من الأرشيف ونظام الملفات.",
+                "Ready. The archive layout and filesystem support space recovery.",
+                "بنية الأرشيف ونظام الملفات يدعمان تحرير المساحة.",
             )
         } else {
             lang.text(
-                "Accepted: read-only source.",
-                "جاهز. سيبقى المصدر للقراءة فقط.",
+                "Ready. The archive will be opened in read-only mode.",
+                "سيُفتح الأرشيف في وضع القراءة فقط.",
             )
         };
         ui.colored_label(ui.visuals().hyperlink_color, status);
@@ -2253,8 +2685,8 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
 
 fn split_delete_warning(lang: Language) -> std::borrow::Cow<'static, str> {
     lang.text(
-        SPLIT_DELETE_WARNING,
-        "يحذف Max-Space الأجزاء المستهلكة بعد تسجيل القص. يحتفظ بالجزء الأول ويقصّه.",
+        "Eligible parts are deleted when the extraction no longer needs them and records the space released. The first part is deleted after final verification.",
+        "تُحذف الأجزاء المؤهلة عندما تنتهي الحاجة إليها ويسجل البرنامج المساحة المحررة. يُحذف الجزء الأول بعد التحقق النهائي.",
     )
 }
 
@@ -2278,7 +2710,7 @@ fn password_controls(
     {
         let mut loaded = false;
         let (path, parts, journal) = location;
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if ui
                 .add_enabled(
                     !path.as_os_str().is_empty(),
@@ -2307,7 +2739,7 @@ fn password_controls(
                             Err(_) => lang
                                 .text(
                                     "Saved password is not UTF-8",
-                                    "كلمة المرور المحفوظة ليست UTF-8",
+                                    "تعذر قراءة كلمة المرور المحفوظة بترميز UTF-8",
                                 )
                                 .to_string(),
                         }

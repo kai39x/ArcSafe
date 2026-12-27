@@ -531,6 +531,26 @@ fn sparse_release_preserves_eof_and_recovers_at_publication_and_hole_boundaries(
             assert_eq!(&retained[..start as usize], &original[..start as usize]);
             assert_eq!(&retained[end as usize..], &original[end as usize..]);
             assert_eq!(fs::read(job.output.join("second.bin"))?, second);
+            if stop == Boundary::HoleRecorded {
+                let restored = root.path().join(if format == "tar" {
+                    "restored.tar"
+                } else {
+                    "restored.zip"
+                });
+                let recorded = fs::read(journal)?;
+                assert_eq!(restore(journal, &restored)?, 1);
+                let safe = Request {
+                    archive: restored,
+                    output: root.path().join("restored-out"),
+                    journal: None,
+                    mode: Mode::Safe,
+                };
+                extract(&safe, false, None, |_| Ok(()))?;
+                assert_eq!(fs::read(safe.output.join("first.bin"))?, first);
+                assert!(!safe.output.join("second.bin").exists());
+                assert_eq!(fs::read(&job.archive)?, retained);
+                assert_eq!(fs::read(journal)?, recorded);
+            }
             let released = i128::from(before) - i128::from(allocation(&job.archive)?);
             if matches!(
                 stop,
@@ -706,6 +726,23 @@ fn windows_rar_recovers_after_truncation_without_a_cut_record() -> Result<()> {
             let state = verified_checkpoint(journal)?;
             assert_eq!(state["pending"], "Published");
             assert_eq!(state["completed"], 0);
+            let restored = root.path().join("retained.rar");
+            let recorded = fs::read(journal)?;
+            assert_eq!(restore(journal, &restored)?, 1);
+            assert!(fs::read(&restored)?.starts_with(&remaining));
+            assert_eq!(fs::read(&request.archive)?, remaining);
+            assert_eq!(fs::read(journal)?, recorded);
+            let safe = Request {
+                archive: restored,
+                output: root.path().join("restored-out"),
+                journal: None,
+                mode: Mode::Safe,
+            };
+            extract(&safe, false, None, |_| Ok(()))?;
+            assert_eq!(
+                fs::read(safe.output.join(ITEMS[0].0))?,
+                ITEMS[0].1.repeat(512)
+            );
             resume(journal, true, None, |_| Ok(()))?;
             assert_eq!(verified_checkpoint(journal)?["done"], true);
             for &(name, data) in ITEMS {
@@ -1336,6 +1373,65 @@ fn resume_rejects_changed_retained_zip_prefix_after_cut() -> Result<()> {
     Ok(())
 }
 
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn ntfs_zip64_resume_checks_prefix_and_output_when_eof_rolls_back() -> Result<()> {
+    let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    fixture::zip(&job.archive, ITEMS, true, true, None)?;
+    let original = fs::read(&job.archive)?;
+    let journal = job.journal.as_deref().unwrap();
+    kill_at_checkpoint(&job, Boundary::Truncated)?;
+    let prefix = fs::read(&job.archive)?;
+    let mut rolled_back = prefix.clone();
+    rolled_back.resize(original.len(), 0);
+    assert_ne!(blake3::hash(&rolled_back), blake3::hash(&original));
+
+    let mut changed_prefix = rolled_back.clone();
+    changed_prefix[0] ^= 1;
+    fs::write(&job.archive, &changed_prefix)?;
+    let error = resume(journal, true, None, |_| Ok(())).unwrap_err();
+    assert!(format!("{error:#}").contains("Retained archive bytes changed"));
+    assert_eq!(fs::read(&job.archive)?, changed_prefix);
+
+    fs::write(&job.archive, &rolled_back[..original.len() - 1])?;
+    assert!(verified_checkpoint(journal).is_err());
+    fs::write(&job.archive, &rolled_back)?;
+    let (name, expected) = ITEMS[1];
+    let published = job.output.join(name);
+    fs::write(&published, b"SECOND")?;
+    assert!(verified_checkpoint(journal).is_err());
+    let error = resume(journal, true, None, |_| Ok(())).unwrap_err();
+    assert!(format!("{error:#}").contains("Output checksum differs"));
+    assert_eq!(fs::read(&job.archive)?, rolled_back);
+    fs::write(published, expected)?;
+
+    assert_eq!(verified_checkpoint(journal)?["done"], false);
+    assert!(resume(journal, false, None, |_| Ok(())).is_err());
+    assert_eq!(fs::read(&job.archive)?, rolled_back);
+    resume(journal, true, None, |_| Ok(()))?;
+    verify_two(&job)?;
+    assert_eq!(verified_checkpoint(journal)?["done"], true);
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn ntfs_zip64_rejects_tail_damage_without_published_record() -> Result<()> {
+    let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    fixture::zip(&job.archive, ITEMS, true, true, None)?;
+    kill_at_checkpoint(&job, Boundary::Renamed)?;
+    let mut changed = fs::read(&job.archive)?;
+    *changed.last_mut().unwrap() ^= 1;
+    fs::write(&job.archive, &changed)?;
+    let journal = job.journal.as_deref().unwrap();
+    assert!(verified_checkpoint(journal).is_err());
+    assert!(resume(journal, true, None, |_| Ok(())).is_err());
+    assert_eq!(fs::read(&job.archive)?, changed);
+    Ok(())
+}
+
 // Validate both input lengths of a pending Published checkpoint even on hosts
 // where policy prohibits issuing a cut. Only the test builds the shorter image.
 #[test]
@@ -1701,5 +1797,179 @@ fn final_is_rechecked_after_publication_and_before_cut() -> Result<()> {
     .unwrap_err();
     assert!(format!("{error:#}").contains("checksum"));
     assert_eq!(fs::read(&job.archive)?, original);
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn removal_requires_max_space_and_separate_consent() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let mut job = zip_job(root.path(), Mode::Safe);
+    fixture::zip(&job.archive, ITEMS, true, false, None)?;
+    let bytes = fs::read(&job.archive)?;
+    let consent = ExtractionConsent::RemoveAfterVerification;
+    let safe = plan::plan(&job)?;
+    assert!(extract_checked(&job, &safe, consent, None, |_| Ok(())).is_err());
+    assert_eq!(bytes, fs::read(&job.archive)?);
+    job.mode = Mode::MaxSpace;
+    let reviewed = plan::plan(&job)?;
+    assert!(extract_checked(&job, &reviewed, false, None, |_| Ok(())).is_err());
+    assert_eq!(bytes, fs::read(&job.archive)?);
+    let neighbor = root.path().join("sample.zip.002.bak");
+    fs::write(&neighbor, &bytes)?;
+    let mut finished = false;
+    extract_checked(&job, &reviewed, consent, None, |event| {
+        if matches!(event, Event::Finished) {
+            finished = true;
+        }
+        Ok(())
+    })?;
+    assert!(finished && !job.archive.try_exists()?);
+    assert_eq!(bytes, fs::read(&neighbor)?);
+    verify_two(&job)?;
+    assert!(journal_status(job.journal.as_ref().unwrap())?.done);
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn removal_keeps_checkpoint_and_requires_resume_consent() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    fixture::zip(&job.archive, ITEMS, true, false, None)?;
+    let original = job.archive.metadata()?.len();
+    let consent = ExtractionConsent::RemoveAfterVerification;
+    let reviewed = plan::plan(&job)?;
+    let failed = extract_checked_with_checkpoints(
+        &job,
+        &reviewed,
+        consent,
+        None,
+        |_| Ok(()),
+        |point| {
+            ensure!(point != Boundary::CutRecorded, "Interrupted after cut");
+            Ok(())
+        },
+    );
+    assert!(
+        failed
+            .unwrap_err()
+            .to_string()
+            .contains("Interrupted after cut")
+    );
+    let retained = job.archive.metadata()?.len();
+    assert!(retained > 0 && retained < original);
+    let journal = job.journal.as_ref().unwrap();
+    let status = journal_status(journal)?;
+    assert!(!status.done);
+    assert!(resume_checked(journal, &status, false, None, |_| Ok(())).is_err());
+    assert_eq!(retained, job.archive.metadata()?.len());
+    resume_checked(journal, &status, consent, None, |_| Ok(()))?;
+    verify_two(&job)?;
+    assert!(!job.archive.try_exists()?);
+    fs::write(&job.archive, b"replacement")?;
+    assert!(resume_checked(journal, &status, consent, None, |_| Ok(())).is_err());
+    assert_eq!(fs::read(&job.archive)?, b"replacement");
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn removal_rechecks_outputs_before_unlink() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    fixture::zip(&job.archive, ITEMS, false, false, None)?;
+    let reviewed = plan::plan(&job)?;
+    let error = extract_checked_with_checkpoints(
+        &job,
+        &reviewed,
+        ExtractionConsent::RemoveAfterVerification,
+        None,
+        |_| Ok(()),
+        |point| {
+            if point == Boundary::Done {
+                fs::write(job.output.join("first/a.txt"), b"wrong")?;
+            }
+            Ok(())
+        },
+    )
+    .unwrap_err();
+    assert!(error.is::<CleanupFailure>(), "{error:#}");
+    assert!(job.archive.try_exists()?);
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn removal_accepts_download_metadata_but_refuses_extra_payloads() -> Result<()> {
+    for zone in [false, true] {
+        let root = tempfile::tempdir()?;
+        let job = zip_job(root.path(), Mode::MaxSpace);
+        fixture::zip(&job.archive, ITEMS, true, false, None)?;
+        let before = fs::read(&job.archive)?;
+        let stream = if zone { "Zone.Identifier" } else { "extra" };
+        let named = format!("{}:{stream}", job.archive.display());
+        fs::write(&named, b"[ZoneTransfer]\r\nZoneId=3\r\n")?;
+        let reviewed = plan::plan(&job)?;
+        let result = extract_checked(
+            &job,
+            &reviewed,
+            ExtractionConsent::RemoveAfterVerification,
+            None,
+            |_| Ok(()),
+        );
+        if zone {
+            result?;
+            assert!(!job.archive.try_exists()?);
+            verify_two(&job)?;
+        } else {
+            assert!(
+                result
+                    .unwrap_err()
+                    .to_string()
+                    .contains("extra data streams")
+            );
+            assert_eq!(fs::read(&job.archive)?, before);
+            assert!(fs::read(&named)?.starts_with(b"[ZoneTransfer]"));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn removal_finishes_sparse_archives_after_output_verification() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    let data = vec![5; 5 * 1024 * 1024];
+    fixture::zip(&job.archive, &[("big.bin", &data)], false, false, None)?;
+    let reviewed = plan::plan_with_options(
+        &job,
+        plan::ExtractionOptions {
+            hole_punch: true,
+            ..Default::default()
+        },
+    )?;
+    let mut hole = false;
+    extract_checked_with_checkpoints(
+        &job,
+        &reviewed,
+        ExtractionConsent::RemoveAfterVerification,
+        None,
+        |_| Ok(()),
+        |point| {
+            if point == Boundary::HoleRecorded {
+                hole = true;
+                assert!(job.archive.try_exists()?);
+            }
+            Ok(())
+        },
+    )?;
+    assert!(hole && !job.archive.try_exists()?);
+    assert_eq!(fs::read(job.output.join("big.bin"))?, data);
+    let status = diagnose_recovery(job.journal.as_ref().unwrap())
+        .operation
+        .unwrap();
+    assert!(status.done && status.issues.is_empty() && status.source_required.is_empty());
     Ok(())
 }

@@ -9,6 +9,71 @@ use std::{fs, path::Path, sync::Arc};
 
 const ITEMS: &[(&str, &[u8])] = &[("hello.txt", b"hello"), ("nested/world.txt", b"world")];
 
+#[cfg(windows)]
+#[test]
+fn automatic_max_space_streams_stored_and_verifies_the_whole_bzip2_member() -> Result<()> {
+    use arcsafe_core::{Event, ReleaseStrategy};
+    use std::io::Write;
+    use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
+
+    let dir = tempfile::tempdir()?;
+    let req = request(dir.path(), "hybrid.zip", Mode::MaxSpace);
+    let mut stored = vec![0; 32 * 1024 * 1024];
+    let mut compressed = vec![0; 3 * 1024 * 1024];
+    let mut data = blake3::Hasher::new().finalize_xof();
+    data.fill(&mut stored);
+    data.fill(&mut compressed);
+    let mut archive = ZipWriter::new(fs::File::create(&req.archive)?);
+    archive.start_file(
+        "bzip2.bin",
+        SimpleFileOptions::default().compression_method(CompressionMethod::Bzip2),
+    )?;
+    archive.write_all(&compressed)?;
+    archive.start_file(
+        "stored.bin",
+        SimpleFileOptions::default().compression_method(CompressionMethod::Stored),
+    )?;
+    archive.write_all(&stored)?;
+    archive.finish()?.sync_all()?;
+
+    let auto = plan_with_options(
+        &req,
+        ExtractionOptions {
+            auto_max_space: true,
+            ..Default::default()
+        },
+    )?;
+    let ordinary = plan(&req)?;
+    assert!(auto.can_start(), "{:?}", auto.refusal);
+    assert_eq!(
+        auto.space_estimate().budget.unwrap().strategy,
+        ReleaseStrategy::HybridMemberStreaming
+    );
+    assert!(auto.peak_extra_bytes.unwrap() < ordinary.peak_extra_bytes.unwrap());
+    let mut before_publish = false;
+    let mut sample = None;
+    extract_checked(&req, &auto, true, None, |event| {
+        match event {
+            Event::Released {
+                allocated: Some(bytes),
+                ..
+            } if bytes > 0 && !req.output.join("stored.bin").exists() => before_publish = true,
+            Event::SpaceSample(measured) => sample = Some(measured),
+            _ => {}
+        }
+        Ok(())
+    })?;
+    assert!(before_publish && sample.is_some());
+    assert_eq!(fs::read(req.output.join("stored.bin"))?, stored);
+    assert_eq!(fs::read(req.output.join("bzip2.bin"))?, compressed);
+    assert!(
+        arcsafe_core::verified_checkpoint(&auto.journal)?["done"]
+            .as_bool()
+            .unwrap()
+    );
+    Ok(())
+}
+
 #[test]
 fn extract_here_reuses_directories_preserves_source_and_resumes() -> Result<()> {
     let temp = tempfile::tempdir()?;
@@ -317,8 +382,16 @@ fn zip64_aes_authentication_precedes_any_cut_and_survives_resume() -> Result<()>
         ..Default::default()
     };
     assert!(plan_with_credentials(&req, options, None, &[], None).is_err());
-    let review = plan_with_credentials(&req, options, None, &[], Some(password))?;
+    let automatic = ExtractionOptions {
+        auto_max_space: true,
+        ..Default::default()
+    };
+    let review = plan_with_credentials(&req, automatic, None, &[], Some(password))?;
     assert!(review.can_start(), "{:?}", review.refusal);
+    assert_eq!(
+        review.space_estimate().budget.unwrap().strategy,
+        arcsafe_core::ReleaseStrategy::AuthenticatedZip
+    );
     let journal = review.journal.clone();
     assert!(
         arcsafe_core::extract_checked(&req, &review, true, Some(b"wrong"), |_| Ok(())).is_err()
@@ -352,6 +425,22 @@ fn zip64_aes_authentication_precedes_any_cut_and_survives_resume() -> Result<()>
     assert!(format!("{interrupted:#}").contains("Stop after authenticated cut"));
     let retained = fs::read(&req.archive)?;
     assert!(retained.len() < original.len() && original.starts_with(&retained));
+    let recorded = fs::read(&journal)?;
+    let restored = base.path().join("remaining.zip");
+    assert!(arcsafe_core::restore_with_password(&journal, &restored, Some(b"wrong")).is_err());
+    assert!(!restored.exists());
+    assert_eq!(
+        arcsafe_core::restore_with_password(&journal, &restored, Some(password))?,
+        1
+    );
+    let mut zip = zip::ZipArchive::new(fs::File::open(restored)?)?;
+    let mut item = zip.by_name("first.bin")?;
+    assert!(!item.encrypted());
+    let mut contents = Vec::new();
+    std::io::Read::read_to_end(&mut item, &mut contents)?;
+    assert_eq!(contents, first);
+    assert_eq!(fs::read(&req.archive)?, retained);
+    assert_eq!(fs::read(&journal)?, recorded);
     assert!(arcsafe_core::resume(&journal, true, Some(b"wrong"), |_| Ok(())).is_err());
     assert_eq!(fs::read(&req.archive)?, retained);
     arcsafe_core::resume(&journal, true, Some(password), |_| Ok(()))?;
@@ -679,6 +768,25 @@ fn compressed_tar_forward_release_and_resume() -> Result<()> {
         let report = plan_with_options(&req, options)?;
         assert!(report.can_start(), "{codec}: {:?}", report.refusal);
         assert_eq!(report.solid_segment_counts(), (3, 0), "{codec}");
+        let simulation = report.simulation.as_ref().unwrap();
+        assert_eq!(
+            simulation
+                .points
+                .iter()
+                .filter(|point| point.phase == arcsafe_core::SpacePhase::Write)
+                .count(),
+            3
+        );
+        assert_eq!(
+            simulation
+                .points
+                .iter()
+                .any(|point| point.phase == arcsafe_core::SpacePhase::Release),
+            report
+                .estimated_allocated_release
+                .is_some_and(|bytes| bytes > 0),
+            "{codec}"
+        );
         assert_eq!(report.solid_segment_at(0).unwrap().0, 0);
         let failure = extract_checked_with_checkpoints(
             &req,
@@ -709,6 +817,13 @@ fn compressed_tar_forward_release_and_resume() -> Result<()> {
         assert!(!req.output.join("folder/second.bin").exists());
         let restored = dir.path().join("remaining.zip");
         assert_eq!(arcsafe_core::restore(&report.journal, &restored)?, 3);
+        let native = dir.path().join(format!("remaining.tar.{codec}"));
+        let group_start = report.solid_segment_at(1).unwrap().0 as usize;
+        let journal_before = fs::read(&report.journal)?;
+        assert_eq!(arcsafe_core::restore(&report.journal, &native)?, 3);
+        assert_eq!(fs::read(&native)?, original[group_start..]);
+        assert_eq!(fs::read(&req.archive)?, retained);
+        assert_eq!(fs::read(&report.journal)?, journal_before);
         arcsafe_core::resume(&report.journal, true, None, |_| Ok(()))?;
         for (name, payload) in items.iter().filter(|(name, _)| !name.ends_with('/')) {
             assert_eq!(fs::read(req.output.join(name))?, *payload);

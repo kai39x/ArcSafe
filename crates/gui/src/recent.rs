@@ -8,7 +8,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const LIMIT: usize = 20;
 const FILE_NAME: &str = "recent.json";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,7 +56,6 @@ pub fn remember(dir: &Path, operation: &Operation) -> Result<()> {
     update(dir, |operations| {
         operations.retain(|op| op.journal != operation.journal);
         operations.insert(0, operation.clone());
-        operations.truncate(LIMIT);
     })
 }
 

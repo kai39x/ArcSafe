@@ -1,4 +1,4 @@
-use arcsafe_core::Mode;
+use arcsafe_core::smart::ExtractionMode;
 use std::{ffi::OsString, path::PathBuf};
 
 #[cfg(windows)]
@@ -17,11 +17,11 @@ pub enum Action {
 }
 
 impl Action {
-    pub fn mode(self, preferred: Mode) -> Mode {
+    pub fn mode(self, preferred: ExtractionMode) -> ExtractionMode {
         match self {
-            Self::MaxSpace => Mode::MaxSpace,
+            Self::MaxSpace => ExtractionMode::MaxSpace,
             Self::Folder => preferred,
-            Self::Safe | Self::Check | Self::Here | Self::HereKeepArchive => Mode::Safe,
+            Self::Safe | Self::Check | Self::Here | Self::HereKeepArchive => ExtractionMode::Safe,
         }
     }
 }
@@ -104,8 +104,21 @@ mod tests {
 
     #[test]
     fn here_always_keeps_the_archive_and_folder_uses_the_preference() {
-        assert_eq!(Action::Here.mode(Mode::MaxSpace), Mode::Safe);
-        assert_eq!(Action::HereKeepArchive.mode(Mode::MaxSpace), Mode::Safe);
-        assert_eq!(Action::Folder.mode(Mode::MaxSpace), Mode::MaxSpace);
+        assert_eq!(
+            Action::Here.mode(ExtractionMode::MaxSpace),
+            ExtractionMode::Safe
+        );
+        assert_eq!(
+            Action::HereKeepArchive.mode(ExtractionMode::Smart),
+            ExtractionMode::Safe
+        );
+        assert_eq!(
+            Action::Safe.mode(ExtractionMode::Smart),
+            ExtractionMode::Safe
+        );
+        assert_eq!(
+            Action::Folder.mode(ExtractionMode::Smart),
+            ExtractionMode::Smart
+        );
     }
 }

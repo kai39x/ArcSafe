@@ -252,6 +252,10 @@ fn prove_layout(
         .map(|h| h.central)
         .min()
         .context("Missing central directory")?;
+    // Local records and the central directory are two distant streams on disk.
+    // Keep a bounded window of central bytes while walking local headers.
+    let mut central_window = vec![0; (headers.len().saturating_mul(46)).clamp(46, 64 * 1024)];
+    let mut cached = 0..0;
     let mut previous_end = 0;
     for idx in order {
         let h = &headers[idx];
@@ -273,11 +277,21 @@ fn prove_layout(
             h.local >= previous_end && h.local < h.data && end <= central,
             "ZIP entry extents overlap or cross the central directory"
         );
-        file.seek(SeekFrom::Start(h.central))?;
-        let mut c = [0u8; 46];
-        file.read_exact(&mut c)?;
+        let central_end = h
+            .central
+            .checked_add(46)
+            .context("ZIP central offset overflow")?;
+        ensure!(central_end <= len, "Truncated ZIP central header");
+        if h.central < cached.start || central_end > cached.end {
+            let count = (len - h.central).min(central_window.len() as u64);
+            file.seek(SeekFrom::Start(h.central))?;
+            file.read_exact(&mut central_window[..count as usize])?;
+            cached = h.central..h.central + count;
+        }
+        let offset = (h.central - cached.start) as usize;
+        let c = &central_window[offset..offset + 46];
         ensure!(
-            &c[..4] == b"PK\x01\x02" && word(&c, 34) == 0,
+            &c[..4] == b"PK\x01\x02" && word(c, 34) == 0,
             "ZIP entry has an unsupported central directory record"
         );
         file.seek(SeekFrom::Start(h.local))?;
@@ -286,7 +300,7 @@ fn prove_layout(
         let flags = word(&l, 6);
         ensure!(
             &l[..4] == b"PK\x03\x04"
-                && flags == word(&c, 8)
+                && flags == word(c, 8)
                 && flags & !(if h.encrypted { 0x080f } else { 0x080e }) == 0
                 && (flags & 1 != 0) == h.encrypted
                 && word(&l, 8)
@@ -295,7 +309,7 @@ fn prove_layout(
                     } else {
                         h.method
                     }
-                && word(&c, 10)
+                && word(c, 10)
                     == if h.encrypted {
                         ZIP_AES_METHOD
                     } else {
@@ -306,7 +320,7 @@ fn prove_layout(
         let n = usize::from(word(&l, 26));
         ensure!(
             n == h.raw_name.len()
-                && n == usize::from(word(&c, 28))
+                && n == usize::from(word(c, 28))
                 && h.local.checked_add(30 + n as u64 + u64::from(word(&l, 28))) == Some(h.data),
             "ZIP local name or data offset disagrees with the central directory"
         );
@@ -318,7 +332,7 @@ fn prove_layout(
             let packed = dword(&l, 18);
             let size = dword(&l, 22);
             ensure!(
-                crc == dword(&c, 16)
+                crc == dword(c, 16)
                     && (packed == u32::MAX || u64::from(packed) == h.compressed)
                     && (size == u32::MAX || u64::from(size) == entries[idx].size),
                 "ZIP local and central sizes or checksums disagree"
@@ -327,13 +341,13 @@ fn prove_layout(
         if h.encrypted {
             let mut local_extra = vec![0; usize::from(word(&l, 28))];
             file.read_exact(&mut local_extra)?;
-            let mut central_extra = vec![0; usize::from(word(&c, 30))];
+            let mut central_extra = vec![0; usize::from(word(c, 30))];
             file.seek(SeekFrom::Start(h.central + 46 + n as u64))?;
             file.read_exact(&mut central_extra)?;
             let member = AesMember::new(
                 &h.raw_name,
                 flags,
-                dword(&c, 16),
+                dword(c, 16),
                 &local_extra,
                 &central_extra,
             )?;

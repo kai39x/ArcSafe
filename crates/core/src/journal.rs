@@ -6,7 +6,7 @@ use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{File, OpenOptions},
-    io::{Read, Seek, SeekFrom, Write},
+    io::{BufReader, Read, Seek, SeekFrom, Write},
     path::Path,
 };
 
@@ -28,6 +28,7 @@ const COMPRESSED_TAR_MAGIC: &[u8; 9] = b"ARCSAFE\x11\n";
 const SINGLE_COMPRESSED_MAGIC: &[u8; 9] = b"ARCSAFE\x12\n";
 const EXTENDED_FORMAT_MAGIC: &[u8; 9] = b"ARCSAFE\x13\n";
 const WINDOWS_VOLUME_MAGIC: &[u8; 9] = b"ARCSAFE\x14\n";
+const SPLIT_RAR_STREAM_MAGIC: &[u8; 9] = b"ARCSAFE\x15\n";
 const ENCRYPTED_MAGIC: &[u8; 9] = b"ARCSAFE\x0f\n";
 const ADAPTIVE_MAGIC: &[u8; 9] = b"ARCSAFE\x0d\n";
 const MAX_FRAME: usize = 192 * 1024 * 1024;
@@ -212,6 +213,9 @@ impl State {
                 );
                 self.length = end;
                 self.allocated = allocated;
+                if plan.split_rar_stream() {
+                    self.hole_bytes = 0;
+                }
                 self.complete()?;
             }
             Record::Hole {
@@ -272,7 +276,7 @@ impl State {
                         && chunk + 1 < chunks.len(),
                     "Invalid streamed range release"
                 );
-                let (start, end) = crate::plan::chunk_hole(&plan.entries[index], chunks, chunk)?;
+                let (start, end) = plan.stream_hole(index, chunk)?;
                 self.hole_bytes = self
                     .hole_bytes
                     .checked_add(end - start)
@@ -318,8 +322,7 @@ impl State {
                     "Invalid adaptive batch release"
                 );
                 for chunk in self.stream_count..end {
-                    let (start, stop) =
-                        crate::plan::chunk_hole(&plan.entries[index], chunks, chunk)?;
+                    let (start, stop) = plan.stream_hole(index, chunk)?;
                     self.hole_bytes = self
                         .hole_bytes
                         .checked_add(stop - start)
@@ -401,6 +404,8 @@ impl State {
 }
 
 pub struct Journal {
+    magic: &'static [u8; 9],
+    pub(crate) entry_count: usize,
     file: File,
     previous: [u8; FRAME_DIGEST],
     valid_end: u64,
@@ -409,20 +414,65 @@ pub struct Journal {
 }
 
 impl Journal {
+    pub(crate) fn trailing_bytes(&self) -> Result<u64> {
+        self.file
+            .metadata()?
+            .len()
+            .checked_sub(self.valid_end)
+            .context("Journal changed while reading")
+    }
+
+    pub(crate) fn prefix_end(&self) -> u64 {
+        self.valid_end
+    }
+
+    pub(crate) fn prefix_digest(&self) -> [u8; FRAME_DIGEST] {
+        self.previous
+    }
+
+    pub(crate) fn backup_and_trim(&mut self, backup: &Path) -> Result<u64> {
+        let size = self.trailing_bytes()?;
+        ensure!(size != 0, "There is no incomplete journal tail to repair");
+        let parent = backup.parent().context("Missing journal backup parent")?;
+        let mut temp = tempfile::NamedTempFile::new_in(parent)?;
+        let before = self.file.metadata()?;
+        fsops::identity_matches(&self.file, &self.plan.journal)?;
+        self.file.rewind()?;
+        let copied = std::io::copy(&mut self.file, &mut temp)?;
+        ensure!(
+            copied == before.len(),
+            "Journal changed while making its backup"
+        );
+        temp.as_file().sync_all()?;
+        temp.persist_noclobber(backup)
+            .map_err(|error| error.error)
+            .context("Cannot publish journal backup")?;
+        fsops::sync_dir(parent)?;
+        fsops::identity_matches(&self.file, &self.plan.journal)?;
+        let after = self.file.metadata()?;
+        ensure!(
+            after.len() == before.len() && after.modified()? == before.modified()?,
+            "Journal changed while making its backup"
+        );
+        self.file.set_len(self.valid_end)?;
+        self.sync_all()?;
+        Ok(size)
+    }
+
     pub fn create(plan: Plan) -> Result<Self> {
         plan.validate()?;
         let parent = plan.journal.parent().context("Missing journal parent")?;
         let magic = journal_magic(&plan);
-        let initial = serde_json::to_vec(&plan)?;
+        let initial = encode_frame(&plan)?;
         plan.options.check_keep_free(
             parent,
-            magic.len() as u64 + frame_size(initial.len()),
+            magic.len() as u64 + frame_size(initial.len() - 4),
             true,
         )?;
         let mut temp = tempfile::NamedTempFile::new_in(parent)?;
         fs2::FileExt::try_lock_exclusive(temp.as_file())?;
         temp.write_all(magic)?;
-        let previous = write_frame(&mut temp, magic, &[0; FRAME_DIGEST], &initial, || Ok(()))?;
+        let previous = write_frame(&mut temp, magic, &[0; FRAME_DIGEST], initial, || Ok(()))?;
         temp.as_file().sync_all()?;
         let valid_end = temp.stream_position()?;
         let file = temp
@@ -432,6 +482,8 @@ impl Journal {
         fsops::sync_dir(parent)?;
         let state = State::new(&plan);
         Ok(Self {
+            magic,
+            entry_count: plan.entry_count(),
             file,
             previous,
             valid_end,
@@ -475,16 +527,22 @@ impl Journal {
                 || &magic == COMPRESSED_TAR_MAGIC
                 || &magic == SINGLE_COMPRESSED_MAGIC
                 || &magic == EXTENDED_FORMAT_MAGIC
-                || &magic == WINDOWS_VOLUME_MAGIC,
+                || &magic == WINDOWS_VOLUME_MAGIC
+                || &magic == SPLIT_RAR_STREAM_MAGIC,
             "Unknown journal format"
         );
         let file_len = file.metadata()?.len();
         let mut previous = [0u8; FRAME_DIGEST];
-        let bytes = read_frame(&mut file, &magic, file_len, &mut previous)?
+        let mut reader = BufReader::with_capacity(64 * 1024, &mut file);
+        let mut valid_end = magic.len() as u64;
+        let bytes = read_frame(&mut reader, &magic, file_len - valid_end, &mut previous)?
             .context("Journal plan is incomplete")?;
+        valid_end += frame_size(bytes.len());
         let plan: Plan = serde_json::from_slice(&bytes)?;
+        drop(bytes);
+        let expected_magic = journal_magic(&plan);
         ensure!(
-            &magic == journal_magic(&plan),
+            &magic == expected_magic,
             "Journal plan does not match its format version"
         );
         ensure!(
@@ -493,12 +551,15 @@ impl Journal {
         );
         plan.validate()?;
         let mut state = State::new(&plan);
-        let mut valid_end = file.stream_position()?;
-        while let Some(bytes) = read_frame(&mut file, &magic, file_len, &mut previous)? {
+        while let Some(bytes) =
+            read_frame(&mut reader, &magic, file_len - valid_end, &mut previous)?
+        {
             state.apply(serde_json::from_slice(&bytes)?, &plan)?;
-            valid_end = file.stream_position()?;
+            valid_end += frame_size(bytes.len());
         }
         Ok(Self {
+            magic: expected_magic,
+            entry_count: plan.entry_count(),
             file,
             previous,
             valid_end,
@@ -521,8 +582,9 @@ impl Journal {
         checkpoint: &mut dyn FnMut(crate::engine::Boundary) -> Result<()>,
     ) -> Result<()> {
         use crate::engine::Boundary;
-        let bytes = serde_json::to_vec(&record)?;
-        self.check_frame_space(bytes.len())?;
+        let bytes = encode_frame(&record)?;
+        self.check_frame_space(bytes.len() - 4)?;
+        let end = self.valid_end + frame_size(bytes.len() - 4);
         // Repair only a partial trailing frame. A complete bad digest is
         // treated as corruption, even for the last record.
         if self.file.metadata()?.len() != self.valid_end {
@@ -531,17 +593,14 @@ impl Journal {
         }
         self.file.seek(SeekFrom::Start(self.valid_end))?;
         checkpoint(Boundary::JournalBeforeWrite)?;
-        self.previous = write_frame(
-            &mut self.file,
-            journal_magic(&self.plan),
-            &self.previous,
-            &bytes,
-            || checkpoint(Boundary::JournalMidWrite),
-        )?;
+        let next_digest = write_frame(&mut self.file, self.magic, &self.previous, bytes, || {
+            checkpoint(Boundary::JournalMidWrite)
+        })?;
         checkpoint(Boundary::JournalBeforeSync)?;
         self.sync_all()?;
         checkpoint(Boundary::JournalAfterSync)?;
-        self.valid_end = self.file.stream_position()?;
+        self.valid_end = end;
+        self.previous = next_digest;
         self.state.apply(record, &self.plan)
     }
 
@@ -581,6 +640,8 @@ fn journal_magic(plan: &Plan) -> &'static [u8; 9] {
         AES_CUT_MAGIC
     } else if plan.encrypted {
         ENCRYPTED_MAGIC
+    } else if plan.split_rar_stream() {
+        SPLIT_RAR_STREAM_MAGIC
     } else if plan.options.rar_split
         || plan.volumes.as_ref().is_some_and(|v| v.explicit_paths())
         || (plan.rar_cut.is_some()
@@ -635,35 +696,41 @@ fn frame_hash(
     *hash.finalize().as_bytes()
 }
 
+fn encode_frame(value: &impl Serialize) -> Result<Vec<u8>> {
+    let mut frame = vec![0; 4];
+    serde_json::to_writer(&mut frame, value)?;
+    let size = frame.len() - 4;
+    ensure!(
+        (1..=MAX_FRAME).contains(&size),
+        "Journal record exceeds the size limit"
+    );
+    frame[..4].copy_from_slice(&(size as u32).to_le_bytes());
+    Ok(frame)
+}
+
 fn write_frame(
     file: &mut impl Write,
     magic: &[u8; 9],
     previous: &[u8; FRAME_DIGEST],
-    bytes: &[u8],
+    frame: Vec<u8>,
     mid_write: impl FnOnce() -> Result<()>,
 ) -> Result<[u8; FRAME_DIGEST]> {
-    ensure!(
-        !bytes.is_empty() && bytes.len() <= MAX_FRAME,
-        "Journal record exceeds the size limit"
-    );
-    let size = (bytes.len() as u32).to_le_bytes();
-    let hash = frame_hash(magic, previous, &size, bytes);
-    file.write_all(&size)?;
-    file.write_all(bytes)?;
+    let (size, bytes) = frame
+        .split_first_chunk::<4>()
+        .context("Missing frame length")?;
+    let hash = frame_hash(magic, previous, size, bytes);
+    file.write_all(&frame)?;
     mid_write()?;
     file.write_all(&hash)?;
     Ok(hash)
 }
 
 fn read_frame(
-    file: &mut File,
+    file: &mut impl Read,
     magic: &[u8; 9],
-    len: u64,
+    available: u64,
     previous: &mut [u8; FRAME_DIGEST],
 ) -> Result<Option<Vec<u8>>> {
-    let available = len
-        .checked_sub(file.stream_position()?)
-        .context("Journal changed while reading")?;
     if available < 4 {
         return Ok(None);
     }

@@ -1,5 +1,5 @@
 use std::{borrow::Cow, path::Path};
-use unicode_bidi::{BidiInfo, Level};
+use unicode_bidi::{BidiClass, BidiInfo, Level, bidi_class};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -7,6 +7,8 @@ pub enum Language {
     #[default]
     English,
     Arabic,
+    Spanish,
+    French,
 }
 
 impl Language {
@@ -14,11 +16,20 @@ impl Language {
         self == Self::Arabic
     }
 
+    #[cfg(windows)]
+    pub fn logical<'a>(self, en: &'a str, ar: &'a str) -> &'a str {
+        if self.arabic() {
+            ar
+        } else {
+            crate::translations::translate(self, en)
+        }
+    }
+
     pub fn text<'a>(self, en: &'a str, ar: &str) -> Cow<'a, str> {
         if self.arabic() {
             Cow::Owned(ar.lines().map(visual_arabic).collect::<Vec<_>>().join("\n"))
         } else {
-            Cow::Borrowed(en)
+            Cow::Borrowed(crate::translations::translate(self, en))
         }
     }
 
@@ -26,18 +37,20 @@ impl Language {
         let arabic = match message {
             crate::explorer::INVALID_SELECTION => "اختر أرشيفًا واحدًا بمسار كامل من المستكشف.",
             "Reading archive metadata and checking free space…" => {
-                "جار فحص الأرشيف والمساحة المتاحة…"
+                "جارٍ فحص الأرشيف والمساحة المتاحة…"
             }
-            "Reading archive contents…" => "جار قراءة محتويات الأرشيف…",
-            "Preparing selection to drag…" => "جار تجهيز الملفات المحددة للسحب…",
+            "Reading archive contents…" => "جارٍ قراءة محتويات الأرشيف…",
+            "Scanning archive…" => "جارٍ فحص الأرشيف…",
+            "Recovering verified files…" => "جارٍ إنقاذ الملفات التي اجتازت التحقق…",
+            "Preparing selection to drag…" => "جارٍ تجهيز الملفات المحددة للسحب…",
             "Selection copied." => "نُسخت الملفات المحددة.",
             "Drop the selection into an Explorer folder." => {
                 "أفلت الملفات المحددة داخل مجلد في مستكشف ويندوز."
             }
-            "Checking archive integrity…" => "جار فحص سلامة الأرشيف…",
+            "Checking archive integrity…" => "جارٍ فحص سلامة الأرشيف…",
             "The ZIP requires a password" => "أدخل كلمة مرور الأرشيف لإكمال الفحص.",
             "The archive was readable, but independent checksums could not cover all payload data" => {
-                "تمت قراءة الأرشيف.\nمجاميع التحقق المتاحة لا تغطي كل البيانات."
+                "أمكن قراءة الأرشيف، لكن بصمات التحقق المتاحة لا تغطي جميع بياناته."
             }
             "Selection changed. Check archive and disk space again." => {
                 "تغيّر التحديد. أعد فحص الأرشيف والمساحة."
@@ -45,16 +58,19 @@ impl Language {
             "The archive changed since preview. Preview its contents again" => {
                 "تغيّر الأرشيف منذ المعاينة. أعد فتح محتوياته."
             }
-            "Checking journal…" => "جار فحص سجل الاستئناف…",
+            "Checking journal…" => "جارٍ فحص سجل الاستئناف…",
             "Checking the checkpoint and cleaning staging…" => {
-                "جار فحص نقطة التوقف وتنظيف الملفات المؤقتة…"
+                "جارٍ فحص نقطة التوقف وتنظيف الملفات المؤقتة…"
             }
-            "Validating the source and journal…" => "جار التحقق من المصدر والسجل…",
-            "Verifying archive checksums…" => "جار التحقق من بصمات الأرشيف…",
+            "Validating the source and journal…" => "جارٍ التحقق من المصدر والسجل…",
+            "Verifying archive checksums…" => "جارٍ التحقق من بصمات الأرشيف…",
+            "Verifying extracted files before deleting the archive…" => {
+                "جارٍ التحقق من الملفات المستخرجة قبل حذف الأرشيف…"
+            }
             "Source checksum mismatch" => "بصمة الأرشيف لا تطابق البصمة المتوقعة",
-            "Extracting…" => "جار الاستخراج…",
-            "Waiting for disk space…" => "في انتظار توفر مساحة القرص…",
-            crate::STOPPED_MESSAGE => "توقفت العملية بأمان. اضغط استئناف للمتابعة.",
+            "Extracting…" => "جارٍ الاستخراج…",
+            "Waiting for disk space…" => "في انتظار توفر مساحة كافية على القرص…",
+            crate::STOPPED_MESSAGE => "توقفت العملية بأمان. اضغط على «استئناف الاستخراج» للمتابعة.",
             "The journal does not match this recent extraction" => {
                 "السجل لا يطابق عملية الاستخراج المحددة."
             }
@@ -66,10 +82,97 @@ impl Language {
             }
             "Extraction complete" => "اكتمل الاستخراج",
             "Stopping at the next checkpoint…" => "سيتوقف الاستخراج عند نقطة الحفظ التالية…",
-            other => return Cow::Borrowed(other),
+            other => return diagnostic(other),
         };
         self.text(message, arabic)
     }
+}
+
+pub fn preflight_warning(lang: Language, warning: &str) -> Cow<'_, str> {
+    let (en, ar) = match warning {
+        "Experimental ZIP AES: every member is authenticated before the first cut and again before publication. The password is required for resume." => {
+            (
+                "ZIP AES support is experimental. ArcSafe authenticates every item before removing archive data and again before saving the extracted files.\nYou need the password to resume.",
+                "دعم ZIP AES تجريبي. يتحقق ArcSafe من أصالة كل عنصر قبل إزالة بيانات الأرشيف، ومرة أخرى قبل حفظ الملفات المستخرجة.\nتحتاج إلى كلمة المرور للاستئناف.",
+            )
+        }
+        "TAR contains no payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight cannot be detected." => {
+            (
+                "TAR has no checksum for file data. ArcSafe compares against a BLAKE3 checksum calculated during the initial check.\nThis cannot detect damage that was already present.",
+                "لا يحتوي TAR على بصمة تحقق لبيانات الملفات. يستخدم ArcSafe بصمة BLAKE3 يحسبها أثناء الفحص الأولي.\nلا يكشف هذا الإجراء التلف الذي كان موجودًا قبل الفحص.",
+            )
+        }
+        "This container has no independently verified payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight may not be detected." => {
+            (
+                "This archive has no independently verified checksum for file data. ArcSafe compares against a BLAKE3 checksum calculated during the initial check.\nDamage that was already present may go undetected.",
+                "لا توجد بصمة تحقق مستقلة لبيانات الملفات في هذا الأرشيف. يستخدم ArcSafe بصمة BLAKE3 يحسبها أثناء الفحص الأولي.\nقد يتعذر اكتشاف التلف الذي كان موجودًا قبل الفحص.",
+            )
+        }
+        "Experimental compressed TAR release uses independently checksummed streams and complete TAR entry groups. A single stream needs all its output before release. Source EOF is preserved." => {
+            (
+                "Experimental compressed TAR extraction frees disk space after processing complete groups of entries. A single compression stream must finish before it can free space.\nThe archive file keeps its original length.",
+                "يحرر وضع الاستخراج التجريبي لأرشيف TAR المضغوط مساحة القرص بعد معالجة مجموعات كاملة من عناصره.\nيجب إكمال فك ضغط كل تدفق قبل تحرير مساحته. يبقى طول ملف الأرشيف كما هو.",
+            )
+        }
+        "7z streaming uses verified LZMA2 dictionary resets at member boundaries. Other blocks use whole-block release. Physical source lengths are preserved." => {
+            (
+                "7z can release space between files where the LZMA2 dictionary resets. Other blocks release space after the entire block is extracted.\nThe archive files keep their original lengths.",
+                "يمكن تحرير مساحة بين ملفات 7z عند إعادة ضبط قاموس LZMA2. تتحرر مساحة الكتل الأخرى بعد استخراجها بالكامل.\nتبقى أطوال ملفات الأرشيف كما هي.",
+            )
+        }
+        "Experimental single compressed file release uses independently checksummed compression units. A single unit needs its entire decoded output before release. Keep the verified staging file and journal for resume." => {
+            (
+                "Experimental extraction frees space after each compression unit is fully decoded and verified.\nKeep the verified temporary file and journal to resume.",
+                "يحرر وضع الاستخراج التجريبي المساحة بعد فك كل وحدة ضغط بالكامل والتحقق منها.\nاحتفظ بالملف المؤقت الذي اجتاز التحقق وبسجل الاستئناف لتتمكن من المتابعة.",
+            )
+        }
+        "Large split Stored RAR members release aligned source ranges after each verified staging checkpoint. Keep the staging file and journal for resume. Consumed volumes are deleted after the completed member is published." => {
+            (
+                "For large files stored without compression in split RAR archives, ArcSafe frees space at verified checkpoints.\nIt deletes consumed parts after saving the completed file. Keep the temporary file and the journal to resume.",
+                "يحرر ArcSafe المساحة عند نقاط الحفظ التي اجتازت التحقق، للملفات الكبيرة المخزنة دون ضغط في أرشيف RAR مقسم.\nيحذف الأجزاء التي انتهت الحاجة إليها بعد حفظ الملف كاملًا. احتفظ بالملف المؤقت والسجل للاستئناف.",
+            )
+        }
+        "Streaming preflight verified the payloads and indexed restartable checkpoints." => (
+            "The check verified the archive data and identified points where extraction can resume.",
+            "تحقق البرنامج من بيانات الأرشيف وحدد نقاط الحفظ التي يمكن الاستئناف منها.",
+        ),
+        "Streaming estimates credit conservative aligned release. Each batch checks actual available space before writing." => {
+            (
+                "The estimate uses a conservative amount of expected disk space recovery. ArcSafe checks the actual free space before writing each batch.",
+                "يحتسب التقدير مقدارًا تحفظيًا للمساحة التي يمكن تحريرها. يتحقق ArcSafe من المساحة المتاحة فعليًا قبل كتابة كل دفعة.",
+            )
+        }
+        "Sparse release preserves archive length and zeroes only aligned published payload ranges. Free-space budgeting does not credit future holes." => {
+            (
+                "ArcSafe frees disk space inside the archive after saving the corresponding extracted data. The archive file keeps its original length.\nThe estimate excludes space that could be freed later.",
+                "يحرر ArcSafe مساحة داخل الأرشيف بعد حفظ البيانات المستخرجة المقابلة. يبقى طول ملف الأرشيف كما هو.\nلا يشمل التقدير أي مساحة قد تتحرر لاحقًا.",
+            )
+        }
+        "The estimate gives no credit for released blocks on this filesystem or allocation layout." => {
+            (
+                "The estimate excludes potential space savings on this filesystem or archive allocation layout.",
+                "لا يشمل التقدير أي مساحة يمكن تحريرها مع نظام الملفات هذا أو مع طريقة تخصيص مساحة الأرشيف الحالية.",
+            )
+        }
+        other => return diagnostic(other),
+    };
+    lang.text(en, ar)
+}
+
+pub fn technical_details(ui: &mut eframe::egui::Ui, lang: Language, details: &str) {
+    if !details.is_empty() {
+        ui.collapsing(
+            lang.text("Technical details", "التفاصيل الفنية"),
+            |ui| {
+                ui.label(diagnostic(details));
+            },
+        );
+    }
+}
+
+pub fn error(ui: &mut eframe::egui::Ui, lang: Language, en: &str, ar: &str, details: &str) {
+    ui.colored_label(ui.visuals().error_fg_color, lang.text(en, ar));
+    technical_details(ui, lang, details);
 }
 
 pub fn file_name(path: &Path) -> Cow<'_, str> {
@@ -112,14 +215,25 @@ fn visual_arabic(text: &str) -> String {
 }
 
 fn shape_line(text: &str, direction: Option<Level>) -> String {
-    let chars: Vec<char> = text.chars().collect();
+    let mut clusters: Vec<(char, String)> = Vec::new();
+    for ch in text.chars() {
+        if bidi_class(ch) == BidiClass::NSM
+            && let Some((_, marks)) = clusters.last_mut()
+        {
+            marks.push(ch);
+        } else {
+            clusters.push((ch, String::new()));
+        }
+    }
+
     let mut shaped = String::with_capacity(text.len());
+    let mut marks_by_glyph = Vec::with_capacity(clusters.len());
     let mut i = 0;
-    while let Some(&ch) = chars.get(i) {
+    while let Some(&(ch, _)) = clusters.get(i) {
         let cell = forms(ch);
-        let previous = i > 0 && forms(chars[i - 1])[2] != '\0' && cell[1] != '\0';
+        let previous = i > 0 && forms(clusters[i - 1].0)[2] != '\0' && cell[1] != '\0';
         if ch == 'ل' {
-            let ligature = match chars.get(i + 1) {
+            let ligature = match clusters.get(i + 1).map(|next| next.0) {
                 Some('آ') => Some(['ﻵ', 'ﻶ']),
                 Some('أ') => Some(['ﻷ', 'ﻸ']),
                 Some('إ') => Some(['ﻹ', 'ﻺ']),
@@ -128,20 +242,44 @@ fn shape_line(text: &str, direction: Option<Level>) -> String {
             };
             if let Some(ligature) = ligature {
                 shaped.push(ligature[usize::from(previous)]);
+                let mut marks = std::mem::take(&mut clusters[i].1);
+                marks.push_str(&clusters[i + 1].1);
+                marks_by_glyph.push(marks);
                 i += 2;
                 continue;
             }
         }
-        let following =
-            cell[2] != '\0' && chars.get(i + 1).is_some_and(|&next| forms(next)[1] != '\0');
+        let following = cell[2] != '\0'
+            && clusters
+                .get(i + 1)
+                .is_some_and(|next| forms(next.0)[1] != '\0');
         let form = cell[usize::from(previous) + 2 * usize::from(following)];
         shaped.push(if form == '\0' { ch } else { form });
+        marks_by_glyph.push(std::mem::take(&mut clusters[i].1));
         i += 1;
     }
 
     let bidi = BidiInfo::new(&shaped, direction);
     bidi.paragraphs.first().map_or_else(String::new, |para| {
-        bidi.reorder_line(para, para.range.clone()).into_owned()
+        // egui draws visual order. Keep marks attached to their base letter
+        // and mirror common RTL brackets (UAX #9 L3 and L4).
+        let levels = bidi.reordered_levels_per_char(para, para.range.clone());
+        let glyphs: Vec<_> = shaped.chars().collect();
+        let mut line = String::with_capacity(text.len());
+        for i in BidiInfo::reorder_visual(&levels) {
+            if glyphs[i] == '\u{200e}' {
+                continue;
+            }
+            line.push(match (levels[i].is_rtl(), glyphs[i]) {
+                (true, '(') => ')',
+                (true, ')') => '(',
+                (true, '[') => ']',
+                (true, ']') => '[',
+                (_, ch) => ch,
+            });
+            line.push_str(&marks_by_glyph[i]);
+        }
+        line
     })
 }
 
@@ -200,11 +338,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn mirrors_only_rtl_brackets_in_display_labels() {
+        assert!(visual_arabic("السجل (اختياري)").starts_with('('));
+        assert!(visual_arabic("الملف [ZIP]").starts_with("[ZIP]"));
+        assert!(visual_arabic("الملف name (2).zip").contains("name (2).zip"));
+    }
+
+    #[test]
     fn shapes_arabic_and_keeps_latin_and_numbers_in_order() {
         assert_eq!(visual_arabic("سلام"), "ﻡﻼﺳ");
         let text = visual_arabic("تم فحص ZIP 123");
         assert!(text.starts_with("ZIP 123"));
         assert!(!text.contains("فحص"));
+        let size = visual_arabic("هامش \u{200e}8 MiB");
+        assert!(size.starts_with("8 MiB"));
+        assert!(!size.contains('\u{200e}'));
         assert_eq!(Language::English.text("Safe", "آمن"), "Safe");
+    }
+
+    #[test]
+    fn vowel_marks_preserve_joining_and_follow_their_letter() {
+        assert_eq!(visual_arabic("بِسْم"), "ﻢﺴْﺑِ");
+        assert_eq!(visual_arabic("سَلَام"), "ﻡﻼَﺳَ");
     }
 }

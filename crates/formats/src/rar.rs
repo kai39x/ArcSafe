@@ -90,6 +90,14 @@ impl RarCut {
         Ok(())
     }
 
+    /// An independent end record can terminate a retained single-volume prefix.
+    /// Quick Open and other stripped auxiliary regions are excluded.
+    pub fn native_footer(&self, original: u64) -> Option<&[u8]> {
+        (self.split.is_none()
+            && self.member_end.checked_add(self.footer.len() as u64) == Some(original))
+        .then_some(self.footer.as_slice())
+    }
+
     pub fn first_member_offset(&self) -> u64 {
         self.prefix_len
     }

@@ -10,7 +10,7 @@ use std::{
     time::SystemTime,
 };
 
-const MAX_VOLUMES: usize = 256;
+pub(crate) const MAX_VOLUMES: usize = 256;
 
 pub(crate) type NtfsPartId = (String, u64);
 
@@ -162,7 +162,9 @@ impl Volumes {
         let Some((kind, ordered)) = discover(path)? else {
             return Ok(None);
         };
-        Ok(Some(Self::open_parts(kind, ordered, false, false, false)?))
+        Ok(Some(Self::open_parts(
+            kind, ordered, false, false, false, false,
+        )?))
     }
 
     pub fn open_explicit_rar(path: &Path, extra: &[PathBuf]) -> Result<Self> {
@@ -209,18 +211,25 @@ impl Volumes {
             false,
             false,
             false,
+            false,
         )?;
         volumes.explicit_paths = true;
         Ok(volumes)
     }
 
-    pub fn open_reviewed_rar(stamps: &[PartStamp], write: bool, delete: bool) -> Result<Self> {
+    pub fn open_reviewed_rar(
+        stamps: &[PartStamp],
+        write: bool,
+        delete: bool,
+        remove_after: bool,
+    ) -> Result<Self> {
         let mut volumes = Self::open_parts(
             VolumeKind::Rar,
             stamps.iter().map(|p| p.path.clone()).collect(),
             write,
             false,
             write && delete,
+            remove_after,
         )?;
         volumes.explicit_paths = true;
         Ok(volumes)
@@ -228,7 +237,7 @@ impl Volumes {
 
     pub fn reopen_safe(recorded: &Manifest, first: &Path) -> Result<Self> {
         if recorded.explicit_paths {
-            Self::open_reviewed_rar(&recorded.parts, false, false)
+            Self::open_reviewed_rar(&recorded.parts, false, false, false)
         } else {
             Self::open(first)?.context("The original archive volume set is missing")
         }
@@ -239,6 +248,7 @@ impl Volumes {
         max: bool,
         delete_consumed: bool,
         rar_split: bool,
+        remove_after: bool,
     ) -> Result<Option<Self>> {
         let Some((kind, ordered)) = discover(path)? else {
             return Ok(None);
@@ -251,6 +261,7 @@ impl Volumes {
             writable,
             false,
             writable && delete_consumed,
+            remove_after,
         )?))
     }
 
@@ -260,6 +271,7 @@ impl Volumes {
         write: bool,
         delete_consumed: bool,
         retained: u64,
+        remove_after: bool,
     ) -> Result<Self> {
         ensure!(
             cut_allowed(recorded.kind, recorded.parts.len()),
@@ -287,8 +299,14 @@ impl Volumes {
                 }
                 base += part.length;
             }
-            let mut volumes =
-                Self::open_parts(recorded.kind, ordered, write, true, delete_consumed)?;
+            let mut volumes = Self::open_parts(
+                recorded.kind,
+                ordered,
+                write,
+                true,
+                delete_consumed,
+                remove_after,
+            )?;
             volumes.explicit_paths = recorded.explicit_paths;
             return Ok(volumes);
         }
@@ -298,7 +316,7 @@ impl Volumes {
             kind == recorded.kind && ordered.iter().eq(recorded.parts.iter().map(|p| &p.path)),
             "The original archive part set has changed"
         );
-        Self::open_parts(kind, ordered, write, true, false)
+        Self::open_parts(kind, ordered, write, true, false, remove_after)
     }
 
     fn open_parts(
@@ -307,13 +325,14 @@ impl Volumes {
         write: bool,
         retained: bool,
         delete_consumed: bool,
+        remove_after: bool,
     ) -> Result<Self> {
         let mut files = Vec::new();
         let mut parts = Vec::new();
         let mut bytes = 0u64;
         for (index, path) in ordered.into_iter().enumerate() {
             let file = if write {
-                fsops::release_part(&path, delete_consumed && index != 0)
+                fsops::release_part(&path, remove_after || (delete_consumed && index != 0))
             } else {
                 fsops::volume(&path)
             }
@@ -337,6 +356,14 @@ impl Volumes {
             bytes,
             explicit_paths: false,
         })
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn live_parts(&self) -> impl DoubleEndedIterator<Item = (&File, &Path)> {
+        self.files
+            .iter()
+            .zip(&self.parts)
+            .map(|(file, part)| (file, part.path.as_path()))
     }
 
     pub(crate) fn is_rar(&self) -> bool {
@@ -706,6 +733,7 @@ enum Naming {
     SevenChunks,
     ZipDisks,
     RarParts,
+    RarParenthesized,
     RarLegacy,
 }
 
@@ -715,7 +743,7 @@ impl Naming {
             Self::ZipChunks => VolumeKind::ZipChunks,
             Self::SevenChunks => VolumeKind::SevenChunks,
             Self::ZipDisks => VolumeKind::ZipDisks,
-            Self::RarParts | Self::RarLegacy => VolumeKind::Rar,
+            Self::RarParts | Self::RarParenthesized | Self::RarLegacy => VolumeKind::Rar,
         }
     }
 }
@@ -783,6 +811,7 @@ fn discover(path: &Path) -> Result<Option<(VolumeKind, Vec<PathBuf>)>> {
     }
     if (family == Naming::ZipDisks && numbered.is_empty() && chosen == Position::ZipTail)
         || (family == Naming::RarLegacy && numbered.len() == 1 && chosen == Position::Number(1))
+        || (family == Naming::RarParenthesized && numbered.len() == 1)
     {
         return Ok(None);
     }
@@ -811,6 +840,21 @@ pub(crate) fn first_path(path: PathBuf) -> Result<PathBuf> {
     Ok(discover(&path)?.map_or(path, |(_, mut paths)| paths.remove(0)))
 }
 
+/// Read-only discovery for a file picker. Preflight still validates the complete
+/// archive and its contents independently before extraction.
+pub fn archive_volumes(path: &Path) -> Result<Option<(String, Vec<PathBuf>)>> {
+    let path = crate::plan::input_path(path)?;
+    let Some((_, parts)) = discover(&path)? else {
+        return Ok(None);
+    };
+    let (_, stem, _) = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .and_then(parse)
+        .context("Unrecognized archive part")?;
+    Ok(Some((stem.to_owned(), parts)))
+}
+
 fn parse(name: &str) -> Option<(Naming, &str, Position)> {
     let (base, extension) = name.rsplit_once('.')?;
     let lower = extension.to_ascii_lowercase();
@@ -823,6 +867,13 @@ fn parse(name: &str) -> Option<(Naming, &str, Position)> {
         return Some((Naming::ZipDisks, base, Position::ZipTail));
     }
     if lower == "rar" {
+        if let Some((stem, suffix)) = base.rsplit_once(" (")
+            && !stem.is_empty()
+            && let Some(index) = suffix.strip_suffix(')').and_then(number)
+            && index > 0
+        {
+            return Some((Naming::RarParenthesized, stem, Position::Number(index)));
+        }
         if let Some((stem, marker)) = base.rsplit_once('.')
             && marker.len() > 4
             && marker

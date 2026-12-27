@@ -186,7 +186,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-cli"
-version = "0.2.6"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "arcsafe-core",
@@ -198,7 +198,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-core"
-version = "0.2.6"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "arcsafe-deflate",
@@ -206,14 +206,18 @@ dependencies = [
  "arcsafe-ntfs",
  "arcsafe-testsupport",
  "blake3",
+ "chrono",
  "crc32fast",
+ "flate2",
  "fs2",
  "proptest",
  "rars",
  "rustix 1.1.6",
  "serde",
  "serde_json",
+ "sevenz-rust2",
  "sha2",
+ "tar",
  "tempfile",
  "unicode-normalization",
  "uuid",
@@ -222,14 +226,14 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-deflate"
-version = "0.2.6"
+version = "1.0.0"
 dependencies = [
  "zlib-rs",
 ]
 
 [[package]]
 name = "arcsafe-formats"
-version = "0.2.6"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "blake3",
@@ -251,12 +255,14 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-gui"
-version = "0.2.6"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "arcsafe-core",
  "dunce",
  "eframe",
+ "find-msvc-tools",
+ "fs2",
  "open",
  "rfd",
  "serde",
@@ -269,7 +275,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-ntfs"
-version = "0.2.6"
+version = "1.0.0"
 dependencies = [
  "windows-sys 0.61.2",
  "zeroize",
@@ -277,7 +283,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-testsupport"
-version = "0.2.6"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "bzip2",

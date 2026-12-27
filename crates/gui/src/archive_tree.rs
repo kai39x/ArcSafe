@@ -171,7 +171,7 @@ impl Tree {
             if ui
                 .add_enabled(
                     !self.selected.is_empty(),
-                    egui::Button::new(lang.text("Clear selection", "ألغ التحديد")),
+                    egui::Button::new(lang.text("Clear selection", "إلغاء التحديد")),
                 )
                 .clicked()
             {
@@ -211,9 +211,9 @@ impl Tree {
                                 if node.directory && node.end > index + 1 && !filtering {
                                     let arrow = if node.expanded { "-" } else { "+" };
                                     let hint = if node.expanded {
-                                        lang.text("Collapse folder", "اطو المجلد")
+                                        lang.text("Collapse folder", "طي المجلد")
                                     } else {
-                                        lang.text("Expand folder", "وسّع المجلد")
+                                        lang.text("Expand folder", "توسيع المجلد")
                                     };
                                     if ui
                                         .add_sized([22.0, 18.0], egui::Button::new(arrow).small())
@@ -236,7 +236,7 @@ impl Tree {
                                 let checkbox = if node.directory {
                                     checkbox.on_hover_text(lang.text(
                                         "Select this folder and its contents",
-                                        "حدد المجلد وكل محتوياته",
+                                        "تحديد المجلد وجميع محتوياته",
                                     ))
                                 } else {
                                     checkbox

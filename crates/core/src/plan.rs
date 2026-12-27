@@ -1,5 +1,6 @@
 use crate::{
-    Refusal, RefusalKind, SevenBlockSpace, SpaceEstimate, fsops,
+    Refusal, RefusalKind, SevenBlockSpace, SpaceEstimate, SpacePhase, SpaceSimulation, fsops,
+    simulation::Trace,
     split::{Manifest, NtfsPartId, PartStamp, Volumes, cut_disabled},
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -84,11 +85,18 @@ pub struct ExtractionOptions {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub adaptive: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub limit_streaming_peak: bool,
+    /// Compare the qualified release profiles before opening a destructive job.
+    #[serde(skip)]
+    pub auto_max_space: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub wait_for_space: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub rar_split: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub encrypted_zip: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub game: bool,
 }
 
 impl Default for ExtractionOptions {
@@ -103,9 +111,12 @@ impl Default for ExtractionOptions {
             hole_punch: false,
             stream_chunk_mib: None,
             adaptive: false,
+            limit_streaming_peak: false,
+            auto_max_space: false,
             wait_for_space: false,
             rar_split: false,
             encrypted_zip: false,
+            game: false,
         }
     }
 }
@@ -157,8 +168,12 @@ impl ExtractionOptions {
             "Hole punching requires Max-Space mode"
         );
         ensure!(
-            !self.adaptive || mode == Mode::MaxSpace,
+            !(self.adaptive || self.auto_max_space) || mode == Mode::MaxSpace,
             "Adaptive release requires Max-Space mode"
+        );
+        ensure!(
+            !self.limit_streaming_peak || self.adaptive,
+            "Streaming peak limits require an adaptive release plan"
         );
         ensure!(
             !self.hole_punch || cfg!(all(windows, feature = "windows-ntfs")),
@@ -166,8 +181,8 @@ impl ExtractionOptions {
         );
         ensure!(
             self.stream_chunk_mib
-                .is_none_or(|mib| self.hole_punch && matches!(mib, 0 | 64 | 128 | 256)),
-            "Streaming requires Max-Space sparse release and a 64, 128 or 256 MiB batch (or auto)"
+                .is_none_or(|mib| self.hole_punch && matches!(mib, 0 | 16 | 32 | 64 | 128 | 256)),
+            "Streaming requires Max-Space sparse release and a 16, 32, 64, 128 or 256 MiB batch (or auto)"
         );
         Ok(())
     }
@@ -236,6 +251,9 @@ pub struct Preflight {
     pub estimated_allocated_release: Option<u64>,
     pub largest_seven_block: Option<SevenBlockSpace>,
     pub(crate) adaptive_estimate: Option<crate::report::AdaptiveEstimate>,
+    pub(crate) budget: Option<crate::SpaceBudget>,
+    pub smart: Option<crate::smart::Decision>,
+    pub simulation: Option<SpaceSimulation>,
     pub refusal: Option<String>,
     pub refusal_kind: Option<RefusalKind>,
     pub warnings: Vec<String>,
@@ -251,6 +269,10 @@ pub struct Preflight {
 }
 
 impl Preflight {
+    pub fn is_game(&self) -> bool {
+        self.options.game
+    }
+
     pub fn checked_source_count(&self) -> usize {
         self.source_checks
             .as_ref()
@@ -338,6 +360,7 @@ impl Preflight {
             expected_allocated_release: self.estimated_allocated_release,
             largest_seven_block: self.largest_seven_block,
             adaptive: self.adaptive_estimate,
+            budget: self.budget,
         }
     }
 
@@ -779,7 +802,7 @@ pub fn plan_selected_with_credentials(
 fn plan_with_selection(
     req: &Request,
     selection: Option<Selection>,
-    options: ExtractionOptions,
+    mut options: ExtractionOptions,
     checksum: Option<&crate::SourceChecksum>,
     parts: &[PathBuf],
     password: Option<&[u8]>,
@@ -794,6 +817,17 @@ fn plan_with_selection(
     } else {
         Some(Volumes::open_explicit_rar(&paths.0, parts)?)
     };
+    let automatic = std::mem::take(&mut options.auto_max_space);
+    if automatic
+        && cfg!(all(windows, feature = "windows-ntfs-rar"))
+        && !options.hole_punch
+        && !options.encrypted_zip
+        && volumes.as_ref().is_some_and(Volumes::is_rar)
+    {
+        options.rar_split = true;
+        options.adaptive = true;
+        options.limit_streaming_peak = true;
+    }
     let mut source = open_source(&paths.0, false, volumes.as_ref())?;
     let source_checks = if let Some(checksum) = checksum {
         let sources = match &volumes {
@@ -819,15 +853,56 @@ fn plan_with_selection(
         options,
         password,
     )?;
-    if options.adaptive && !options.hole_punch {
+    if automatic
+        && cfg!(all(windows, feature = "windows-ntfs"))
+        && report.inspection.format == Format::Zip
+        && report.inspection.encrypted == Some(true)
+        && password.is_some_and(|value| !value.is_empty())
+        && report.source_filesystem.name.eq_ignore_ascii_case("NTFS")
+        && !options.encrypted_zip
+        && !options.hole_punch
+    {
+        report = preflight(
+            &mut source,
+            volumes.as_mut(),
+            paths,
+            req.mode,
+            selection,
+            ExtractionOptions {
+                encrypted_zip: true,
+                adaptive: false,
+                limit_streaming_peak: false,
+                ..options
+            },
+            password,
+        )?;
+    } else if (automatic || options.adaptive)
+        && !options.hole_punch
+        && !options.rar_split
+        && !options.encrypted_zip
+    {
         let truncation_required = report.peak_extra_bytes;
         let mut sparse_required = None;
+        let format = report.inspection.format;
+        let compressed_tar = automatic && format.compressed_tar();
+        let single_compressed = automatic && format.single_compressed();
+        let may_stream = match format {
+            Format::SevenZip => options.adaptive || report.inspection.solid == Some(true),
+            Format::Zip | Format::Tar | Format::Rar => {
+                volumes.is_none()
+                    && report
+                        .inspection
+                        .entries
+                        .iter()
+                        .any(|entry| entry.size >= 16 * crate::streaming::MIB)
+            }
+            _ => false,
+        };
         if report.source_filesystem.hole_punching
-            && matches!(
-                report.inspection.format,
-                Format::Zip | Format::Tar | Format::SevenZip | Format::Rar
-            )
-            && (report.refusal.is_none()
+            && (compressed_tar || single_compressed || may_stream)
+            && (compressed_tar
+                || single_compressed
+                || report.refusal.is_none()
                 || matches!(report.refusal_kind, Some(RefusalKind::OutputSpace { .. })))
         {
             let candidate = preflight(
@@ -838,7 +913,9 @@ fn plan_with_selection(
                 selection,
                 ExtractionOptions {
                     hole_punch: true,
-                    stream_chunk_mib: Some(0),
+                    stream_chunk_mib: (!compressed_tar).then_some(0),
+                    adaptive: !compressed_tar,
+                    limit_streaming_peak: automatic && !compressed_tar,
                     ..options
                 },
                 password,
@@ -849,18 +926,21 @@ fn plan_with_selection(
                     candidate.refusal_kind,
                     Some(RefusalKind::OutputSpace { .. })
                 ))
-                && sparse_required
-                    .zip(truncation_required)
-                    .is_some_and(|(s, t)| s < t)
+                && sparse_required.is_some_and(|s| truncation_required.is_none_or(|t| s < t))
             {
+                report = candidate;
+            } else if truncation_required.is_none() && (compressed_tar || single_compressed) {
+                // Only the sparse profile can diagnose these formats' release layout.
                 report = candidate;
             }
         }
-        report.adaptive_estimate = Some(crate::report::AdaptiveEstimate {
-            truncation_required,
-            sparse_required,
-            sparse_selected: report.options.hole_punch,
-        });
+        if options.adaptive || sparse_required.is_some() {
+            report.adaptive_estimate = Some(crate::report::AdaptiveEstimate {
+                truncation_required,
+                sparse_required,
+                sparse_selected: report.options.hole_punch,
+            });
+        }
     }
     report.source_checks = source_checks;
     Ok(report)
@@ -1129,7 +1209,7 @@ pub(crate) fn preflight(
         refusal = Some(Refusal::new(
             RefusalKind::UnsupportedLayout,
             if options.stream_chunk_mib.is_some() {
-                "Streaming requires verified 7z, single-volume unencrypted Stored/Deflate ZIP/ZIP64, Stored RAR or plain TAR"
+                "Streaming requires verified 7z, qualified single-volume unencrypted ZIP/ZIP64 or RAR, or plain TAR"
             } else {
                 "Hole punching requires a single unencrypted Stored ZIP/ZIP64, Stored RAR or plain TAR"
             },
@@ -1246,6 +1326,8 @@ pub(crate) fn preflight(
         .try_fold(0u64, |sum, entry| sum.checked_add(entry.size))
         .context("Total output size overflow")?;
     let mut peak_extra_bytes = None;
+    let mut budget = None;
+    let mut simulation = None;
     let mut estimated_reclaimed_bytes = 0;
     let mut estimated_allocated_release = None;
     let mut largest_seven_block = None;
@@ -1304,6 +1386,33 @@ pub(crate) fn preflight(
             warnings.push("7z streaming uses verified LZMA2 dictionary resets at member boundaries. Other blocks use whole-block release. Physical source lengths are preserved.".into());
         } else if single_compressed {
             warnings.push("Experimental single compressed file release uses independently checksummed compression units. A single unit needs its entire decoded output before release. Keep the verified staging file and journal for resume.".into());
+        } else if options.rar_split
+            && let Some(cut) = &inspection.rar_cut
+        {
+            let parts = volumes.as_mut().context("Missing split RAR volumes")?;
+            let lengths = volume_stamps
+                .iter()
+                .map(PartStamp::length)
+                .collect::<Vec<_>>();
+            for (index, entry) in inspection.entries.iter().enumerate() {
+                let ranges = crate::streaming::split_stored_ranges(cut, entry, options.adaptive)?;
+                if ranges
+                    .iter()
+                    .take(ranges.len().saturating_sub(1))
+                    .try_fold(false, |found, range| {
+                        let (start, end) = split_rar_hole(&lengths, range.clone())?;
+                        Ok::<_, anyhow::Error>(found || start < end)
+                    })?
+                {
+                    stream_chunks.insert(
+                        index,
+                        crate::streaming::index_split_stored(&mut parts.reader()?, entry, &ranges)?,
+                    );
+                }
+            }
+            if !stream_chunks.is_empty() {
+                warnings.push("Large split Stored RAR members release aligned source ranges after each verified staging checkpoint. Keep the staging file and journal for resume. Consumed volumes are deleted after the completed member is published.".into());
+            }
         } else if let Some(mib) = options.stream_chunk_mib {
             let usable = free_bytes.saturating_sub(options.reserve());
             for (index, entry) in inspection.entries.iter().enumerate() {
@@ -1425,38 +1534,101 @@ pub(crate) fn preflight(
             .iter()
             .map(PartStamp::length)
             .collect::<Vec<_>>();
-        let mut measurement = if lengths.is_empty() {
-            estimate(
-                inspection.entries.iter().filter(included),
-                mode,
-                original_bytes,
+        let mut trace = Trace::new(
+            free_bytes,
+            options.reserve(),
+            inspection
+                .entries
+                .len()
+                .saturating_add(stream_chunks.values().map(Vec::len).sum::<usize>()),
+        );
+        trace.record(SpacePhase::Journal, baseline);
+        let rar_stream = options.rar_split && !stream_chunks.is_empty();
+        if mode == Mode::MaxSpace {
+            use crate::ReleaseStrategy::*;
+            let strategy = if options.encrypted_zip {
+                AuthenticatedZip
+            } else if compressed_tar {
+                CompressedTarGroups
+            } else if solid_stream {
+                SolidStreaming
+            } else if rar_stream {
+                SplitRarStreaming
+            } else if !stream_chunks.is_empty() {
+                if inspection
+                    .entries
+                    .iter()
+                    .enumerate()
+                    .any(|(i, entry)| !entry.directory && !stream_chunks.contains_key(&i))
+                {
+                    HybridMemberStreaming
+                } else {
+                    MemberStreaming
+                }
+            } else if options.hole_punch {
+                HolePunching
+            } else if volumes.is_some() {
+                SplitVolumes
+            } else {
+                ReverseTruncation
+            };
+            let mut parents = BTreeSet::new();
+            let conventional_output_allocation =
+                inspection.entries.iter().try_fold(0u64, |total, entry| {
+                    total
+                        .checked_add(allocation_unique(entry, unit, &mut parents)?)
+                        .context("Conventional output allocation overflow")
+                })?;
+            budget = Some(crate::SpaceBudget {
+                strategy,
+                source_logical_bytes: original_bytes,
+                source_allocated_bytes: original_allocated,
+                output_logical_bytes: output_bytes,
+                conventional_output_allocation,
+                largest_write_unit: largest_write_unit(
+                    &inspection.entries,
+                    &stream_chunks,
+                    &solid_segments,
+                ),
+                journal_bytes,
+            });
+        }
+        let specialized =
+            solid_stream || compressed_tar || options.stream_chunk_mib.is_some() || rar_stream;
+        let mut measurement = estimate_parts(
+            inspection.entries.iter().filter(included),
+            mode,
+            original_bytes,
+            AllocationBudget {
                 unit,
                 baseline,
-                credit && !options.hole_punch,
-            )?
-        } else {
-            estimate_parts(
-                inspection.entries.iter().filter(included),
-                mode,
-                original_bytes,
-                unit,
-                baseline,
-                credit && !options.hole_punch,
-                &lengths,
-            )?
-        };
+                credit: credit && !options.hole_punch,
+            },
+            &lengths,
+            (!specialized).then_some(&mut trace),
+        )?;
         if solid_stream || compressed_tar {
             let (peak, logical, expected) = solid_peak(
                 &inspection.entries,
                 &solid_segments,
                 unit,
-                journal_bytes
-                    .checked_add(options.reserve())
-                    .context("Space estimate overflow")?,
+                baseline,
                 credit,
+                &mut trace,
             )?;
             measurement = (peak, logical);
             estimated_allocated_release = credit.then_some(expected);
+        } else if rar_stream {
+            measurement.0 = streaming_peak(
+                &inspection.entries,
+                &stream_chunks,
+                unit,
+                baseline,
+                credit,
+                &mut trace,
+                Some(&lengths),
+            )?
+            .0;
         } else if options.hole_punch {
             // The original whole-member sparse profile keeps its conservative
             // full-output budget. Streaming uses the indexed batch boundaries.
@@ -1470,10 +1642,10 @@ pub(crate) fn preflight(
                     &inspection.entries,
                     &stream_chunks,
                     unit,
-                    journal_bytes
-                        .checked_add(options.reserve())
-                        .context("Space estimate overflow")?,
+                    baseline,
                     credit,
+                    &mut trace,
+                    None,
                 )?;
                 measurement.0 = peak;
                 estimated_allocated_release = credit.then_some(expected_release);
@@ -1483,6 +1655,7 @@ pub(crate) fn preflight(
             }
         }
         peak_extra_bytes = Some(measurement.0);
+        simulation = Some(trace.finish(measurement.0));
         estimated_reclaimed_bytes = measurement.1;
         if mode == Mode::MaxSpace {
             if measurement.1 == 0 || original_allocated == Some(0) {
@@ -1542,6 +1715,9 @@ pub(crate) fn preflight(
         estimated_allocated_release,
         largest_seven_block,
         adaptive_estimate: None,
+        budget,
+        smart: None,
+        simulation,
         refusal_kind: refusal.as_ref().map(|refusal| refusal.kind),
         refusal: refusal.map(|refusal| refusal.to_string()),
         warnings,
@@ -1666,7 +1842,7 @@ fn numbered_destination(
     bail!("No unused name for {name:?}")
 }
 
-fn path_key(path: &str) -> String {
+pub(crate) fn path_key(path: &str) -> String {
     path.to_uppercase().to_lowercase().nfc().collect()
 }
 
@@ -1746,15 +1922,10 @@ fn seven_block_space(
     Ok(largest)
 }
 
-fn estimate<'a>(
-    entries: impl IntoIterator<Item = &'a Entry>,
-    mode: Mode,
-    original: u64,
+struct AllocationBudget {
     unit: u64,
     baseline: u64,
     credit: bool,
-) -> Result<(u64, u64)> {
-    estimate_parts(entries, mode, original, unit, baseline, credit, &[])
 }
 
 fn rounded_retained(mut remaining: u64, unit: u64, parts: &[u64]) -> Result<u64> {
@@ -1777,14 +1948,18 @@ fn estimate_parts<'a>(
     entries: impl IntoIterator<Item = &'a Entry>,
     mode: Mode,
     original: u64,
-    unit: u64,
-    baseline: u64,
-    credit: bool,
+    AllocationBudget {
+        unit,
+        baseline,
+        credit,
+    }: AllocationBudget,
     parts: &[u64],
+    mut trace: Option<&mut Trace>,
 ) -> Result<(u64, u64)> {
     let mut allocated = baseline;
     let mut peak = baseline;
     let mut remaining = original;
+    let mut reclaimed = 0;
     let mut entries = entries.into_iter().peekable();
     let mut parents = BTreeSet::new();
     let original_blocks = rounded_retained(original, unit, parts)?;
@@ -1792,14 +1967,32 @@ fn estimate_parts<'a>(
         allocated = allocated
             .checked_add(allocation_unique(entry, unit, &mut parents)?)
             .context("Output allocation overflow")?;
-        let reclaimed = original_blocks.saturating_sub(rounded_retained(remaining, unit, parts)?);
-        peak = peak.max(allocated.saturating_sub(if credit { reclaimed } else { 0 }));
+        peak = peak.max(allocated.saturating_sub(reclaimed));
+        if let Some(trace) = trace.as_deref_mut() {
+            trace.record(
+                SpacePhase::Write,
+                i128::from(allocated) - i128::from(reclaimed),
+            );
+        }
         if mode == Mode::MaxSpace
             && let Some(extent) = cut_extent(entry, entries.peek().copied())
         {
             let next = extent.header;
             ensure!(next < remaining, "Duplicate or unordered cut boundaries");
             remaining = next;
+            if credit {
+                let after =
+                    original_blocks.saturating_sub(rounded_retained(remaining, unit, parts)?);
+                if after > reclaimed
+                    && let Some(trace) = trace.as_deref_mut()
+                {
+                    trace.record(
+                        SpacePhase::Release,
+                        i128::from(allocated) - i128::from(after),
+                    );
+                }
+                reclaimed = after;
+            }
         }
     }
     let logical = original - remaining;
@@ -1813,7 +2006,7 @@ fn round_up(value: u64, unit: u64) -> Result<u64> {
         .context("Block rounding overflow")
 }
 
-fn normalized_name(path: &str, directory: bool) -> Result<String> {
+pub(crate) fn normalized_name(path: &str, directory: bool) -> Result<String> {
     let path = if directory {
         path.trim_end_matches('/')
     } else {
@@ -1866,7 +2059,7 @@ fn normalized_name(path: &str, directory: bool) -> Result<String> {
     Ok(path.to_owned())
 }
 
-fn normalize_entries(entries: &mut [Entry]) -> Result<()> {
+pub(crate) fn normalize_entries(entries: &mut [Entry]) -> Result<()> {
     #[derive(PartialEq)]
     enum Kind {
         Implicit,
@@ -1946,6 +2139,13 @@ pub(crate) fn prepare(
         add_solid_boundaries(&report.solid_segments, &mut ends);
     } else if report.options.hole_punch {
         add_hole_boundaries(&report.inspection.entries, &report.stream_chunks, &mut ends)?;
+    } else if report.options.rar_split {
+        let lengths = report
+            .volume_stamps
+            .iter()
+            .map(PartStamp::length)
+            .collect::<Vec<_>>();
+        add_split_rar_boundaries(&lengths, &report.stream_chunks, &mut ends)?;
     }
     let mut split_cut_ids = None;
     let mut split_allocation = None;
@@ -2102,7 +2302,7 @@ fn cut_ends(entries: &[Entry], mode: Mode, original: u64) -> impl Iterator<Item 
 
 // A MiB is a multiple of the NTFS sparse allocation unit even with 64 KiB
 // clusters. Restrict reclamation to the interior of each independently proved payload.
-const HOLE_ALIGNMENT: u64 = 1024 * 1024;
+pub(crate) const HOLE_ALIGNMENT: u64 = 1024 * 1024;
 
 fn candidate_zip_layout(
     format: Format,
@@ -2143,7 +2343,14 @@ fn hole_eligible(format: Format, entries: &[Entry], stream: bool) -> bool {
         && entries.iter().all(|entry| {
             entry.extent.as_ref().is_some_and(|extent| {
                 (extent.method == 0 && extent.packed == entry.size)
-                    || (stream && format == Format::Zip && extent.method == 8 && !entry.directory)
+                    || (stream
+                        && !entry.directory
+                        && matches!(entry.check, Check::Crc32(_))
+                        && ((format == Format::Zip
+                            && extent.method != 0
+                            && arcsafe_formats::zip_cut_method(extent.method))
+                            || (format == Format::Rar
+                                && extent.method == arcsafe_formats::RAR_MEMBER_METHOD)))
             })
         })
 }
@@ -2191,6 +2398,41 @@ pub(crate) fn chunk_hole(
     ))
 }
 
+fn split_rar_hole(lengths: &[u64], range: std::ops::Range<u64>) -> Result<(u64, u64)> {
+    let mut base = 0;
+    for &length in lengths {
+        let limit = base + length;
+        if range.start >= base && range.start < range.end && range.end <= limit {
+            let start = round_up(range.start - base, HOLE_ALIGNMENT)? + base;
+            let end = (range.end - base) / HOLE_ALIGNMENT * HOLE_ALIGNMENT + base;
+            return Ok(if start < end {
+                (start, end)
+            } else {
+                (range.start, range.start)
+            });
+        }
+        base = limit;
+    }
+    bail!("Stored RAR checkpoint spans physical volumes")
+}
+
+fn add_split_rar_boundaries(
+    lengths: &[u64],
+    streams: &BTreeMap<usize, Vec<crate::streaming::Chunk>>,
+    ends: &mut Vec<u64>,
+) -> Result<()> {
+    for chunks in streams.values() {
+        for i in 0..chunks.len() - 1 {
+            let (start, end) =
+                split_rar_hole(lengths, crate::streaming::split_chunk_range(chunks, i)?)?;
+            if start < end {
+                ends.extend([start, end]);
+            }
+        }
+    }
+    Ok(())
+}
+
 fn add_hole_boundaries(
     entries: &[Entry],
     streams: &BTreeMap<usize, Vec<crate::streaming::Chunk>>,
@@ -2219,23 +2461,106 @@ fn add_hole_boundaries(
     Ok(())
 }
 
+fn largest_write_unit(
+    entries: &[Entry],
+    streams: &BTreeMap<usize, Vec<crate::streaming::Chunk>>,
+    segments: &[crate::solid::Segment],
+) -> u64 {
+    let mut largest = 0;
+    let mut index = 0;
+    let mut segments = segments.iter().peekable();
+    while index < entries.len() {
+        if segments
+            .peek()
+            .is_some_and(|segment| segment.first == index)
+        {
+            let segment = segments.next().unwrap();
+            largest = largest.max(
+                entries[index..segment.last]
+                    .iter()
+                    .map(|entry| entry.size)
+                    .sum(),
+            );
+            index = segment.last;
+        } else if let Some(chunks) = streams.get(&index) {
+            let mut previous = 0;
+            for chunk in chunks {
+                largest = largest.max(chunk.output - previous);
+                previous = chunk.output;
+            }
+            index += 1;
+        } else {
+            let start = index;
+            index += 1;
+            while index < entries.len() && same_seven_block(&entries[index - 1], &entries[index]) {
+                index += 1;
+            }
+            largest = largest.max(entries[start..index].iter().map(|entry| entry.size).sum());
+        }
+    }
+    largest
+}
+
+// Charge for an allocation unit at each unaligned end, and one unit even
+// for aligned ranges. The estimate takes credit only for fully allocated sources.
+fn sparse_credit(bytes: u64, unit: u64) -> u64 {
+    let alignment = unit.max(64 * 1024);
+    let loss = if HOLE_ALIGNMENT.is_multiple_of(alignment) {
+        alignment
+    } else {
+        alignment * 2
+    };
+    bytes.saturating_sub(loss)
+}
+
 fn streaming_peak(
     entries: &[Entry],
     streams: &BTreeMap<usize, Vec<crate::streaming::Chunk>>,
     unit: u64,
     baseline: u64,
     credit: bool,
+    trace: &mut Trace,
+    split_lengths: Option<&[u64]>,
 ) -> Result<(u64, u64)> {
     let mut used = baseline;
     let mut peak = baseline;
     let mut released = 0u64;
     let mut parents = BTreeSet::new();
+    let mut retained = split_lengths.map(|lengths| lengths.iter().sum());
     for (index, entry) in entries.iter().enumerate() {
+        let split_release = match (credit, split_lengths, retained.as_mut()) {
+            (true, Some(lengths), Some(before)) => {
+                let end = entry
+                    .extent
+                    .as_ref()
+                    .context("Missing RAR cut extent")?
+                    .header;
+                let amount = rounded_retained(*before, unit, lengths)?
+                    - rounded_retained(end, unit, lengths)?;
+                *before = end;
+                amount
+            }
+            _ => 0,
+        };
         let Some(chunks) = streams.get(&index) else {
             used = used
                 .checked_add(allocation_unique(entry, unit, &mut parents)?)
                 .context("Space estimate overflow")?;
             peak = peak.max(used);
+            trace.record(SpacePhase::Write, used);
+            let amount = if credit && split_lengths.is_none() {
+                let (start, end) = hole_range(entry)?;
+                sparse_credit(end - start, unit)
+            } else {
+                split_release
+            };
+            if amount > 0 {
+                used = used.saturating_sub(amount);
+                released = released
+                    .checked_add(amount)
+                    .context("Streaming release estimate overflow")?;
+                trace.record(SpacePhase::Release, used);
+            }
             continue;
         };
         used = used
@@ -2244,18 +2569,36 @@ fn streaming_peak(
             )
             .context("Space estimate overflow")?;
         let mut prior = 0;
+        let mut member_release = 0;
         for (i, chunk) in chunks.iter().enumerate() {
             used = used
                 .checked_add(round_up(chunk.output, unit)? - round_up(prior, unit)?)
                 .context("Space estimate overflow")?;
             peak = peak.max(used);
-            let (start, end) = chunk_hole(entry, chunks, i)?;
+            trace.record(SpacePhase::Write, used);
             if credit {
-                let current = (end - start).saturating_sub(HOLE_ALIGNMENT);
+                let current = if let Some(lengths) = split_lengths {
+                    if i + 1 == chunks.len() {
+                        split_release.saturating_sub(member_release)
+                    } else {
+                        let (start, end) = split_rar_hole(
+                            lengths,
+                            crate::streaming::split_chunk_range(chunks, i)?,
+                        )?;
+                        sparse_credit(end - start, unit)
+                    }
+                } else {
+                    let (start, end) = chunk_hole(entry, chunks, i)?;
+                    sparse_credit(end - start, unit)
+                };
+                member_release += current;
                 used = used.saturating_sub(current);
                 released = released
                     .checked_add(current)
                     .context("Streaming release estimate overflow")?;
+                if current > 0 {
+                    trace.record(SpacePhase::Release, used);
+                }
             }
             prior = chunk.output;
         }
@@ -2280,17 +2623,20 @@ fn solid_peak(
     unit: u64,
     baseline: u64,
     credit: bool,
+    trace: &mut Trace,
 ) -> Result<(u64, u64, u64)> {
     let mut parents = BTreeSet::new();
     let mut used = baseline;
-    for entry in entries.iter().take(
-        segments
-            .first()
-            .map_or(entries.len(), |segment| segment.first),
-    ) {
+    let before_first = segments
+        .first()
+        .map_or(entries.len(), |segment| segment.first);
+    for entry in entries.iter().take(before_first) {
         used = used
             .checked_add(allocation_unique(entry, unit, &mut parents)?)
             .context("Space estimate overflow")?;
+    }
+    if before_first > 0 {
+        trace.record(SpacePhase::Write, used);
     }
     let mut peak = used;
     let mut logical = 0u64;
@@ -2302,17 +2648,22 @@ fn solid_peak(
                 .context("Space estimate overflow")?;
         }
         peak = peak.max(used);
+        trace.record(SpacePhase::Write, used);
+        let before_release = used;
         for &(start, end) in &segment.holes {
             logical = logical
                 .checked_add(end - start)
                 .context("Solid release estimate overflow")?;
             if credit {
-                let amount = (end - start).saturating_sub(HOLE_ALIGNMENT);
+                let amount = sparse_credit(end - start, unit);
                 released = released
                     .checked_add(amount)
                     .context("Solid release estimate overflow")?;
                 used = used.saturating_sub(amount);
             }
+        }
+        if used < before_release {
+            trace.record(SpacePhase::Release, used);
         }
     }
     Ok((peak, logical, released))
@@ -2325,12 +2676,13 @@ pub(crate) fn verify_zero_range(
 ) -> Result<()> {
     source.seek(SeekFrom::Start(start))?;
     let mut buffer = vec![0u8; 128 * 1024];
+    static ZERO_BLOCK: [u8; 128 * 1024] = [0; 128 * 1024];
     let mut left = end.checked_sub(start).context("Invalid sparse range")?;
     while left > 0 {
         let n = left.min(buffer.len() as u64) as usize;
         source.read_exact(&mut buffer[..n])?;
         ensure!(
-            buffer[..n].iter().all(|&byte| byte == 0),
+            buffer[..n] == ZERO_BLOCK[..n],
             "Released sparse range contains data"
         );
         left -= n as u64;
@@ -2365,6 +2717,27 @@ fn cut_extent<'a>(entry: &'a Entry, next: Option<&Entry>) -> Option<&'a Extent> 
 }
 
 impl Plan {
+    pub(crate) fn split_rar_stream(&self) -> bool {
+        self.options.rar_split && !self.stream_chunks.is_empty()
+    }
+
+    pub(crate) fn stream_hole(&self, index: usize, chunk: usize) -> Result<(u64, u64)> {
+        let chunks = &self.stream_chunks[&index];
+        if self.split_rar_stream() {
+            let lengths = self
+                .volumes
+                .as_ref()
+                .context("Missing RAR manifest")?
+                .lengths();
+            split_rar_hole(
+                &lengths,
+                crate::streaming::split_chunk_range(chunks, chunk)?,
+            )
+        } else {
+            chunk_hole(&self.entries[index], chunks, chunk)
+        }
+    }
+
     pub(crate) fn solid_stream(&self) -> bool {
         self.format == Format::SevenZip && self.options.stream_chunk_mib.is_some()
     }
@@ -2560,7 +2933,9 @@ impl Plan {
             );
         }
         ensure!(
-            self.options.stream_chunk_mib.is_some() || self.stream_chunks.is_empty(),
+            self.options.stream_chunk_mib.is_some()
+                || self.split_rar_stream()
+                || self.stream_chunks.is_empty(),
             "Unexpected streaming index"
         );
         if self.options.stream_chunk_mib.is_some() {
@@ -2632,11 +3007,31 @@ impl Plan {
                     "Invalid split RAR options"
                 );
                 cut.validate_split(&self.entries, &volumes.lengths())?;
+                if self.split_rar_stream() {
+                    for (&index, chunks) in &self.stream_chunks {
+                        let entry = self
+                            .entries
+                            .get(index)
+                            .context("Unknown streamed RAR member")?;
+                        crate::streaming::validate_split_stored(cut, entry, chunks)?;
+                    }
+                }
             }
         }
         ensure!(
             self.mode != Mode::MaxSpace || self.format != Format::Rar || self.rar_cut.is_some(),
             "RAR cut journal is missing its framing"
+        );
+        ensure!(
+            !self.options.rar_split
+                || (self.format == Format::Rar
+                    && self.ntfs_source.is_some()
+                    && self.delete_consumed_split
+                    && self
+                        .rar_cut
+                        .as_ref()
+                        .is_some_and(arcsafe_formats::RarCut::is_split)),
+            "RAR split journal is missing its NTFS cut protocol"
         );
         ensure!(
             !self.delete_consumed_split || self.split_cut_ids.is_some(),
@@ -2834,6 +3229,13 @@ impl Plan {
             add_hole_boundaries(&self.entries, &self.stream_chunks, &mut expected_ends)?;
         }
         if let Some(volumes) = &self.volumes {
+            if self.split_rar_stream() {
+                add_split_rar_boundaries(
+                    &volumes.lengths(),
+                    &self.stream_chunks,
+                    &mut expected_ends,
+                )?;
+            }
             expected_ends.extend(volumes.part_ends());
             expected_ends.sort_unstable();
             expected_ends.dedup();
@@ -2982,7 +3384,6 @@ impl Plan {
         Ok(())
     }
 
-    #[cfg(windows)]
     pub(crate) fn verify_sparse_range(
         &self,
         source: &mut (impl Read + Seek),
@@ -3012,7 +3413,54 @@ impl Plan {
         Ok(())
     }
 
-    pub fn verify_prefix(&self, source: &mut (impl Read + Seek), len: u64) -> Result<()> {
+    pub(crate) fn verify_split_rar_ranges(
+        &self,
+        source: &mut (impl Read + Seek),
+        start: u64,
+        end: u64,
+        member: usize,
+        committed: usize,
+        authorized: usize,
+    ) -> Result<()> {
+        let mut holes = BTreeMap::new();
+        for chunk in 0..authorized {
+            let (start, end) = self.stream_hole(member, chunk)?;
+            if start < end {
+                holes.insert(start, (end, chunk < committed));
+            }
+        }
+        let mut at = start;
+        let first = self.extents.partition_point(|range| range.end <= start);
+        ensure!(
+            self.extents
+                .get(first.wrapping_sub(1))
+                .map_or(0, |range| range.end)
+                == start,
+            "Invalid RAR verification start"
+        );
+        for range in self.extents[first..]
+            .iter()
+            .take_while(|range| range.end <= end)
+        {
+            match holes.get(&at) {
+                Some(&(hole_end, committed)) => {
+                    ensure!(
+                        hole_end == range.end,
+                        "Invalid RAR sparse fingerprint boundary"
+                    );
+                    if committed {
+                        verify_zero_range(source, at, hole_end)?;
+                    }
+                }
+                None => self.verify_sparse_range(source, at, range.end)?,
+            }
+            at = range.end;
+        }
+        ensure!(at == end, "Invalid RAR verification end");
+        Ok(())
+    }
+
+    fn prefix_ends(&self, len: u64) -> Result<Vec<u64>> {
         let ends: Vec<_> = self
             .extents
             .iter()
@@ -3023,7 +3471,61 @@ impl Plan {
             ends.last().copied().unwrap_or(0) == len,
             "Archive ends outside a verified cut boundary"
         );
+        Ok(ends)
+    }
+
+    pub(crate) fn recovers_ntfs_zip_truncate(&self) -> bool {
+        self.mode == Mode::MaxSpace
+            && self.ntfs_source.is_some()
+            && self.format == arcsafe_formats::Format::Zip
+            && !self.encrypted
+            && self.volumes.is_none()
+            && !self.options.hole_punch
+    }
+
+    pub(crate) fn verify_ntfs_zip_truncate(
+        &self,
+        source: &mut File,
+        observed: (u64, SystemTime),
+        previous: u64,
+        target: u64,
+    ) -> Result<u64> {
+        let (len, modified) = observed;
+        ensure!(
+            target < previous && (len == target || len == previous),
+            "Archive ends outside the authorized cut"
+        );
+        let retained_ends = self.prefix_ends(target)?;
+        let retained_count = retained_ends.len();
+        let ends = if len == previous {
+            self.prefix_ends(previous)?
+        } else {
+            retained_ends
+        };
         let (all, ranges) = fingerprint(source, ends)?;
+        let mut matches = ranges
+            .iter()
+            .zip(&self.extents)
+            .map(|(got, expected)| got.hash == expected.hash);
+        ensure!(
+            matches.by_ref().take(retained_count).all(|equal| equal),
+            "Retained archive bytes changed"
+        );
+        // NTFS may restore the previous EOF with different bytes in the
+        // already-published member's range. Keep the old frontier only
+        // when its original checks still pass.
+        if len == previous
+            && (len != self.original || (all == self.fingerprint && modified == self.mtime))
+            && matches.all(|equal| equal)
+        {
+            Ok(previous)
+        } else {
+            Ok(target)
+        }
+    }
+
+    pub fn verify_prefix(&self, source: &mut (impl Read + Seek), len: u64) -> Result<()> {
+        let (all, ranges) = fingerprint(source, self.prefix_ends(len)?)?;
         if len == self.original {
             ensure!(
                 all == self.fingerprint,
@@ -3105,7 +3607,12 @@ mod tests {
             let original = offset + 128;
             order(&mut entries, Mode::MaxSpace).unwrap();
             let budget = journal_budget(&entries, unit).unwrap();
-            let (peak, released) = estimate(&entries, Mode::MaxSpace, original, unit, MARGIN + budget, true).unwrap();
+            let baseline = MARGIN + budget;
+            let mut trace = Trace::new(100_000, MARGIN, entries.len());
+            trace.record(SpacePhase::Journal, baseline);
+            let disk = AllocationBudget { unit, baseline, credit: true };
+            let (peak, released) = estimate_parts(&entries, Mode::MaxSpace, original, disk, &[], Some(&mut trace)).unwrap();
+            let simulation = trace.finish(peak);
             let mut balance = i128::from(MARGIN + budget);
             let mut model_peak = balance;
             let mut previous = original.div_ceil(unit);
@@ -3119,14 +3626,22 @@ mod tests {
             }
             prop_assert_eq!(peak, model_peak as u64);
             prop_assert_eq!(released, original);
-            let (without_credit, _) = estimate(&entries, Mode::MaxSpace, original, unit, MARGIN + budget, false).unwrap();
+            prop_assert_eq!(simulation.lowest_free_bytes, 100_000 + i128::from(MARGIN) - model_peak);
+            prop_assert_eq!(simulation.finish_free_bytes, 100_000 + i128::from(MARGIN) - balance);
+            prop_assert_eq!(simulation.shortfall_bytes, peak.saturating_sub(100_000));
+            let disk = AllocationBudget { unit, baseline, credit: false };
+            let (without_credit, _) = estimate_parts(&entries, Mode::MaxSpace, original, disk, &[], None).unwrap();
             prop_assert!(without_credit >= peak);
         }
     }
 
     #[test]
     fn detects_file_directory_collisions_and_unicode_aliases() {
-        for names in [["a/b", "a"], ["Café", "Cafe\u{301}"], ["Foo/f", "foo/g"]] {
+        for names in [
+            ["a/b", "a"],
+            ["Caf\u{e9}", "Cafe\u{301}"],
+            ["Foo/f", "foo/g"],
+        ] {
             let mut entries = names
                 .into_iter()
                 .enumerate()

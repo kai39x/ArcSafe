@@ -11,6 +11,54 @@ pub struct SpaceEstimate {
     pub largest_seven_block: Option<SevenBlockSpace>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub adaptive: Option<AdaptiveEstimate>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub budget: Option<SpaceBudget>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ReleaseStrategy {
+    ReverseTruncation,
+    SplitVolumes,
+    HolePunching,
+    MemberStreaming,
+    HybridMemberStreaming,
+    SolidStreaming,
+    SplitRarStreaming,
+    CompressedTarGroups,
+    AuthenticatedZip,
+}
+
+impl fmt::Display for ReleaseStrategy {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::ReverseTruncation => "Reverse truncation",
+            Self::SplitVolumes => "Split-volume reclamation",
+            Self::HolePunching => "Hole punching",
+            Self::MemberStreaming => "Member streaming",
+            Self::HybridMemberStreaming => "Streaming and whole-member release",
+            Self::SolidStreaming => "Solid block streaming",
+            Self::SplitRarStreaming => "Split RAR streaming and volume reclamation",
+            Self::CompressedTarGroups => "Compressed TAR group release",
+            Self::AuthenticatedZip => "Authenticated ZIP member release",
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SpaceBudget {
+    pub strategy: ReleaseStrategy,
+    pub source_logical_bytes: u64,
+    pub source_allocated_bytes: Option<u64>,
+    pub output_logical_bytes: u64,
+    pub conventional_output_allocation: u64,
+    pub largest_write_unit: u64,
+    pub journal_bytes: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SpaceSample {
+    pub available_bytes: u64,
+    pub observed_peak_extra_bytes: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

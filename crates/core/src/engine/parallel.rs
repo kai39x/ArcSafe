@@ -4,12 +4,13 @@ use std::{
     io::{Cursor, Seek, SeekFrom},
     ops::Range,
     thread,
+    time::{Duration, Instant},
 };
 
 // The byte budget covers packed and decoded buffers. 7z also keeps a
 // dictionary per active block, so its independent worker count is capped at two.
-const BUFFER_BUDGET: u64 = 64 * 1024 * 1024;
-const MIN_BATCH_BYTES: u64 = 256 * 1024;
+pub(crate) const BUFFER_BUDGET: u64 = 64 * 1024 * 1024;
+pub(crate) const MIN_BATCH_BYTES: u64 = 256 * 1024;
 
 struct Job {
     entries: Range<usize>,
@@ -18,6 +19,7 @@ struct Job {
 
 struct DecodedJob {
     entries: Range<usize>,
+    decode_time: Duration,
     members: Result<Vec<Vec<u8>>>,
 }
 
@@ -25,12 +27,12 @@ fn pending(journal: &Journal, index: usize) -> bool {
     journal.plan.includes(index) && journal.state.completed[index].is_none()
 }
 
-fn jobs(journal: &Journal, start: usize) -> Result<Vec<Job>> {
+fn jobs(journal: &Journal, start: usize, worker_limit: u32) -> Result<Vec<Job>> {
     let plan = &journal.plan;
     let limit = if plan.format == Format::SevenZip {
-        plan.options.workers.min(2)
+        worker_limit.min(2)
     } else {
-        plan.options.workers
+        worker_limit
     };
     let mut jobs = Vec::new();
     let mut next = start;
@@ -127,24 +129,31 @@ fn batch(
     jobs: Vec<Job>,
     seven: Option<&SevenCut>,
     observer: Observer<'_>,
+    worker_limit: &mut u32,
 ) -> Result<Vec<DecodedJob>> {
     observer(Event::DecodingBatch(jobs.len()))?;
     thread::scope(|scope| {
         let mut workers = Vec::with_capacity(jobs.len());
+        let mut read_time = Duration::ZERO;
         let started: Result<()> = (|| {
             for job in jobs {
                 let mut packed = Vec::new();
                 packed.try_reserve_exact(job.extent.packed as usize)?;
                 packed.resize(job.extent.packed as usize, 0);
+                let start = Instant::now();
                 source.seek(SeekFrom::Start(job.extent.data))?;
                 source.read_exact(&mut packed)?;
+                read_time += start.elapsed();
                 let entries = &plan.entries[job.entries.clone()];
-                workers.push(
-                    thread::Builder::new().spawn_scoped(scope, move || DecodedJob {
-                        members: decode(&packed, &job, entries, seven),
+                workers.push(thread::Builder::new().spawn_scoped(scope, move || {
+                    let start = Instant::now();
+                    let members = decode(&packed, &job, entries, seven);
+                    DecodedJob {
+                        members,
+                        decode_time: start.elapsed(),
                         entries: job.entries,
-                    })?,
-                );
+                    }
+                })?);
             }
             Ok(())
         })();
@@ -157,8 +166,18 @@ fn batch(
             })
             .collect::<Vec<_>>();
         started?;
-        completed.into_iter().collect()
+        let decoded = completed.into_iter().collect::<Result<Vec<_>>>()?;
+        // A single reader feeds independent decoders. With slow reads, fewer
+        // speculative members save RAM. Re-evaluate after each eligible batch.
+        let decode_time: Duration = decoded.iter().map(|job| job.decode_time).sum();
+        *worker_limit = next_limit(read_time, decode_time, plan.options.workers);
+        Ok(decoded)
     })
+}
+
+fn next_limit(read: Duration, decode: Duration, cap: u32) -> u32 {
+    let ratio = decode.as_nanos().div_ceil(read.as_nanos().max(1));
+    ratio.clamp(2, u128::from(cap.max(2))) as u32
 }
 
 pub(super) fn run_max_batch(
@@ -168,12 +187,13 @@ pub(super) fn run_max_batch(
     expected: (u64, SystemTime),
     observer: Observer<'_>,
     hook: Hook<'_>,
+    worker_limit: &mut u32,
 ) -> Result<bool> {
-    let jobs = jobs(journal, journal.state.count)?;
+    let jobs = jobs(journal, journal.state.count, *worker_limit)?;
     if jobs.is_empty() {
         return Ok(false);
     }
-    let decoded = batch(source, &journal.plan, jobs, seven, observer)?;
+    let decoded = batch(source, &journal.plan, jobs, seven, observer, worker_limit)?;
     ensure!(
         stamp(source)? == expected,
         "Archive changed during parallel decoding"
@@ -209,6 +229,19 @@ pub(super) fn run_safe(
     {
         return Ok(false);
     }
+    // Stored members cannot enter a parallel decode batch. Use the normal
+    // streaming reader without rebuilding a ZIP index just to discover this.
+    if journal.plan.format == Format::Zip
+        && !journal.plan.entries.iter().any(|entry| {
+            !entry.directory
+                && entry
+                    .extent
+                    .as_ref()
+                    .is_some_and(|extent| extent.method == 8)
+        })
+    {
+        return Ok(false);
+    }
     // Safe normally accepts more layouts than the independent extent reader.
     let inspection = plan::inspect_open(&journal.plan.archive, source)?;
     if inspection.max_refusal.is_some() || inspection.encrypted != Some(false) || inspection.split {
@@ -219,6 +252,8 @@ pub(super) fn run_safe(
         .as_ref()
         .map(|tail| SevenCut::new(source, tail))
         .transpose()?;
+    drop(inspection);
+    let mut worker_limit = journal.plan.options.workers;
     let mut zip = (journal.plan.format == Format::Zip)
         .then(|| ZipMembers::new(source))
         .transpose()?;
@@ -228,9 +263,16 @@ pub(super) fn run_safe(
             index += 1;
             continue;
         }
-        let jobs = jobs(journal, index)?;
+        let jobs = jobs(journal, index, worker_limit)?;
         if !jobs.is_empty() {
-            let decoded = batch(source, &journal.plan, jobs, seven.as_ref(), observer)?;
+            let decoded = batch(
+                source,
+                &journal.plan,
+                jobs,
+                seven.as_ref(),
+                observer,
+                &mut worker_limit,
+            )?;
             ensure!(
                 stamp(source)? == expected,
                 "Archive changed during parallel decoding"
@@ -309,4 +351,18 @@ fn safe_zip_member(
     zip.context("Missing ZIP reader")?.read(index, |input| {
         publish_input(journal, index, input, None, observer, hook)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn batch_feedback_reduces_and_recovers_worker_width() {
+        let read = Duration::from_millis(10);
+        assert_eq!(next_limit(read, Duration::from_millis(1), 4), 2);
+        assert_eq!(next_limit(read, Duration::from_millis(26), 4), 3);
+        assert_eq!(next_limit(read, Duration::from_millis(80), 4), 4);
+        assert_eq!(next_limit(Duration::ZERO, read, 2), 2);
+    }
 }

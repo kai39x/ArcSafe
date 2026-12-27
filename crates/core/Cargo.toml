@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [features]
-default = ["windows-ntfs", "windows-ntfs-split-zip", "windows-ntfs-zip-disks", "windows-ntfs-seven-zip", "windows-ntfs-split-seven", "windows-ntfs-tar", "windows-ntfs-rar", "windows-refs"]
+default = ["windows-ntfs", "windows-ntfs-split-zip", "windows-ntfs-zip-disks", "windows-ntfs-seven-zip", "windows-ntfs-split-seven", "windows-ntfs-tar", "windows-ntfs-rar", "windows-refs", "windows-ntfs-pack"]
 windows-ntfs = []
 # Local ReFS EOF ZIP/ZIP64 protocol qualified by the stage 32 guest matrix.
 windows-refs = ["windows-ntfs"]
@@ -20,11 +20,14 @@ windows-ntfs-split-seven = ["windows-ntfs-seven-zip"]
 windows-ntfs-tar = ["windows-ntfs"]
 windows-ntfs-rar = ["windows-ntfs"]
 lab-ntfs-zip-disks = ["windows-ntfs-zip-disks"]
+# Stage 36 qualified the flat, single-link NTFS Pack unlink protocol.
+windows-ntfs-pack = ["windows-ntfs"]
 
 [dependencies]
 anyhow.workspace = true
 blake3.workspace = true
 crc32fast.workspace = true
+flate2.workspace = true
 sha2.workspace = true
 fs2.workspace = true
 serde.workspace = true
@@ -32,6 +35,9 @@ serde_json.workspace = true
 tempfile.workspace = true
 uuid.workspace = true
 zip.workspace = true
+tar.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+sevenz-rust2 = { workspace = true, features = ["compress"] }
 unicode-normalization.workspace = true
 arcsafe-formats = { path = "../formats" }
 arcsafe-deflate = { path = "../deflate" }

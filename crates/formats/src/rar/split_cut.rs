@@ -22,6 +22,8 @@ struct Fragment {
 pub(super) struct SplitCut {
     parts: Vec<Part>,
     members: Vec<Vec<Fragment>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    stored: Vec<usize>,
 }
 
 impl SplitCut {
@@ -81,6 +83,11 @@ impl SplitCut {
                 && !entries.is_empty(),
             "Invalid RAR split plan"
         );
+        ensure!(
+            self.stored.iter().all(|&ordinal| ordinal < entries.len())
+                && self.stored.windows(2).all(|pair| pair[0] < pair[1]),
+            "Invalid Stored RAR member index"
+        );
         let offsets = self.offsets()?;
         for (part, length) in self.parts.iter().zip(lengths) {
             ensure!(
@@ -110,6 +117,15 @@ impl SplitCut {
                     && entry.extent.as_ref() == Some(&self.extent(fragments, &offsets)?),
                 "RAR entry differs from its fragment index"
             );
+            if self.stored.binary_search(&ordinal).is_ok() {
+                ensure!(
+                    !entry.directory
+                        && fragments.iter().try_fold(0u64, |size, f| {
+                            size.checked_add(f.end.checked_sub(f.data)?)
+                        }) == Some(entry.size),
+                    "Invalid Stored RAR fragment lengths"
+                );
+            }
             for (index, fragment) in fragments.iter().enumerate() {
                 if cursor == self.parts[part_index].member_end && part_index + 1 < self.parts.len()
                 {
@@ -398,6 +414,7 @@ fn prove(
     let mut cut = SplitCut {
         parts: Vec::new(),
         members: Vec::new(),
+        stored: Vec::new(),
     };
     let mut checks = Vec::new();
     let mut stored = false;
@@ -442,6 +459,9 @@ fn prove(
                     !stored || packed == entry.size,
                     "Stored RAR member length differs"
                 );
+                if stored && !entry.directory && group.len() > 1 {
+                    cut.stored.push(entry.ordinal);
+                }
                 checks.push(if entry.directory {
                     Check::Directory
                 } else {
@@ -498,6 +518,30 @@ fn prove(
         })?;
     }
     Ok((framing, indexed))
+}
+
+impl RarCut {
+    /// Volume base and joined payload range for each fragment of a split Stored member.
+    pub fn split_stored_ranges(&self, ordinal: usize) -> Result<Vec<(u64, Range<u64>)>> {
+        let Some(split) = &self.split else {
+            return Ok(Vec::new());
+        };
+        if split.stored.binary_search(&ordinal).is_err() {
+            return Ok(Vec::new());
+        }
+        let offsets = split.offsets()?;
+        let fragments = split
+            .members
+            .get(ordinal)
+            .context("Missing Stored RAR member")?;
+        Ok(fragments
+            .iter()
+            .map(|fragment| {
+                let base = offsets[fragment.part];
+                (base, base + fragment.data..base + fragment.end)
+            })
+            .collect())
+    }
 }
 
 pub(super) fn index(files: &mut [File], info: &mut Inspection) -> Result<()> {

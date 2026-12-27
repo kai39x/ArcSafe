@@ -9,6 +9,7 @@ pub enum Picker {
     OpenJournal,
     Checksum,
     SaveJournal,
+    SaveArchive,
 }
 
 pub fn field(
@@ -20,21 +21,19 @@ pub fn field(
     picker: Picker,
 ) -> bool {
     ui.label(label);
+    input(ui, frame, language, value, picker)
+}
+
+pub fn input(
+    ui: &mut eframe::egui::Ui,
+    frame: &eframe::Frame,
+    language: Language,
+    value: &mut String,
+    picker: Picker,
+) -> bool {
     #[cfg(windows)]
     {
-        let (changed, browse) = ui
-            .horizontal(|ui| {
-                ui.with_layout(
-                    eframe::egui::Layout::right_to_left(eframe::egui::Align::Center),
-                    |ui| {
-                        let browse = ui.button(language.text("Browse…", "استعراض…")).clicked();
-                        let changed = crate::text_input::field(ui, value, "").changed();
-                        (changed, browse)
-                    },
-                )
-                .inner
-            })
-            .inner;
+        let (changed, browse) = browse_row(ui, language, value);
         if browse
             && let Some(path) = pick(frame, language, value, picker)
             && let Some(path) = path.to_str()
@@ -53,6 +52,38 @@ pub fn field(
 }
 
 #[cfg(windows)]
+pub fn browse_row(
+    ui: &mut eframe::egui::Ui,
+    language: Language,
+    value: &mut String,
+) -> (bool, bool) {
+    ui.horizontal(|ui| {
+        ui.with_layout(language.opposite_row(), |ui| {
+            let browse = ui.button(language.text("Browse…", "استعراض…")).clicked();
+            let changed = crate::text_input::field(ui, value, "").changed();
+            (changed, browse)
+        })
+        .inner
+    })
+    .inner
+}
+
+#[cfg(windows)]
+pub fn pick_archives(
+    frame: &eframe::Frame,
+    language: Language,
+    current: &Path,
+) -> Option<Vec<std::path::PathBuf>> {
+    let mut dialog = rfd::FileDialog::new()
+        .set_parent(frame)
+        .set_title(language.logical("Choose one or more archives", "اختر أرشيفًا واحدًا أو أكثر"));
+    if let Some(parent) = current.parent().filter(|p| p.is_dir()) {
+        dialog = dialog.set_directory(parent);
+    }
+    dialog.pick_files()
+}
+
+#[cfg(windows)]
 fn pick(
     frame: &eframe::Frame,
     language: Language,
@@ -62,22 +93,23 @@ fn pick(
     let existing = Path::new(value.trim());
     let (en, ar) = match picker {
         Picker::Archive => ("Choose an archive", "اختر الأرشيف"),
+        Picker::SaveArchive => ("Choose a new archive path", "اختر مسار الأرشيف الجديد"),
         Picker::Checksum => ("Choose a checksum file", "اختر ملف البصمات"),
         Picker::Output => (
-            "Choose a parent folder for extraction",
-            "اختر المجلد الذي سيحتوي مجلد الإخراج",
+            "Choose where to create the output folder",
+            "اختر مكان إنشاء مجلد الإخراج",
         ),
         Picker::ExistingOutput => ("Choose an output folder", "اختر مجلد الإخراج"),
         Picker::OpenJournal => ("Open an ArcSafe journal", "افتح سجل الاستئناف"),
         Picker::SaveJournal => (
             "Choose a new journal path",
-            "اختر مسارا جديدا لسجل الاستئناف",
+            "اختر مسارًا جديدًا لسجل الاستئناف",
         ),
     };
     // Windows shapes native dialog text. Pass it the logical Arabic string.
     let mut dialog = rfd::FileDialog::new()
         .set_parent(frame)
-        .set_title(if language.arabic() { ar } else { en });
+        .set_title(language.logical(en, ar));
     if matches!(picker, Picker::ExistingOutput) && existing.is_dir() {
         dialog = dialog.set_directory(existing);
     } else if let Some(parent) = existing.parent().filter(|p| p.is_dir()) {
@@ -86,8 +118,11 @@ fn pick(
     match picker {
         Picker::Archive => dialog.pick_file(),
         Picker::Checksum => dialog
-            .add_filter("Checksum files", &["sfv", "sha256", "txt"])
-            .add_filter("All files", &["*"])
+            .add_filter(
+                language.logical("Checksum files", "ملفات بصمات التحقق"),
+                &["sfv", "sha256", "txt"],
+            )
+            .add_filter(language.logical("All files", "جميع الملفات"), &["*"])
             .pick_file(),
         Picker::ExistingOutput => dialog.pick_folder(),
         Picker::Output => {
@@ -97,8 +132,11 @@ fn pick(
             dialog.pick_folder().map(|parent| parent.join(leaf))
         }
         Picker::OpenJournal => dialog
-            .add_filter("ArcSafe journal", &["arcsafe-journal", "journal"])
-            .add_filter("All files", &["*"])
+            .add_filter(
+                language.logical("ArcSafe journal", "سجل استئناف ArcSafe"),
+                &["arcsafe-journal", "journal"],
+            )
+            .add_filter(language.logical("All files", "جميع الملفات"), &["*"])
             .pick_file(),
         Picker::SaveJournal => dialog
             .set_file_name(
@@ -106,6 +144,14 @@ fn pick(
                     .file_name()
                     .and_then(|name| name.to_str())
                     .unwrap_or("extraction.arcsafe-journal"),
+            )
+            .save_file(),
+        Picker::SaveArchive => dialog
+            .set_file_name(
+                existing
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or("archive.zip"),
             )
             .save_file(),
     }
@@ -155,7 +201,10 @@ pub fn rar_parts(
         if ui
             .button(lang.text("Add RAR volumes", "أضف أجزاء RAR"))
             .clicked()
-            && let Some(selected) = rfd::FileDialog::new().set_parent(frame).pick_files()
+            && let Some(selected) = rfd::FileDialog::new()
+                .set_parent(frame)
+                .set_title(lang.logical("Add RAR parts", "إضافة أجزاء RAR"))
+                .pick_files()
         {
             for part in selected {
                 if !parts.contains(&part) {
@@ -175,7 +224,7 @@ pub fn rar_parts(
     }
     ui.weak(lang.text(
         "For volumes in different folders, add every other part.",
-        "للأجزاء الموزعة في مجلدات مختلفة أضف جميع الأجزاء الأخرى.",
+        "إذا كانت الأجزاء موزعة على عدة مجلدات، فأضف الأجزاء المتبقية يدويًا.",
     ));
     changed
 }

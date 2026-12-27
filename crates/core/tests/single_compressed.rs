@@ -166,6 +166,25 @@ fn single_compressed_ntfs_release_resume_and_single_unit_fallback() -> Result<()
         let review = plan_with_options(&job, options)?;
         assert!(review.can_start(), "{codec}: {:?}", review.refusal);
         assert_eq!(review.stream_checkpoint_count(), 3);
+        let simulation = review.simulation.as_ref().unwrap();
+        assert_eq!(
+            simulation
+                .points
+                .iter()
+                .filter(|point| point.phase == arcsafe_core::SpacePhase::Write)
+                .count(),
+            3
+        );
+        assert_eq!(
+            simulation
+                .points
+                .iter()
+                .any(|point| point.phase == arcsafe_core::SpacePhase::Release),
+            review
+                .estimated_allocated_release
+                .is_some_and(|bytes| bytes > 0),
+            "{codec}"
+        );
         let (first_input, _, _) = review.stream_checkpoints(0).next().unwrap();
         let first_end = (first_input / (1024 * 1024) * (1024 * 1024)) as usize;
         assert!(

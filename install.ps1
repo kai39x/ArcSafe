@@ -2,7 +2,8 @@
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [ValidatePattern('^v?[0-9]+\.[0-9]+\.[0-9]+$')]
-    [string]$Version
+    [string]$Version,
+    [switch]$Interactive
 )
 
 $ErrorActionPreference = 'Stop'
@@ -39,7 +40,8 @@ try {
     }
     if ($PSCmdlet.ShouldProcess("ArcSafe $tag", 'Install for the current Windows user')) {
         $msiexec = Join-Path $env:SystemRoot 'System32\msiexec.exe'
-        $result = Start-Process -FilePath $msiexec -ArgumentList "/i `"$msi`" /quiet /norestart" `
+        $options = if ($Interactive) { '/norestart' } else { '/quiet /norestart' }
+        $result = Start-Process -FilePath $msiexec -ArgumentList "/i `"$msi`" $options" `
             -Wait -PassThru -WindowStyle Hidden
         if ($result.ExitCode -eq 3010) {
             Write-Warning "ArcSafe $tag was installed. Windows requested a restart."

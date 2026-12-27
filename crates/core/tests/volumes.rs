@@ -13,6 +13,266 @@ use std::{
 
 const VOLUME: usize = 64 * 1024;
 
+#[test]
+fn parenthesized_rar_set_checks_completeness_and_supports_safe_game_selection() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let payload = vec![42; 3 * VOLUME];
+    let original = parts(
+        root.path(),
+        "rar5",
+        &[("large.pak", &payload), ("small.txt", b"sample")],
+    )?;
+    let volumes: Vec<_> = original
+        .iter()
+        .enumerate()
+        .map(|(index, path)| {
+            let renamed = root
+                .path()
+                .join(format!("Sample ({index}).rar", index = index + 1));
+            fs::rename(path, &renamed)?;
+            Ok(renamed)
+        })
+        .collect::<io::Result<_>>()?;
+    let request = Request {
+        archive: volumes[1].clone(),
+        output: root.path().join("out"),
+        journal: None,
+        mode: Mode::Safe,
+    };
+    for missing in [&volumes[0], volumes.last().unwrap()] {
+        let hidden = missing.with_extension("hidden");
+        fs::rename(missing, &hidden)?;
+        assert!(arcsafe_core::preview(&request.archive).is_err());
+        fs::rename(hidden, missing)?;
+    }
+    let before = volumes
+        .iter()
+        .map(fs::read)
+        .collect::<io::Result<Vec<_>>>()?;
+    #[cfg(all(windows, feature = "windows-ntfs-rar"))]
+    {
+        let destructive = Request {
+            mode: Mode::MaxSpace,
+            ..request.clone()
+        };
+        let options = arcsafe_core::ExtractionOptions {
+            rar_split: true,
+            ..Default::default()
+        };
+        let plan = arcsafe_core::plan_with_options(&destructive, options)?;
+        assert!(plan.can_start(), "{:?}", plan.refusal);
+        assert_eq!(plan.archive, fs::canonicalize(&volumes[0])?);
+    }
+    let preview = std::sync::Arc::new(arcsafe_core::preview(&request.archive)?);
+    let selection = preview.select_paths(&["small.txt".into()])?;
+    let options = arcsafe_core::ExtractionOptions {
+        game: true,
+        ..Default::default()
+    };
+    let plan = arcsafe_core::smart::plan_smart(
+        &request,
+        options,
+        Some((preview, selection)),
+        None,
+        &[],
+        None,
+    )?;
+    assert_eq!(plan.mode, Mode::Safe);
+    assert_eq!(plan.inspection.volume_count, Some(volumes.len()));
+    arcsafe_core::extract_checked(&request, &plan, false, None, |_| Ok(()))?;
+    let report = arcsafe_core::game_report(&plan.journal)?;
+    assert!(report.selective && report.verified);
+    assert_eq!(report.files.len(), 1);
+    assert_eq!(fs::read(request.output.join("small.txt"))?, b"sample");
+    assert!(!request.output.join("large.pak").exists());
+    assert_eq!(
+        volumes
+            .iter()
+            .map(fs::read)
+            .collect::<io::Result<Vec<_>>>()?,
+        before
+    );
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs-rar"))]
+#[test]
+fn parenthesized_stored_rar_releases_allocation_mid_member_and_resumes() -> Result<()> {
+    use arcsafe_core::{Boundary, ExtractionOptions, extract_checked_with_checkpoints};
+    use fs2::FileExt;
+
+    let dir = tempfile::tempdir()?;
+    let original = dir.path().join("original");
+    let copies = dir.path().join("copies");
+    fs::create_dir(&original)?;
+    fs::create_dir(&copies)?;
+    let mut large = vec![0; 10 * 1024 * 1024];
+    blake3::Hasher::new().finalize_xof().fill(&mut large);
+    let mut builder = rars::Builder::new(rars::ArchiveVersion::Rar50)
+        .store(true)
+        .volume_size(Some(4 * 1024 * 1024));
+    builder.add_bytes(b"start.txt".to_vec(), b"first".to_vec(), None, None)?;
+    builder.add_bytes(b"big.bin".to_vec(), large.clone(), None, None)?;
+    let bytes = builder.build_volumes(None)?;
+    let mut parts = Vec::new();
+    for (i, data) in bytes.iter().enumerate() {
+        let leaf = format!("Game ({}).rar", i + 1);
+        fs::write(original.join(&leaf), data)?;
+        let copy = copies.join(&leaf);
+        fs::copy(original.join(leaf), &copy)?;
+        parts.push(copy);
+    }
+    let allocation = |paths: &[PathBuf]| -> Result<u64> {
+        paths.iter().try_fold(0, |total, path| {
+            Ok(total + fs::File::open(path)?.allocated_size()?)
+        })
+    };
+    let before = allocation(&parts)?;
+    let req = Request {
+        archive: parts[1].clone(),
+        output: dir.path().join("out"),
+        journal: None,
+        mode: Mode::MaxSpace,
+    };
+    let review = arcsafe_core::plan_with_options(
+        &req,
+        ExtractionOptions {
+            auto_max_space: true,
+            ..Default::default()
+        },
+    )?;
+    assert!(review.can_start(), "{:?}", review.refusal);
+    assert_eq!(
+        review.space_estimate().budget.unwrap().strategy,
+        arcsafe_core::ReleaseStrategy::SplitRarStreaming
+    );
+    assert!(review.stream_checkpoint_count() >= 3);
+    let stopped = extract_checked_with_checkpoints(
+        &req,
+        &review,
+        true,
+        None,
+        |_| Ok(()),
+        |point| {
+            ensure!(
+                point != Boundary::StreamHoleZeroed,
+                "Stop after punching the authorized range"
+            );
+            Ok(())
+        },
+    )
+    .unwrap_err();
+    assert!(format!("{stopped:#}").contains("Stop after punching"));
+    assert!(!req.output.join("big.bin").exists());
+    assert!(allocation(&parts)? < before);
+    assert_eq!(verified_checkpoint(&review.journal)?["streamPending"], true);
+    assert!(resume(&review.journal, false, None, |_| Ok(())).is_err());
+
+    let staging = fs::read_dir(&req.output)?.next().unwrap()?.path();
+    let staged = fs::read_dir(staging)?.next().unwrap()?.path();
+    let saved = fs::read(&staged)?;
+    let mut modified = saved.clone();
+    modified[0] ^= 1;
+    fs::write(&staged, modified)?;
+    let checkpoint_allocation = allocation(&parts)?;
+    assert!(resume(&review.journal, true, None, |_| Ok(())).is_err());
+    assert_eq!(allocation(&parts)?, checkpoint_allocation);
+    fs::write(staged, saved)?;
+
+    resume(&review.journal, true, None, |_| Ok(()))?;
+    assert!(
+        verified_checkpoint(&review.journal)?["done"]
+            .as_bool()
+            .unwrap()
+    );
+    assert_eq!(fs::read(req.output.join("big.bin"))?, large);
+    assert_eq!(fs::read(req.output.join("start.txt"))?, b"first");
+    assert!(parts[0].exists() && parts[1..].iter().all(|part| !part.exists()));
+    for (part, data) in parts.iter().zip(bytes) {
+        assert_eq!(fs::read(original.join(part.file_name().unwrap()))?, data);
+    }
+    Ok(())
+}
+
+#[test]
+fn game_rejects_incomplete_volume_set_and_verifies_completed_outputs() -> Result<()> {
+    let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+    let mut executable = [0; 68];
+    executable[..2].copy_from_slice(b"MZ");
+    executable[60] = 64;
+    executable[64..].copy_from_slice(b"PE\0\0");
+    let payload = vec![7; 3 * VOLUME];
+    let volumes = parts(
+        root.path(),
+        "zip64",
+        &[
+            ("Game/engine/data.pak", &payload),
+            ("Game/engine/game.EXE", &executable),
+            ("Game/not-a-program.exe", b"text"),
+        ],
+    )?;
+    let mut request = Request {
+        archive: volumes[0].clone(),
+        output: root.path().join("out"),
+        journal: Some(root.path().join("job.journal")),
+        mode: Mode::Safe,
+    };
+    let options = arcsafe_core::ExtractionOptions {
+        game: true,
+        ..Default::default()
+    };
+    let journal = request.journal.clone().unwrap();
+    let plan_game = |request: &Request| {
+        arcsafe_core::smart::plan_smart(request, options, None, None, &[], None)
+    };
+    for missing in [&volumes[1], volumes.last().unwrap()] {
+        let backup = missing.with_extension("hidden");
+        fs::rename(missing, &backup)?;
+        assert!(plan_game(&request).is_err());
+        assert!(!request.output.exists() && !journal.exists());
+        fs::rename(backup, missing)?;
+    }
+    request.archive = volumes[1].clone();
+    let plan = plan_game(&request)?;
+    assert_eq!(plan.inspection.volume_count, Some(volumes.len()));
+    request.mode = plan.mode;
+    if plan.mode == Mode::MaxSpace {
+        assert_eq!(
+            plan.smart.as_ref().unwrap().reason,
+            arcsafe_core::smart::Reason::GameSpacePriority
+        );
+        let before: Vec<_> = volumes.iter().map(fs::read).collect::<io::Result<_>>()?;
+        assert!(arcsafe_core::extract_checked(&request, &plan, false, None, |_| Ok(())).is_err());
+        assert!(!request.output.exists() && !journal.exists());
+        assert_eq!(
+            volumes
+                .iter()
+                .map(fs::read)
+                .collect::<io::Result<Vec<_>>>()?,
+            before
+        );
+    }
+    arcsafe_core::extract_checked(&request, &plan, true, None, |_| Ok(()))?;
+    assert!(arcsafe_core::journal_status(&journal)?.game);
+    let report = arcsafe_core::game_report(&journal)?;
+    assert!(report.verified);
+    assert_eq!(report.archive_parts.len(), volumes.len());
+    assert_eq!(report.game_folder, plan.output.join("Game"));
+    assert_eq!(
+        report.executables,
+        [plan.output.join("Game/engine/game.EXE")]
+    );
+    assert_eq!(fs::read(plan.output.join("Game/engine/data.pak"))?, payload);
+    let path = root.path().join("report.json");
+    arcsafe_core::export_game_report(&report, &path)?;
+    assert!(arcsafe_core::export_game_report(&report, &path).is_err());
+    fs::write(plan.output.join("Game/not-a-program.exe"), b"fail")?;
+    let report = arcsafe_core::game_report(&journal)?;
+    assert!(!report.verified);
+    assert_eq!(report.files.iter().filter(|file| !file.verified).count(), 1);
+    Ok(())
+}
+
 fn parts(root: &Path, profile: &str, entries: &[(&str, &[u8])]) -> Result<Vec<PathBuf>> {
     let numbered =
         |chunks: Vec<Vec<u8>>, name: &dyn Fn(usize, usize) -> String| -> Result<Vec<PathBuf>> {
@@ -798,6 +1058,23 @@ fn check_ntfs_split_recovery(profile: &str) -> Result<()> {
     assert_eq!(state["pending"], "Published");
     assert_eq!(state["completed"], 0);
 
+    let restored = root.join("restored.zip");
+    let checkpoint = fs::read(&journal)?;
+    let retained_parts = parts
+        .iter()
+        .map(fs::read)
+        .collect::<std::io::Result<Vec<_>>>()?;
+    assert_eq!(arcsafe_core::restore(&journal, &restored)?, 1);
+    let mut zip = zip::ZipArchive::new(fs::File::open(&restored)?)?;
+    let mut data = Vec::new();
+    zip.by_name("head.bin")?.read_to_end(&mut data)?;
+    assert_eq!(data, head);
+    assert_eq!(zip.len(), 1);
+    assert_eq!(fs::read(&journal)?, checkpoint);
+    for (path, bytes) in parts.iter().zip(retained_parts) {
+        assert_eq!(fs::read(path)?, bytes);
+    }
+
     // A zero-length part from an in-progress cut is still required until Cut is durable.
     let empty = parts.last().unwrap();
     let moved = root.join("empty-part-away");
@@ -955,6 +1232,77 @@ fn experimental_rar_volumes_preserve_and_release_explicit_sets() -> Result<()> {
         }
         assert!(volumes[0].exists());
         assert!(volumes[1..].iter().all(|p| !p.exists()));
+    }
+    Ok(())
+}
+
+#[cfg(all(
+    windows,
+    feature = "windows-ntfs-split-zip",
+    feature = "windows-ntfs-rar",
+    feature = "windows-ntfs-split-seven"
+))]
+#[test]
+fn removal_prunes_consumed_parts_then_removes_first_on_verified_resume() -> Result<()> {
+    use arcsafe_core::{
+        Boundary, ExtractionConsent, extract_checked_with_checkpoints, journal_status,
+        resume_checked,
+    };
+    let mut head = vec![0; VOLUME * 2 + 31];
+    let mut tail = vec![0; VOLUME * 3 + 79];
+    let mut bytes = blake3::Hasher::new().update(b"remove parts").finalize_xof();
+    bytes.fill(&mut head);
+    bytes.fill(&mut tail);
+    for format in ["zip", "rar5", "7z-independent"] {
+        let root = tempfile::tempdir()?;
+        let volumes = parts(
+            root.path(),
+            format,
+            &[("head.bin", &head), ("tail.bin", &tail)],
+        )?;
+        let job = Request {
+            archive: volumes[0].clone(),
+            output: root.path().join("out"),
+            journal: Some(root.path().join("checkpoint")),
+            mode: Mode::MaxSpace,
+        };
+        let reviewed = arcsafe_core::plan_with_options(
+            &job,
+            arcsafe_core::ExtractionOptions {
+                rar_split: format == "rar5",
+                ..Default::default()
+            },
+        )?;
+        assert!(
+            reviewed.refusal.is_none(),
+            "{format}: {:?}",
+            reviewed.refusal
+        );
+        let consent = ExtractionConsent::RemoveAfterVerification;
+        let err = extract_checked_with_checkpoints(
+            &job,
+            &reviewed,
+            consent,
+            None,
+            |_| Ok(()),
+            |point| {
+                ensure!(point != Boundary::PartDeleted, "part removed");
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(
+            err.to_string().contains("part removed"),
+            "{format}: {err:#}"
+        );
+        assert!(volumes[0].try_exists()? && !volumes.last().unwrap().try_exists()?);
+        let journal = job.journal.as_ref().unwrap();
+        let status = journal_status(journal)?;
+        assert!(!status.done);
+        resume_checked(journal, &status, consent, None, |_| Ok(()))?;
+        assert!(volumes.iter().all(|path| !path.exists()));
+        assert_eq!(fs::read(job.output.join("head.bin"))?, head);
+        assert_eq!(fs::read(job.output.join("tail.bin"))?, tail);
     }
     Ok(())
 }

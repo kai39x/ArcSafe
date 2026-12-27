@@ -1,6 +1,6 @@
 use crate::locale::Language;
 use anyhow::{Context, Result, ensure};
-use arcsafe_core::{ExistingFiles, ExtractionOptions, Mode};
+use arcsafe_core::{ExistingFiles, ExtractionOptions, smart::ExtractionMode};
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File},
@@ -46,13 +46,14 @@ pub struct Settings {
     pub reserve_mib: u64,
     pub collision: Collision,
     pub close_progress: bool,
-    pub default_mode: Mode,
+    pub default_mode: ExtractionMode,
     pub language: Language,
     pub theme: Theme,
     pub decoder_threads: u32,
     pub workers: u32,
     pub adaptive_space: bool,
     pub wait_for_space: bool,
+    pub auto_update: bool,
 }
 
 impl Default for Settings {
@@ -61,13 +62,14 @@ impl Default for Settings {
             reserve_mib: 0,
             collision: Collision::Stop,
             close_progress: false,
-            default_mode: Mode::Safe,
+            default_mode: ExtractionMode::Safe,
             language: Language::English,
             theme: Theme::Obsidian,
             decoder_threads: 1,
             workers: 1,
             adaptive_space: false,
             wait_for_space: false,
+            auto_update: false,
         }
     }
 }
@@ -134,13 +136,14 @@ mod tests {
             reserve_mib: 137,
             collision: Collision::NewFolder,
             close_progress: true,
-            default_mode: Mode::MaxSpace,
+            default_mode: ExtractionMode::MaxSpace,
             language: Language::Arabic,
             theme: Theme::Light,
             decoder_threads: 4,
             workers: 3,
             adaptive_space: true,
             wait_for_space: true,
+            auto_update: true,
         };
         assert_eq!(Settings::load(dir.path())?, Settings::default());
         fs::write(dir.path().join("recent.json"), b"[]")?;

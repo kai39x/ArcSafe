@@ -1,34 +1,44 @@
 #![forbid(unsafe_code)]
 
 use anyhow::{Context, Result, bail, ensure};
+use arcsafe_core::manager;
+use arcsafe_core::pack_max;
 use arcsafe_core::{
-    Event, ExistingFiles, ExtractionOptions, FailureKind, Mode, Preflight, Request, SourceChecksum,
-    SpaceEstimate,
+    Event, ExistingFiles, ExtractionOptions, FailureKind, Mode, PackFormat, PackRequest, Preflight,
+    Request, SourceChecksum, SpaceEstimate,
 };
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
-use std::{collections::BTreeSet, io, path::PathBuf, process::ExitCode, sync::Arc};
+use std::{
+    collections::BTreeSet,
+    io,
+    path::{Path, PathBuf},
+    process::ExitCode,
+    sync::Arc,
+};
 
 #[derive(Parser)]
 #[command(
     name = "arcsafe",
     version,
-    about = "Resumable archive extraction with offline verification"
+    about = "Create and extract archives with offline verification"
 )]
 struct Cli {
     #[command(subcommand)]
     command: Command,
 }
 
-#[derive(Clone, Copy, ValueEnum)]
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum Choice {
     Safe,
     MaxSpace,
+    Smart,
+    Game,
 }
 
 impl From<Choice> for Mode {
     fn from(choice: Choice) -> Self {
         match choice {
-            Choice::Safe => Mode::Safe,
+            Choice::Safe | Choice::Smart | Choice::Game => Mode::Safe,
             Choice::MaxSpace => Mode::MaxSpace,
         }
     }
@@ -70,6 +80,9 @@ struct Selection {
     /// Compare supported release strategies and adapt streaming batch sizes.
     #[arg(long, conflicts_with_all = ["hole_punch", "stream"])]
     adaptive: bool,
+    /// Use the ordinary EOF release profile without comparing streaming profiles.
+    #[arg(long, conflicts_with_all = ["adaptive", "stream", "hole_punch", "rar_split", "encrypted_zip"])]
+    eof_only: bool,
     /// Wait for disk space and retry from the last durable checkpoint.
     #[arg(long)]
     wait_for_space: bool,
@@ -98,7 +111,13 @@ impl Selection {
     }
     fn options(&self) -> ExtractionOptions {
         ExtractionOptions {
-            workers: self.workers.unwrap_or(1),
+            workers: self
+                .workers
+                .unwrap_or(if matches!(self.mode, Choice::Smart | Choice::Game) {
+                    arcsafe_core::smart::DEFAULT_WORKER_CAP
+                } else {
+                    1
+                }),
             extra_reserve_bytes: self.keep_free.unwrap_or(0),
             existing_files: if self.replace {
                 ExistingFiles::Replace
@@ -111,9 +130,17 @@ impl Selection {
             hole_punch: self.hole_punch || self.stream.is_some(),
             stream_chunk_mib: self.stream,
             adaptive: self.adaptive,
+            auto_max_space: self.mode == Choice::MaxSpace
+                && !self.eof_only
+                && !self.adaptive
+                && !self.hole_punch
+                && self.stream.is_none()
+                && !self.rar_split
+                && !self.encrypted_zip,
             wait_for_space: self.wait_for_space,
             rar_split: self.rar_split,
             encrypted_zip: self.encrypted_zip,
+            game: self.mode == Choice::Game,
             ..Default::default()
         }
     }
@@ -165,6 +192,38 @@ impl PasswordArgs {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Diagnose an extraction journal or repair an incomplete tail with a backup.
+    Recovery {
+        #[command(subcommand)]
+        command: RecoveryCommand,
+    },
+    /// Browse members, verify a preview, edit a ZIP copy or expand nested archives.
+    Manage {
+        #[command(subcommand)]
+        command: ManagerCommand,
+    },
+    /// Journaled Max-Space compression. Source deletion requires a qualified build.
+    PackMax {
+        #[command(subcommand)]
+        command: MaxPackCommand,
+    },
+    /// Create a ZIP or 7z archive while keeping the source files.
+    Pack {
+        #[arg(required = true, value_name = "SOURCE")]
+        sources: Vec<PathBuf>,
+        /// New .zip or .7z path. Split output is published in <name>.parts.
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Compression level from 0 (store) to 9 (maximum).
+        #[arg(long, default_value_t = 5, value_parser = clap::value_parser!(u8).range(0..=9))]
+        level: u8,
+        /// Encrypt with AES-256. Read the password from a file (trailing bytes are significant).
+        #[arg(long)]
+        password_file: Option<PathBuf>,
+        /// Create numbered parts of at most this size (bytes or KiB/MiB/GiB/TiB).
+        #[arg(long, value_name = "SIZE", value_parser = parse_part_size)]
+        part_size: Option<u64>,
+    },
     /// Detect and inspect archive headers.
     Inspect {
         archive: PathBuf,
@@ -199,6 +258,9 @@ enum Command {
         password: PasswordArgs,
         #[arg(long)]
         details: bool,
+        /// Show estimated free space through the extraction steps.
+        #[arg(long)]
+        simulate: bool,
     },
     /// Extract one archive, or several into separate folders under --output.
     Extract {
@@ -230,6 +292,12 @@ enum Command {
         #[command(flatten)]
         password: PasswordArgs,
     },
+    /// Reverify a completed Game extraction and print or save the JSON report.
+    GameReport {
+        journal: PathBuf,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
     /// Verify an archive, then save its password in Windows Credential Manager.
     RememberPassword {
         archive: PathBuf,
@@ -244,7 +312,18 @@ enum Command {
         #[arg(long)]
         rar_part: Vec<PathBuf>,
     },
-    /// Write a standalone ZIP containing intact data from a partially cut archive.
+    /// Scan or recover verified members from a damaged/incomplete ZIP without changing it.
+    Salvage {
+        archive: PathBuf,
+        /// New output directory. Omit to scan and print a detailed JSON report.
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        /// Explicitly approve skipping damaged, unknown or unsupported members.
+        #[arg(long, requires = "output")]
+        skip_damaged: bool,
+    },
+    /// Restore intact remaining members; choose the output format by extension.
+    /// Use .zip for a compatible fallback, or the supported original archive extension.
     Restore {
         journal: PathBuf,
         #[arg(short, long)]
@@ -272,6 +351,111 @@ enum Command {
     Completions { shell: clap_complete::Shell },
 }
 
+#[derive(Clone, Copy, ValueEnum)]
+enum MemberSort {
+    Name,
+    Size,
+    Date,
+}
+
+#[derive(Subcommand)]
+enum RecoveryCommand {
+    /// Verify the retained source and each previously published output.
+    Diagnose {
+        journal: PathBuf,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
+    /// Back up the journal before removing only its incomplete trailing frame.
+    Repair {
+        journal: PathBuf,
+        #[arg(long)]
+        backup: PathBuf,
+    },
+}
+
+#[derive(Subcommand)]
+enum ManagerCommand {
+    /// List searchable member names, types and available metadata.
+    List {
+        archive: PathBuf,
+        #[arg(long, default_value = "")]
+        find: String,
+        #[arg(long, value_enum, default_value = "name")]
+        sort: MemberSort,
+        #[arg(long)]
+        descending: bool,
+        #[command(flatten)]
+        password: PasswordArgs,
+    },
+    /// Open a verified text or hex preview, or show link target bytes.
+    Preview {
+        archive: PathBuf,
+        member: String,
+        #[command(flatten)]
+        password: PasswordArgs,
+    },
+    /// Add or remove entries in a verified standalone ZIP copy.
+    Edit {
+        archive: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        #[arg(long, value_name = "FILE")]
+        add: Vec<PathBuf>,
+        #[arg(long, value_name = "MEMBER")]
+        remove: Vec<String>,
+    },
+    /// Extract a ZIP or plain TAR to a new folder, optionally expanding nested archives.
+    Unpack {
+        archive: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        #[arg(long)]
+        nested: bool,
+        #[arg(long)]
+        skip_links: bool,
+        #[command(flatten)]
+        password: PasswordArgs,
+    },
+}
+
+#[derive(Subcommand)]
+enum MaxPackCommand {
+    /// Compress regular files next to a new job directory.
+    Start {
+        #[arg(required = true, value_name = "SOURCE")]
+        sources: Vec<PathBuf>,
+        #[arg(long)]
+        job: PathBuf,
+        #[arg(long, default_value_t = 5, value_parser = clap::value_parser!(u8).range(1..=9))]
+        level: u8,
+        #[arg(long, default_value = "256MiB", value_parser = parse_batch_size)]
+        batch_size: u64,
+        /// Explicitly authorize permanent deletion after durable, verified publication.
+        #[arg(long)]
+        yes: bool,
+        /// Wait at durable operation boundaries for "continue" or "stop" on stdin.
+        #[arg(long)]
+        checkpoint_stdio: bool,
+    },
+    /// Resume and authorize deletion of remaining verified originals.
+    Resume {
+        job: PathBuf,
+        #[arg(long)]
+        yes: bool,
+        #[arg(long)]
+        checkpoint_stdio: bool,
+    },
+    /// Validate the job journal and fingerprint of each authorized batch.
+    Status { job: PathBuf },
+    /// Restore verified files into a new sibling folder, keeping the job.
+    Restore {
+        job: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+    },
+}
+
 fn main() -> ExitCode {
     match run(Cli::parse().command) {
         Ok(()) => ExitCode::SUCCESS,
@@ -291,6 +475,38 @@ fn main() -> ExitCode {
 
 fn run(command: Command) -> Result<()> {
     match command {
+        Command::Manage { command } => run_manager(command)?,
+        Command::PackMax { command } => run_pack_max(command)?,
+        Command::Pack {
+            sources,
+            output,
+            level,
+            password_file,
+            part_size,
+        } => {
+            let format = match output.extension().and_then(|ext| ext.to_str()) {
+                Some(ext) if ext.eq_ignore_ascii_case("zip") => PackFormat::Zip,
+                Some(ext) if ext.eq_ignore_ascii_case("7z") => PackFormat::SevenZip,
+                _ => bail!("Archive output must end in .zip or .7z"),
+            };
+            let password = read_password(password_file.as_deref())?;
+            let request = PackRequest {
+                sources,
+                output,
+                format,
+                level,
+                part_bytes: part_size,
+            };
+            let report =
+                arcsafe_core::pack(&request, password.as_deref().map(Vec::as_slice), |_| {})?;
+            println!(
+                "Created {} ({} members, {} volumes, {} bytes)",
+                report.first_volume.display(),
+                report.members,
+                report.volumes,
+                report.archive_bytes
+            );
+        }
         Command::Inspect {
             archive,
             rar_part,
@@ -384,11 +600,34 @@ fn run(command: Command) -> Result<()> {
             })?;
             println!("Healthy ({entries} entries checked)");
         }
+        Command::Recovery { command } => match command {
+            RecoveryCommand::Diagnose { journal, output } => {
+                let report = arcsafe_core::diagnose_recovery(&journal);
+                if let Some(output) = output {
+                    arcsafe_core::export_recovery(&report, &output)?;
+                } else {
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                }
+            }
+            RecoveryCommand::Repair { journal, backup } => {
+                let report = arcsafe_core::diagnose_recovery(&journal);
+                if let Some(error) = &report.journal_error {
+                    anyhow::bail!("{error}");
+                }
+                let removed = arcsafe_core::repair_recovery_journal(&report, &backup)?;
+                println!(
+                    "Removed {removed} incomplete journal bytes. Backup: {}",
+                    backup.display()
+                );
+            }
+        },
         Command::Plan {
             mut selection,
             details,
+            simulate,
             password,
         } => {
+            let smart = matches!(selection.mode, Choice::Smart | Choice::Game);
             let secret = password.load(&selection.archive, &selection.rar_part)?;
             let members = std::mem::take(&mut selection.select);
             let rar_parts = std::mem::take(&mut selection.rar_part);
@@ -396,6 +635,7 @@ fn run(command: Command) -> Result<()> {
             let checksum = selection.source_checksum();
             let report = plan_members(
                 &selection.into(),
+                smart,
                 &members,
                 options,
                 checksum.as_ref(),
@@ -403,6 +643,9 @@ fn run(command: Command) -> Result<()> {
                 secret.as_ref().map(|v| v.as_slice()),
             )?;
             print_preflight(&report);
+            if simulate {
+                print_simulation(report.simulation.as_ref());
+            }
             if details && report.refusal.is_none() {
                 print_steps(&report);
             }
@@ -416,6 +659,7 @@ fn run(command: Command) -> Result<()> {
             password,
             checkpoint_stdio,
         } => {
+            let smart = matches!(selection.mode, Choice::Smart | Choice::Game);
             let members = std::mem::take(&mut selection.select);
             let rar_parts = std::mem::take(&mut selection.rar_part);
             let options = selection.options();
@@ -440,10 +684,11 @@ fn run(command: Command) -> Result<()> {
                 if batch {
                     println!("Archive: {}", request.archive.display());
                 }
-                let result = (|| {
+                let result: Result<()> = (|| {
                     if dry_run {
                         print_preflight(&plan_members(
                             &request,
+                            smart,
                             &members,
                             options,
                             checksum.as_ref(),
@@ -452,8 +697,11 @@ fn run(command: Command) -> Result<()> {
                         )?);
                         return Ok(());
                     }
-                    warn(request.mode, yes)?;
-                    let report = (options != ExtractionOptions::default()
+                    if !smart {
+                        warn(request.mode, yes)?;
+                    }
+                    let report = (smart
+                        || options != ExtractionOptions::default()
                         || !members.is_empty()
                         || checksum.is_some()
                         || !rar_parts.is_empty()
@@ -461,6 +709,7 @@ fn run(command: Command) -> Result<()> {
                     .then(|| {
                         plan_members(
                             &request,
+                            smart,
                             &members,
                             options,
                             checksum.as_ref(),
@@ -469,13 +718,26 @@ fn run(command: Command) -> Result<()> {
                         )
                     })
                     .transpose()?;
+                    let mut request = request.clone();
+                    if smart {
+                        let reviewed = report
+                            .as_ref()
+                            .context("This mode requires a reviewed plan")?;
+                        print_preflight(reviewed);
+                        request.mode = reviewed.mode;
+                        warn(request.mode, yes)?;
+                    }
                     extract_job(
                         &request,
                         report.as_ref(),
                         yes,
                         secret.as_ref().map(|v| v.as_slice()),
                         checkpoint_stdio,
-                    )
+                    )?;
+                    if let Some(reviewed) = report.as_ref().filter(|report| report.is_game()) {
+                        print_game_report(&reviewed.journal, None)?;
+                    }
+                    Ok(())
                 })();
                 result.with_context(|| format!("{}", request.archive.display()))?;
             }
@@ -485,6 +747,7 @@ fn run(command: Command) -> Result<()> {
             yes,
             password,
         } => resume_job(journal, yes, password)?,
+        Command::GameReport { journal, output } => print_game_report(&journal, output.as_deref())?,
         Command::RememberPassword {
             archive,
             password_file,
@@ -509,6 +772,28 @@ fn run(command: Command) -> Result<()> {
         Command::ForgetPassword { archive, rar_part } => {
             arcsafe_core::forget_password(&archive, &rar_part)?;
             println!("Saved password removed.");
+        }
+        Command::Salvage {
+            archive,
+            output,
+            skip_damaged,
+        } => {
+            let preview = arcsafe_core::scan_salvage(&archive)?;
+            if let Some(output) = output {
+                if preview.report().requires_skip_confirmation() && !skip_damaged {
+                    println!("{}", serde_json::to_string_pretty(preview.report())?);
+                    bail!(
+                        "Review the salvage report and pass --skip-damaged to approve skipping entries"
+                    );
+                }
+                let report = arcsafe_core::salvage(&preview, &output, skip_damaged)?;
+                println!("{}", serde_json::to_string_pretty(&report)?);
+                if let Some(error) = report.error {
+                    bail!("Salvage stopped: {error}");
+                }
+            } else {
+                println!("{}", serde_json::to_string_pretty(preview.report())?);
+            }
         }
         Command::Restore {
             journal,
@@ -571,6 +856,146 @@ fn run(command: Command) -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn run_manager(command: ManagerCommand) -> Result<()> {
+    use ManagerCommand::*;
+    match command {
+        List {
+            archive,
+            find,
+            sort,
+            descending,
+            password,
+        } => {
+            let password = password.load(&archive, &[])?;
+            let archive = manager::catalogue(&archive, password.as_deref().map(Vec::as_slice))?;
+            let sort = match sort {
+                MemberSort::Name => manager::Sort::Name,
+                MemberSort::Size => manager::Sort::Size,
+                MemberSort::Date => manager::Sort::Date,
+            };
+            let rows = archive
+                .search(&find, sort, descending)
+                .into_iter()
+                .map(|index| &archive.members[index])
+                .collect::<Vec<_>>();
+            println!("{}", serde_json::to_string_pretty(&rows)?);
+        }
+        Preview {
+            archive,
+            member,
+            password,
+        } => {
+            let password = password.load(&archive, &[])?;
+            let secret = password.as_deref().map(Vec::as_slice);
+            let archive = manager::catalogue(&archive, secret)?;
+            let index = archive
+                .members
+                .iter()
+                .position(|entry| entry.name == member)
+                .context("No exact archive member")?;
+            let bytes = manager::preview(&archive, index, secret)?;
+            let (content, truncated) = manager::preview_content(&bytes);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "member": archive.members[index], "content": content, "truncated": truncated,
+                }))?
+            );
+        }
+        Edit {
+            archive,
+            output,
+            add,
+            remove,
+        } => {
+            let archive = manager::catalogue(&archive, None)?;
+            let count = manager::edit_zip(
+                &archive,
+                &manager::EditRequest {
+                    output,
+                    add,
+                    remove,
+                },
+            )?;
+            println!("Created verified ZIP copy with {count} members");
+        }
+        Unpack {
+            archive,
+            output,
+            nested,
+            skip_links,
+            password,
+        } => {
+            let password = password.load(&archive, &[])?;
+            let secret = password.as_deref().map(Vec::as_slice);
+            let archive = manager::catalogue(&archive, secret)?;
+            let report = manager::unpack(&archive, &output, secret, nested, skip_links)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+    }
+    Ok(())
+}
+
+fn run_pack_max(command: MaxPackCommand) -> Result<()> {
+    let state = match command {
+        MaxPackCommand::Start {
+            sources,
+            job,
+            level,
+            batch_size,
+            yes,
+            checkpoint_stdio,
+        } => pack_max::start(
+            &pack_max::Request {
+                sources,
+                job,
+                level,
+                batch_bytes: batch_size,
+            },
+            yes,
+            |point| pack_checkpoint(checkpoint_stdio, point),
+        )?,
+        MaxPackCommand::Resume {
+            job,
+            yes,
+            checkpoint_stdio,
+        } => pack_max::resume(&job, yes, |point| pack_checkpoint(checkpoint_stdio, point))?,
+        MaxPackCommand::Status { job } => pack_max::status(&job)?,
+        MaxPackCommand::Restore { job, output } => {
+            let restored = pack_max::restore(&job, &output)?;
+            println!("Restored {restored} files to {}", output.display());
+            return Ok(());
+        }
+    };
+    println!("{}", serde_json::to_string(&state)?);
+    Ok(())
+}
+
+fn pack_checkpoint(enabled: bool, point: pack_max::Boundary) -> bool {
+    use std::io::Write;
+    if !enabled {
+        return true;
+    }
+    let mut output = io::stdout().lock();
+    if writeln!(output, "PACK {point:?}")
+        .and_then(|_| output.flush())
+        .is_err()
+    {
+        return false;
+    }
+    drop(output);
+    let mut line = String::new();
+    io::stdin().read_line(&mut line).is_ok() && line.trim() == "continue"
+}
+
+fn parse_batch_size(size: &str) -> Result<u64, String> {
+    let bytes = parse_byte_size(size, "Enter a valid batch size")?;
+    if bytes == 0 {
+        return Err("Batch size must be positive".into());
+    }
+    Ok(bytes)
 }
 
 fn batch_requests(request: Request, additional_archives: Vec<PathBuf>) -> Result<Vec<Request>> {
@@ -694,6 +1119,7 @@ fn extract_job(
 
 fn plan_members(
     request: &Request,
+    smart: bool,
     members: &[String],
     options: ExtractionOptions,
     checksum: Option<&SourceChecksum>,
@@ -701,6 +1127,11 @@ fn plan_members(
     password: Option<&[u8]>,
 ) -> Result<Preflight> {
     if members.is_empty() {
+        if smart {
+            return arcsafe_core::smart::plan_smart(
+                request, options, None, checksum, rar_parts, password,
+            );
+        }
         return arcsafe_core::plan_with_credentials(
             request, options, checksum, rar_parts, password,
         );
@@ -712,12 +1143,47 @@ fn plan_members(
         password,
     )?);
     let ordinals = preview.select_paths(members)?;
+    if smart {
+        return arcsafe_core::smart::plan_smart(
+            request,
+            options,
+            Some((preview, ordinals)),
+            checksum,
+            rar_parts,
+            password,
+        );
+    }
     arcsafe_core::plan_selected_with_credentials(
         request, preview, ordinals, options, checksum, rar_parts, password,
     )
 }
 
+fn parse_part_size(size: &str) -> Result<u64, String> {
+    let bytes = parse_byte_size(
+        size,
+        "Part size must be a whole number within the supported byte range",
+    )?;
+    if bytes < 64 * 1024 {
+        return Err("Part size must be at least 64 KiB".into());
+    }
+    Ok(bytes)
+}
+
 fn parse_keep_free(size: &str) -> Result<u64, String> {
+    parse_byte_size(
+        size,
+        "Keep-free size must be a whole number between 0 bytes and 1 TiB",
+    )
+    .and_then(|bytes| {
+        if bytes <= ExtractionOptions::MAX_RESERVE_MIB * 1024 * 1024 {
+            Ok(bytes)
+        } else {
+            Err("Keep-free size must be a whole number between 0 bytes and 1 TiB".into())
+        }
+    })
+}
+
+fn parse_byte_size(size: &str, range_error: &str) -> Result<u64, String> {
     let size = size.trim();
     let digits = size.bytes().take_while(u8::is_ascii_digit).count();
     let (number, unit) = size.split_at(digits);
@@ -733,8 +1199,7 @@ fn parse_keep_free(size: &str) -> Result<u64, String> {
         .parse::<u64>()
         .ok()
         .and_then(|n| n.checked_mul(multiplier))
-        .filter(|&n| n <= ExtractionOptions::MAX_RESERVE_MIB * 1024 * 1024)
-        .ok_or_else(|| "Keep-free size must be a whole number between 0 bytes and 1 TiB".into())
+        .ok_or_else(|| range_error.into())
 }
 
 fn yes_no(value: Option<bool>) -> &'static str {
@@ -745,7 +1210,66 @@ fn yes_no(value: Option<bool>) -> &'static str {
     }
 }
 
+fn print_simulation(simulation: Option<&arcsafe_core::SpaceSimulation>) {
+    println!("Space Simulator (estimated output-volume free space)");
+    let Some(simulation) = simulation else {
+        println!("Timeline unavailable. Review the preflight refusal above.");
+        return;
+    };
+    println!("Before extraction: {} bytes", simulation.start_free_bytes);
+    println!(
+        "Lowest projected free space: {} bytes",
+        simulation.lowest_free_bytes
+    );
+    println!("At completion: {} bytes", simulation.finish_free_bytes);
+    println!(
+        "Planning floor (keep-free plus margin): {} bytes",
+        simulation.floor_bytes
+    );
+    println!(
+        "Output space shortfall: {} bytes",
+        simulation.shortfall_bytes
+    );
+    println!("{:>6}  {:>22}  Phase", "Step", "Estimated free bytes");
+    for point in &simulation.points {
+        println!(
+            "{:>6}  {:>22}  {}",
+            point.step,
+            point.free_bytes,
+            point.phase.label()
+        );
+    }
+}
+
 fn print_preflight(p: &Preflight) {
+    if let Some(decision) = &p.smart {
+        use arcsafe_core::smart::Reason::*;
+        let reason = match decision.reason {
+            SafeFits => "Safe fits in the available space",
+            SafeRequired => "The selected extraction options require Safe",
+            SafeBlocked => "Safe preflight refused the job before space comparison",
+            MaxSpaceFits => "Safe needs more space; the qualified Max-Space plan fits",
+            GameSpacePriority => "The qualified Max-Space plan prioritizes recovering disk space",
+            MaxSpaceUnavailable => "Safe needs more space; no eligible Max-Space plan fits",
+        };
+        let profile = if p.is_game() { "Game" } else { "Smart" };
+        println!(
+            "{profile} recommendation: {}\n{profile} reason: {reason}",
+            p.mode
+        );
+        println!(
+            "Safe peak: {}\nMax-Space peak: {}",
+            describe_bytes(decision.safe_required),
+            describe_bytes(decision.max_space_required)
+        );
+        if let Some(refusal) = &decision.max_space_refusal {
+            println!("Max-Space unavailable: {refusal}");
+        }
+        if let Some(rate) = decision.read_bytes_per_second {
+            println!("Buffered source read sample: {rate} bytes/s");
+        }
+        println!("{profile} decode worker limit: {}", decision.workers);
+    }
     println!(
         "Source filesystem: {}\nOutput filesystem: {}",
         p.source_filesystem.name, p.output_filesystem.name
@@ -812,8 +1336,17 @@ fn print_preflight(p: &Preflight) {
             "Estimated peak additional bytes: {peak}\nLogical source bytes eligible for release: {}",
             p.estimated_reclaimed_bytes
         );
+        if p.mode == Mode::MaxSpace && p.keep_free_bytes() > 0 {
+            println!(
+                "Estimated free space needed above keep-free: {} bytes",
+                peak.saturating_sub(p.keep_free_bytes())
+            );
+        }
     }
     if p.mode == Mode::MaxSpace {
+        if let Some(budget) = p.space_estimate().budget {
+            println!("{}", format_space_budget(budget));
+        }
         println!(
             "Expected source allocation release: {}",
             describe_bytes(p.estimated_allocated_release)
@@ -856,10 +1389,12 @@ fn print_preflight(p: &Preflight) {
 fn parse_stream_batch(value: &str) -> Result<u32, String> {
     match value {
         "auto" => Ok(0),
+        "16" => Ok(16),
+        "32" => Ok(32),
         "64" => Ok(64),
         "128" => Ok(128),
         "256" => Ok(256),
-        _ => Err("Choose auto, 64, 128 or 256 MiB".into()),
+        _ => Err("Choose auto, 16, 32, 64, 128 or 256 MiB".into()),
     }
 }
 
@@ -891,19 +1426,38 @@ fn warn(mode: Mode, yes: bool) -> Result<()> {
 }
 
 fn resume_job(journal: PathBuf, yes: bool, args: PasswordArgs) -> Result<()> {
-    warn(arcsafe_core::journal_status(&journal)?.mode, yes)?;
+    let status = arcsafe_core::journal_status(&journal)?;
+    warn(status.mode, yes)?;
     let password = args.load_journal(&journal)?;
     arcsafe_core::resume(
         &journal,
         yes,
         password.as_ref().map(|v| v.as_slice()),
         progress,
-    )
+    )?;
+    if status.game {
+        print_game_report(&journal, None)?;
+    }
+    Ok(())
+}
+
+fn print_game_report(journal: &Path, output: Option<&Path>) -> Result<()> {
+    let report = arcsafe_core::game_report(journal)?;
+    if let Some(output) = output {
+        arcsafe_core::export_game_report(&report, output)?;
+    } else {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    }
+    ensure!(
+        report.verified,
+        "Game output verification failed; see the report"
+    );
+    Ok(())
 }
 
 fn progress(event: Event) -> Result<()> {
     match event {
-        Event::Verifying => eprintln!("Verifying archive checksums…"),
+        Event::Verifying => eprintln!("Verifying archive checksumsâ€¦"),
         Event::Verified => eprintln!("Archive checksums verified."),
         Event::Journal(path) => eprintln!("Journal: {}", path.display()),
         Event::DecodingBatch(count) => eprintln!("Decoding {count} independent ranges in parallel"),
@@ -919,7 +1473,7 @@ fn progress(event: Event) -> Result<()> {
             directory.display(),
             describe_bytes(required)
         ),
-        Event::SpaceAvailable => eprintln!("Disk-space retry: checking the durable checkpoint…"),
+        Event::SpaceAvailable => eprintln!("Disk-space retry: checking the durable checkpointâ€¦"),
         Event::File {
             path,
             index,
@@ -946,13 +1500,24 @@ fn progress(event: Event) -> Result<()> {
             }
         }
         Event::Finished => eprintln!("Extraction completed."),
-        Event::Written(_) | Event::Published(_) => {}
+        Event::Written(_) | Event::Published(_) | Event::SpaceSample(_) => {}
     }
     Ok(())
 }
 
 fn describe_bytes(value: Option<u64>) -> String {
     value.map_or_else(|| "unavailable".into(), |n| format!("{n} bytes"))
+}
+
+fn format_space_budget(budget: arcsafe_core::SpaceBudget) -> String {
+    format!(
+        "Release strategy: {}\nSource allocation: {}\nConventional output allocation: {} bytes\nLargest indivisible write: {} bytes\nJournal budget: {} bytes",
+        budget.strategy,
+        describe_bytes(budget.source_allocated_bytes),
+        budget.conventional_output_allocation,
+        budget.largest_write_unit,
+        budget.journal_bytes
+    )
 }
 
 fn max_space_estimate(estimate: Option<SpaceEstimate>) -> String {
@@ -963,6 +1528,10 @@ fn max_space_estimate(estimate: Option<SpaceEstimate>) -> String {
         describe_bytes(estimate.and_then(|estimate| estimate.expected_allocated_release)),
         describe_bytes(estimate.and_then(|estimate| estimate.expected_logical_release))
     );
+    if let Some(budget) = estimate.and_then(|value| value.budget) {
+        details.push('\n');
+        details.push_str(&format_space_budget(budget));
+    }
     if let Some(block) = estimate.and_then(|estimate| estimate.largest_seven_block) {
         details.push('\n');
         details.push_str(seven_block_estimate(block).trim_end());
@@ -993,7 +1562,7 @@ fn print_steps(p: &Preflight) {
     let mut remaining = p.original_bytes;
     for (index, entry) in p.inspection.entries.iter().enumerate() {
         print!(
-            "[{}] {:?} · {} bytes · {:?}",
+            "[{}] {:?} آ· {} bytes آ· {:?}",
             index + 1,
             entry.path,
             entry.size,
@@ -1001,7 +1570,7 @@ fn print_steps(p: &Preflight) {
         );
         if let Some(extent) = &entry.extent {
             print!(
-                " · header {} · data {} · packed {}",
+                " آ· header {} آ· data {} آ· packed {}",
                 extent.header, extent.data, extent.packed
             );
             if let Some((start, end)) = p.hole_range(index) {
@@ -1010,7 +1579,7 @@ fn print_steps(p: &Preflight) {
                     end - start
                 );
             } else if let Some(end) = p.cut_target(index) {
-                print!(" · cut {} bytes", remaining.saturating_sub(end));
+                print!(" آ· cut {} bytes", remaining.saturating_sub(end));
                 remaining = end;
             }
         }
