@@ -9,6 +9,9 @@ targets = [
 [advisories]
 db-urls = ["https://github.com/RustSec/advisory-db"]
 yanked = "warn"
+# Maintenance notice only. ZIP timestamps and rars 0.13 depend on chrono.
+# Revisit with each release. Vulnerability advisories remain enforced.
+ignore = ["RUSTSEC-2026-0543"]
 
 [licenses]
 # Runtime and test dependencies, including the licenses of bundled fonts.

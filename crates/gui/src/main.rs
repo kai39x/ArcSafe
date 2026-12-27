@@ -2241,6 +2241,7 @@ impl App {
                             ),
                         );
                     }
+                    #[cfg(windows)]
                     if ui
                         .button(lang.text("Save game report", "احفظ تقرير اللعبة"))
                         .clicked()

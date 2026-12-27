@@ -1191,7 +1191,7 @@ fn validate_retained_source(
 fn run_and_finish(
     remove_after: bool,
     source: &mut File,
-    mut volumes: Option<&mut Volumes>,
+    volumes: Option<&mut Volumes>,
     journal: &mut Journal,
     password: Option<&[u8]>,
     observer: Observer<'_>,
@@ -1200,9 +1200,14 @@ fn run_and_finish(
     if !remove_after {
         return run_measured(source, volumes, journal, password, observer, hook);
     }
+    #[cfg(windows)]
+    let mut volumes = volumes;
     run_measured(
         source,
+        #[cfg(windows)]
         volumes.as_deref_mut(),
+        #[cfg(not(windows))]
+        volumes,
         journal,
         password,
         &mut |event| {
