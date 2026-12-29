@@ -1,0 +1,28 @@
+Reserve = 0
+Source filesystem: NTFS
+Output filesystem: NTFS
+Mode: max-space
+Archive bytes: 2156566
+Output bytes: 2097152
+Estimated peak additional bytes: 19648512
+Release strategy: Reverse truncation
+Source allocation: 2158592 bytes
+Conventional output allocation: 12615680 bytes
+Largest indivisible write: 4096 bytes
+Journal budget: 794624 bytes
+Expected source allocation release: 2158592 bytes
+Planning floor (keep-free plus margin): 8388608 bytes
+Reserve = 256MiB
+Source filesystem: NTFS
+Output filesystem: NTFS
+Mode: max-space
+Archive bytes: 2156566
+Output bytes: 2097152
+Estimated peak additional bytes: 288083968
+Release strategy: Reverse truncation
+Source allocation: 2158592 bytes
+Conventional output allocation: 12615680 bytes
+Largest indivisible write: 4096 bytes
+Journal budget: 794624 bytes
+Expected source allocation release: 2158592 bytes
+Planning floor (keep-free plus margin): 276824064 bytes
