@@ -2139,3 +2139,95 @@ fn removal_finishes_sparse_archives_after_output_verification() -> Result<()> {
     assert!(status.done && status.issues.is_empty() && status.source_required.is_empty());
     Ok(())
 }
+
+#[test]
+fn staged_reserve_tracks_live_quota_and_independent_journal() -> Result<()> {
+    let options = plan::ExtractionOptions {
+        extra_reserve_bytes: 65536,
+        ..Default::default()
+    };
+    let bytes = 4097;
+    let unit = 4096;
+    let required = options.extra_reserve_bytes + 3 * unit;
+    // The caller can have less space than the disk. Change that quota between
+    // writes, with the volume otherwise unchanged.
+    let mut quota = required;
+    let disk = required * 2;
+    let output = |limit| options.check_keep_free_with(bytes, false, || Ok((disk.min(limit), unit)));
+    output(quota)?;
+    quota -= 1;
+    assert_eq!(
+        output(quota)
+            .unwrap_err()
+            .downcast::<Refusal>()
+            .unwrap()
+            .kind,
+        RefusalKind::OutputSpace {
+            available: quota,
+            required
+        }
+    );
+    // A redirected path can name a different, spacious volume. Until
+    // this payload closes, its pinned query must still reject the write.
+    let volumes = [(quota, unit), (disk, unit)];
+    let mut named = 0;
+    let pinned = named;
+    named = 1;
+    options.check_keep_free_with(bytes, false, || Ok(volumes[named]))?;
+    assert!(
+        options
+            .check_keep_free_with(bytes, false, || Ok(volumes[pinned]))
+            .is_err()
+    );
+    output(disk)?;
+    let journal = options.check_keep_free_with(bytes, true, || Ok((0, unit)));
+    assert_eq!(
+        journal.unwrap_err().downcast::<Refusal>().unwrap().kind,
+        RefusalKind::JournalSpace {
+            available: 0,
+            required
+        }
+    );
+    let failed =
+        options.check_keep_free_with(bytes, false, || Err(io::ErrorKind::PermissionDenied.into()));
+    assert_eq!(
+        failed.unwrap_err().downcast::<io::Error>().unwrap().kind(),
+        io::ErrorKind::PermissionDenied
+    );
+    plan::ExtractionOptions::default().check_keep_free_with(bytes, false, || {
+        panic!("no reserve must not query the volume")
+    })
+}
+
+#[cfg(windows)]
+#[test]
+fn staged_volume_is_per_handle_and_requires_a_known_output() -> Result<()> {
+    let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+    let path = root.path().join("payload.part");
+    use std::os::windows::fs::OpenOptionsExt;
+    let file = OpenOptions::new()
+        .create_new(true)
+        .read(true)
+        .write(true)
+        .share_mode(1)
+        .open(&path)?;
+    let size = COPY_BUFFER_BYTES + 1;
+    assert!(stage_volume(&file, root.path(), size, 0).is_none());
+    assert!(stage_volume(&file, root.path(), COPY_BUFFER_BYTES, 1).is_none());
+    let query = stage_volume(&file, root.path(), size, 1).context("Expected local volume")?;
+    let stats = fs2::statvfs(root.path())?;
+    assert_eq!(query.query()?.1, stats.allocation_granularity());
+
+    // The original handle still resolves to its volume. A new discovery
+    // through a missing directory cannot inherit a previous member's root.
+    let missing = root.path().join("missing");
+    assert!(stage_volume(&file, &missing, size, 1).is_none());
+    let options = plan::ExtractionOptions {
+        extra_reserve_bytes: 1,
+        ..Default::default()
+    };
+    assert!(fs::rename(&path, root.path().join("moved")).is_err());
+    options.check_keep_free(root.path(), size, false)?;
+    options.check_keep_free_with(size, false, || query.query())?;
+    Ok(())
+}

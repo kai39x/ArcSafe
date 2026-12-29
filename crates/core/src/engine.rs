@@ -1928,6 +1928,24 @@ fn remove_stage_file(plan: &Plan) -> Result<()> {
     Ok(())
 }
 
+const COPY_BUFFER_BYTES: u64 = 128 * 1024;
+
+#[cfg(windows)]
+fn stage_volume(
+    file: &File,
+    output: &Path,
+    size: u64,
+    reserve: u64,
+) -> Option<arcsafe_ntfs::VolumeSpaceQuery> {
+    // Only amortize volume discovery across multiple writes. Bind it to this
+    // open payload, never to a previous member or the journal.
+    if reserve == 0 || size <= COPY_BUFFER_BYTES {
+        return None;
+    }
+    fsops::same_device(file, output).ok()?;
+    arcsafe_ntfs::VolumeSpaceQuery::new(file).ok()
+}
+
 fn stage(
     plan: &Plan,
     entry: &Entry,
@@ -1951,14 +1969,32 @@ fn stage(
         }
         Some(options.open(&path)?)
     };
+    #[cfg(windows)]
+    let volume = temp.as_ref().and_then(|file| {
+        stage_volume(
+            file,
+            &plan.output,
+            entry.size,
+            plan.options.extra_reserve_bytes,
+        )
+    });
+    let check_write = |bytes| {
+        // A failed live query must stop the write. Only discovery may fall back.
+        #[cfg(windows)]
+        if let Some(volume) = &volume {
+            return plan
+                .options
+                .check_keep_free_with(bytes, false, || volume.query());
+        }
+        plan.options.check_keep_free(&plan.output, bytes, false)
+    };
     let mut staged_bytes = 0u64;
     let mut checkpointed = false;
     let mut write_rate =
         crate::queue_io::Pacer::new(crate::queue_io::limits().write_bytes_per_second);
     let hash = copy_payload(entry, input, |bytes| {
         if let Some(temp) = &mut temp {
-            plan.options
-                .check_keep_free(&plan.output, bytes.len() as u64, false)?;
+            check_write(bytes.len() as u64)?;
             write_rate.wait(bytes.len());
             {
                 let mut timing = profile::span(Stage::StageWrite);
@@ -2009,7 +2045,7 @@ pub(crate) fn copy_payload(
     let mut hash = blake3::Hasher::new();
     let mut crc = crc32fast::Hasher::new();
     let mut written = 0u64;
-    let mut buffer = vec![0u8; entry.size.clamp(1, 128 * 1024) as usize];
+    let mut buffer = vec![0u8; entry.size.clamp(1, COPY_BUFFER_BYTES) as usize];
     loop {
         let n = {
             let mut timing = profile::span(Stage::DecoderRead);
