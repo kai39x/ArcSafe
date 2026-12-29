@@ -1861,13 +1861,10 @@ fn check_space_for<'a>(
     entries: impl IntoIterator<Item = &'a Entry>,
     subject: &str,
 ) -> Result<()> {
-    let stats = profile::measure(Stage::SpaceCheck, || fs2::statvfs(&plan.output))?;
-    let needed = plan::allocation_for(
-        entries,
-        stats.allocation_granularity().max(512),
-        plan.options.reserve(),
-    )?;
-    let available = stats.available_space();
+    let (available, unit) = profile::measure(Stage::SpaceCheck, || {
+        space::entry_capacity(&plan.output, plan.mode)
+    })?;
+    let needed = plan::allocation_for(entries, unit.max(512), plan.options.reserve())?;
     ensure!(
         available >= needed,
         Refusal::new(
@@ -1881,7 +1878,9 @@ fn check_space_for<'a>(
         )
     );
     let parent = plan.journal.parent().context("Missing journal parent")?;
-    let available = profile::measure(Stage::SpaceCheck, || fs2::available_space(parent))?;
+    let (available, _) = profile::measure(Stage::SpaceCheck, || {
+        space::entry_capacity(parent, plan.mode)
+    })?;
     let required = 4096 + plan.options.extra_reserve_bytes;
     ensure!(
         available >= required,
@@ -1976,7 +1975,7 @@ fn stage(
             // Retain the same file against replacement through synchronized readback.
             options.read(true).share_mode(1);
         }
-        Some(options.open(&path)?)
+        Some(profile::measure(Stage::StageOpen, || options.open(&path))?)
     };
     #[cfg(windows)]
     let volume = temp.as_ref().and_then(|file| {
@@ -2111,6 +2110,7 @@ fn record_staged(journal: &mut Journal, index: usize, hash: String, hook: Hook<'
 }
 
 fn output_path(plan: &Plan, entry: &Entry) -> Result<PathBuf> {
+    let _timing = profile::span(Stage::OutputPath);
     let mut path = plan.output.clone();
     if entry.path.is_empty() {
         return Ok(path);
@@ -2256,7 +2256,7 @@ fn publish_staged(
     let index = pending.index;
     let plan = &journal.plan;
     let entry = &plan.entries[index];
-    create_output_parents(plan, entry)?;
+    profile::measure(Stage::EnsureParents, || create_output_parents(plan, entry))?;
     let path = output_path(plan, entry)?;
     plan.options.check_keep_free(&plan.output, 0, false)?;
     journal.check_record_space(&Record::Published { index })?;
@@ -2289,7 +2289,9 @@ fn publish_staged(
             .open(&path)?
             .sync_all()?;
     } else {
-        fsops::publish(&stage_file(plan), &path, plan.mode)?;
+        profile::measure(Stage::PublishMove, || {
+            fsops::publish(&stage_file(plan), &path, plan.mode)
+        })?;
     }
     hook(Boundary::Renamed)?;
     #[cfg(windows)]

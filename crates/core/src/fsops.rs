@@ -121,6 +121,7 @@ pub fn sync_dir(path: &Path) -> Result<()> {
 }
 
 pub fn create_dir(path: &Path) -> Result<()> {
+    let _timing = profile::span(Stage::CreateDirectory);
     let builder = &mut fs::DirBuilder::new();
     #[cfg(unix)]
     {
