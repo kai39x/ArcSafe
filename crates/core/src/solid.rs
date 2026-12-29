@@ -1,6 +1,7 @@
 //! Solid 7z restart intervals. Only full LZMA2 dictionary resets on a member
 //! boundary qualify. A segment is independently decoded against the original
 //! block decoder before it can authorize a sparse release.
+use crate::profile::{self, Stage};
 use anyhow::{Context, Result, ensure};
 use arcsafe_formats::{Entry, SevenCut, SevenTail};
 use serde::{Deserialize, Serialize};
@@ -45,6 +46,7 @@ pub(crate) fn preflight(
     tail: &SevenTail,
     parts: &[u64],
 ) -> Result<Vec<Segment>> {
+    let _timing = profile::span(Stage::RestartIndex);
     let decoder = SevenCut::new(file, tail)?;
     let mut segments = Vec::new();
     let mut first = 0;

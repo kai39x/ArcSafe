@@ -31,6 +31,7 @@ use arcsafe_core::{
     SalvagePreview, SalvageReport, SalvageState,
 };
 use eframe::egui;
+use extract_ui::progress::{WaitForSpace, WriteSpeed};
 use locale::Language;
 use paths::Picker;
 use settings::{Collision, Settings, Theme};
@@ -143,7 +144,7 @@ enum Message {
     RecoveryAction(Result<String, String>),
     LoadedRecent(Result<Vec<recent::Operation>, String>),
     UpdatedRecent(Result<Vec<recent::Operation>, String>),
-    Progress(Event),
+    Progress(Event, Instant),
     Stopped(Result<PathBuf, JobFailure>),
     CleanupFailed(PathBuf, String),
     GameVerified(Result<arcsafe_core::GameReport, String>),
@@ -227,6 +228,7 @@ struct App {
     control: Option<Arc<AtomicU8>>,
     status: String,
     completed_output: Option<PathBuf>,
+    operation_output: Option<PathBuf>,
     game_result: Option<Result<arcsafe_core::GameReport, String>>,
     game_export: Option<Result<(), String>>,
     open_output_error: Option<String>,
@@ -238,8 +240,8 @@ struct App {
     space_sample: Option<arcsafe_core::SpaceSample>,
     max_space_failure: Option<JobFailure>,
     cleanup_failure: Option<String>,
-    speed: f64,
-    last_progress: Option<Instant>,
+    write_speed: WriteSpeed,
+    waiting_for_space: Option<WaitForSpace>,
     explorer_launch: Option<explorer::Launch>,
     #[cfg(windows)]
     explorer_picker_at: Option<Instant>,
@@ -334,6 +336,9 @@ impl eframe::App for App {
                                 ui.set_min_width(ui.available_width());
                                 ui.spacing_mut().item_spacing.y = 14.0;
                                 self.page_title(ui, busy);
+                                if Self::disk_in_content(ctx) {
+                                    self.show_disk(ui);
+                                }
                                 match view {
                                     View::Settings => {
                                         self.preferences(ui);
@@ -389,6 +394,7 @@ impl eframe::App for App {
                         });
                 });
             });
+        self.refresh_disk(ctx);
     }
 }
 
@@ -867,7 +873,7 @@ impl App {
                     if self.space_report.is_none()
                         && let Some(report) = record.max_space_report()
                     {
-                        space::report(ui, lang, report.estimate, Some(report), self.space_sample);
+                        space::report(ui, lang, report.estimate, Some(report));
                     }
                     ui.label(
                         egui::RichText::new(record.archive.display().to_string())
@@ -897,7 +903,26 @@ impl App {
                     ));
                 }
             } else if let Some(report) = &self.preflight {
-                report_ui(ui, lang, report);
+                report_ui(ui, lang, report, self.destination_volume(&report.output));
+                if !busy {
+                    let prefer_speed = report.release_recommendation.is_some();
+                    if report.speed_preference_available
+                        && ui
+                            .button(space::preference_action(lang, prefer_speed))
+                            .clicked()
+                    {
+                        self.preflight_with_preference(ctx, false, !prefer_speed);
+                    } else if ui
+                        .button(
+                            lang.text("Change destination or options", "غيّر الوجهة أو الخيارات"),
+                        )
+                        .clicked()
+                    {
+                        self.reset_report();
+                        self.reset_progress();
+                        self.status.clear();
+                    }
+                }
             }
             if busy && self.control.is_none() {
                 ui.spinner();
@@ -929,6 +954,7 @@ impl App {
 
     fn reset_progress(&mut self) {
         self.completed_output = None;
+        self.operation_output = None;
         self.game_result = None;
         self.game_export = None;
         self.open_output_error = None;
@@ -938,13 +964,17 @@ impl App {
         self.space_sample = None;
         self.max_space_failure = None;
         self.cleanup_failure = None;
-        self.speed = 0.0;
-        self.last_progress = None;
+        self.write_speed = WriteSpeed::default();
+        self.waiting_for_space = None;
         self.current.clear();
         self.log.clear();
     }
 
     fn preflight(&mut self, ctx: &egui::Context, here: bool) {
+        self.preflight_with_preference(ctx, here, false);
+    }
+
+    fn preflight_with_preference(&mut self, ctx: &egui::Context, here: bool, prefer_speed: bool) {
         let selection = if self.mode != ExtractionMode::MaxSpace {
             self.tree.as_ref().and_then(|tree| tree.selection())
         } else {
@@ -971,6 +1001,7 @@ impl App {
             let review = |job: &Request, here| {
                 let mut options = settings.options(here);
                 options.adaptive &= job.mode == Mode::MaxSpace;
+                options.prefer_speed = prefer_speed;
                 if matches!(mode, ExtractionMode::Smart | ExtractionMode::Game) {
                     if mode == ExtractionMode::Game {
                         options.game = true;
@@ -1603,28 +1634,16 @@ impl App {
                 );
             }
         } else {
-            ui.colored_label(ui.visuals().warn_fg_color, lang.text(SOLE_COPY_WARNING, "سيزيل البرنامج بيانات الأرشيف الأصلي نهائيًا لتحرير المساحة.\nإذا كانت هذه نسختك الوحيدة، فلن تتمكن من استعادة الأرشيف."));
-            if self
-                .recovery
-                .as_ref()
-                .is_some_and(|status| status.deletes_consumed_parts)
-            {
-                ui.colored_label(ui.visuals().warn_fg_color, split_delete_warning(lang));
-            }
-            ui.checkbox(
+            max_space_confirmation(
+                ui,
+                lang,
                 &mut self.checked,
-                if cfg!(windows) {
-                    lang.text(
-                        "I agree to free disk space during extraction and permanently delete the archive and any remaining parts after verification",
-                        "أوافق على تحرير مساحة القرص أثناء الاستخراج، وحذف الأرشيف وأي أجزاء متبقية نهائيًا\nبعد التحقق من الملفات المستخرجة",
-                    )
-                } else { lang.text(
-                    "I confirm permanent release of original archive data",
-                    "أوافق على إزالة بيانات الأرشيف الأصلي نهائيًا لتحرير المساحة",
-                ) },
+                self.recovery
+                    .as_ref()
+                    .is_some_and(|status| status.deletes_consumed_parts),
             );
         }
-        let confirmed = (mode == Mode::Safe && !replaces_files) || self.checked;
+        let confirmed = can_extract(mode, replaces_files, self.checked);
         let extract_label = if self
             .preflight
             .as_ref()
@@ -1676,6 +1695,23 @@ impl App {
     }
 
     fn start(&mut self, ctx: &egui::Context, resume: bool) {
+        if self.messages.is_some() {
+            return;
+        }
+        let authorized = if resume {
+            !self.recovery_center.blocked()
+                && self.recovery.as_ref().is_some_and(|status| {
+                    !status.done && can_extract(status.mode, status.replaces_files, self.checked)
+                })
+        } else {
+            self.preflight.as_ref().is_some_and(|report| {
+                report.can_start()
+                    && can_extract(report.mode, report.replaces_files(), self.checked)
+            })
+        };
+        if !authorized {
+            return;
+        }
         let resume_status = resume.then(|| self.recovery.clone()).flatten();
         let operation = if let Some(status) = &resume_status {
             Some(recent::Operation {
@@ -1711,6 +1747,7 @@ impl App {
         let control = Arc::new(AtomicU8::new(0));
         self.control = Some(Arc::clone(&control));
         self.reset_progress();
+        self.operation_output = Some(operation.output.clone());
         self.space_report = if let Some(status) = &resume_status {
             status.max_space_report()
         } else {
@@ -1738,7 +1775,7 @@ impl App {
                     }
                 }
                 if matches!(event, Event::Finished) {
-                    send(&sender, &ctx, Message::Progress(event));
+                    send(&sender, &ctx, Message::Progress(event, Instant::now()));
                     return Ok(());
                 }
                 if let Event::Written(n) = event {
@@ -1751,12 +1788,15 @@ impl App {
                     send(
                         &sender,
                         &ctx,
-                        Message::Progress(Event::Written(std::mem::take(&mut buffered))),
+                        Message::Progress(
+                            Event::Written(std::mem::take(&mut buffered)),
+                            Instant::now(),
+                        ),
                     );
                     last = Instant::now();
                 }
                 if !matches!(event, Event::Written(_)) {
-                    send(&sender, &ctx, Message::Progress(event));
+                    send(&sender, &ctx, Message::Progress(event, Instant::now()));
                 }
                 loop {
                     match control.load(Ordering::Relaxed) {
@@ -1852,7 +1892,7 @@ impl App {
                         if !messages.iter().any(|m| {
                             !matches!(
                                 m,
-                                Message::Progress(_)
+                                Message::Progress(..)
                                     | Message::PackProgress(_)
                                     | Message::UpdatedRecent(_)
                                     | Message::CredentialResult(_)
@@ -2018,73 +2058,12 @@ impl App {
                         self.set_recent(result);
                     }
                     Message::UpdatedRecent(result) => self.set_recent(result),
-                    Message::Progress(event) => match event {
-                        Event::Verifying
-                            if self.space_report.is_some() && self.status == "Extracting…" =>
-                        {
-                            self.status =
-                                "Verifying extracted files before deleting the archive…".into()
-                        }
-                        Event::Verifying => self.status = "Verifying archive checksums…".into(),
-                        Event::Verified => {
-                            self.status = "Validating the source and journal…".into()
-                        }
-                        Event::WaitingForSpace { .. } => {
-                            self.status = "Waiting for disk space…".into()
-                        }
-                        Event::AdaptiveBatch { .. } => self.status = "Extracting…".into(),
-                        Event::SpaceAvailable => {
-                            self.status = "Validating the source and journal…".into()
-                        }
-                        Event::Journal(path) => {
-                            self.journal = paths::display_path(&path).display().to_string();
-                            self.status = "Extracting…".into();
-                        }
-                        Event::File {
-                            path,
-                            bytes,
-                            index,
-                            total,
-                        } => {
-                            self.current = path;
-                            self.files = (index - 1, total);
-                            self.bytes = (0, bytes);
-                            self.last_progress = Some(Instant::now());
-                        }
-                        Event::Written(n) => {
-                            self.bytes.0 += n;
-                            if let Some(previous) = self.last_progress.replace(Instant::now()) {
-                                let latest = n as f64 / previous.elapsed().as_secs_f64().max(0.001);
-                                self.speed = if self.speed == 0.0 {
-                                    latest
-                                } else {
-                                    self.speed * 0.7 + latest * 0.3
-                                };
-                            }
-                        }
-                        Event::Published(name) => {
-                            if self.log.len() >= 200 {
-                                self.log.pop_front();
-                            }
-                            self.log.push_back(name);
-                            self.files.0 = (self.files.0 + 1).min(self.files.1);
-                        }
-                        Event::SpaceReport(report) => self.space_report = Some(report),
-                        Event::SpaceSample(sample) => self.space_sample = Some(sample),
-                        Event::Released {
-                            total, allocated, ..
-                        } => {
-                            if let Some(report) = &mut self.space_report {
-                                report.logical_released_bytes = total;
-                                report.allocated_released_bytes = allocated;
-                            }
-                        }
-                        Event::Finished | Event::DecodingBatch(_) => {}
-                    },
+                    Message::Progress(event, at) => self.extraction_event(event, at),
                     Message::GameVerified(report) => self.game_result = Some(report),
                     Message::CleanupFailed(output, detail) => {
                         self.messages = None;
                         self.control = None;
+                        self.waiting_for_space = None;
                         self.reset_report();
                         self.status.clear();
                         self.completed_output = Some(output);
@@ -2093,6 +2072,7 @@ impl App {
                     Message::Stopped(result) => {
                         self.messages = None;
                         self.control = None;
+                        self.waiting_for_space = None;
                         self.status = match result {
                             Ok(output) => {
                                 self.reset_report();
@@ -2138,6 +2118,89 @@ impl App {
         }
     }
 
+    fn extraction_event(&mut self, event: Event, at: Instant) {
+        match event {
+            Event::Verifying => {
+                self.write_speed = WriteSpeed::default();
+                self.status = "Verifying checksums…".into();
+            }
+            Event::Verified => self.status = "Continuing after verification…".into(),
+            Event::WaitingForSpace {
+                directory,
+                available,
+                required,
+            } => {
+                self.write_speed = WriteSpeed::default();
+                self.space_sample = None;
+                self.waiting_for_space = Some(WaitForSpace {
+                    directory,
+                    available,
+                    required,
+                });
+                self.status = "Waiting for disk space…".into();
+            }
+            Event::SpaceAvailable => {
+                self.waiting_for_space = None;
+                self.status = "Validating the source and journal…".into();
+            }
+            Event::AdaptiveBatch { .. } | Event::DecodingBatch(_) => {
+                self.status = "Extracting…".into();
+            }
+            Event::Journal(path) => {
+                self.journal = paths::display_path(&path).display().to_string();
+                self.space_sample = None;
+                self.write_speed = WriteSpeed::default();
+                self.status = "Extracting…".into();
+            }
+            Event::File {
+                path,
+                bytes,
+                index,
+                total,
+            } => {
+                self.current = path;
+                self.files = (index.saturating_sub(1), total);
+                self.bytes = (0, bytes);
+                self.write_speed = WriteSpeed::default();
+                self.status = "Extracting…".into();
+            }
+            Event::Written(n) => {
+                self.bytes.0 = self.bytes.0.saturating_add(n).min(self.bytes.1);
+                if self.write_progress_active() {
+                    self.write_speed.record(at, self.bytes.0);
+                }
+            }
+            Event::Published(name) => {
+                self.write_speed = WriteSpeed::default();
+                if self.log.len() >= 200 {
+                    self.log.pop_front();
+                }
+                self.log.push_back(name);
+                self.files.0 = (self.files.0 + 1).min(self.files.1);
+            }
+            Event::SpaceReport(report) => self.space_report = Some(report),
+            Event::SpaceSample(sample) => self.space_sample = Some(sample),
+            Event::Released {
+                total, allocated, ..
+            } => {
+                if let Some(report) = &mut self.space_report {
+                    report.logical_released_bytes = total;
+                    report.allocated_released_bytes = allocated;
+                }
+            }
+            Event::Finished => self.write_speed = WriteSpeed::default(),
+        }
+    }
+
+    fn write_progress_active(&self) -> bool {
+        self.status == "Extracting…"
+            && self.waiting_for_space.is_none()
+            && self
+                .control
+                .as_ref()
+                .is_some_and(|control| control.load(Ordering::Relaxed) == 0)
+    }
+
     fn show_status(&self, ui: &mut egui::Ui, lang: Language) {
         let status = lang.status(&self.status);
         if self.completed_output.is_some() {
@@ -2159,12 +2222,23 @@ impl App {
         if !self.status.is_empty() {
             self.show_status(ui, lang);
         }
+        if let Some(wait) = &self.waiting_for_space {
+            wait.show(ui, lang);
+        }
         if let Some(error) = &self.max_space_failure {
-            space::refusal(ui, lang, error.kind, &error.detail);
+            space::refusal(ui, lang, error.kind, &error.detail, Mode::MaxSpace);
         }
         if let Some(report) = self.space_report {
             ui.separator();
-            space::report(ui, lang, report.estimate, Some(report), self.space_sample);
+            space::observed(ui, lang, report.estimate, self.space_sample);
+            appearance::disclosure(
+                ui,
+                lang,
+                "running_space_details",
+                lang.text("Max-Space report", "تقرير مساحة Max-Space"),
+                false,
+                |ui| space::report(ui, lang, report.estimate, Some(report)),
+            );
         }
         if let Some(folder) = &self.completed_output {
             if let Some(error) = &self.cleanup_failure {
@@ -2278,7 +2352,7 @@ impl App {
             }
         }
         if let Some(control) = &self.control {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let state = control.load(Ordering::Relaxed);
                 if ui
                     .add_enabled(
@@ -2292,6 +2366,7 @@ impl App {
                     .clicked()
                 {
                     control.store(u8::from(state == 0), Ordering::Relaxed);
+                    self.write_speed = WriteSpeed::default();
                 }
                 if ui
                     .add_enabled(
@@ -2301,9 +2376,14 @@ impl App {
                     .clicked()
                 {
                     control.store(2, Ordering::Relaxed);
+                    self.write_speed = WriteSpeed::default();
+                    self.waiting_for_space = None;
                     self.status = "Stopping at the next checkpoint…".into();
                 }
             });
+            if control.load(Ordering::Relaxed) == 1 {
+                ui.label(lang.text("Paused", "متوقف مؤقتًا"));
+            }
         }
         if self.completed_output.is_some() && self.settings.close_progress {
             return;
@@ -2316,13 +2396,12 @@ impl App {
             );
             ui.horizontal_wrapped(|ui| {
                 ui.label(locale::diagnostic(&self.current));
-                ui.label(format!(
-                    "{} / {}  ·  {}/s",
-                    bytes(self.bytes.0),
-                    bytes(self.bytes.1),
-                    bytes(self.speed as u64)
-                ));
+                ui.label(format!("{} / {}", bytes(self.bytes.0), bytes(self.bytes.1)));
             });
+            if self.write_progress_active() {
+                self.write_speed
+                    .show(ui, lang, self.bytes.1.saturating_sub(self.bytes.0));
+            }
         }
         if !self.log.is_empty() {
             ui.collapsing(lang.text("Activity log", "سجل النشاط"), |ui| {
@@ -2432,9 +2511,76 @@ fn bytes(bytes: u64) -> String {
     }
     format!("{:.2} GiB", bytes as f64 / 1024.0 / 1024.0 / 1024.0)
 }
-fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
-    ui.spacing_mut().item_spacing.y = 8.0;
-    ui.spacing_mut().interact_size.y = 24.0;
+fn can_extract(mode: Mode, replaces_files: bool, checked: bool) -> bool {
+    checked || (mode == Mode::Safe && !replaces_files)
+}
+
+fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight, volume: Option<&str>) {
+    heading(ui, lang, "Preflight", "نتيجة الفحص");
+    metric(
+        ui,
+        lang.text("Destination volume", "وحدة تخزين الوجهة"),
+        volume.map_or_else(
+            || lang.text("Space unavailable", "تعذّر قراءة المساحة"),
+            locale::diagnostic,
+        ),
+    );
+    metric(
+        ui,
+        lang.text("Destination", "الوجهة"),
+        locale::diagnostic(&paths::display_path(&report.output).to_string_lossy()),
+    );
+    space::summary(ui, lang, report);
+    if let Some(reason) = &report.refusal {
+        space::refusal(ui, lang, report.refusal_kind, reason, report.mode);
+        if report.can_start() {
+            ui.label(lang.text(
+                "Extraction will wait until space is available.",
+                "سينتظر الاستخراج حتى تتوفر مساحة كافية.",
+            ));
+        } else if report.mode == Mode::MaxSpace
+            && report.inspection.safe_refusal.is_none()
+            && !matches!(
+                report.refusal_kind,
+                Some(RefusalKind::OutputSpace { .. } | RefusalKind::JournalSpace { .. })
+            )
+        {
+            ui.label(lang.text("Choose Safe and check again.", "اختر وضع Safe وأعد الفحص."));
+        }
+    } else {
+        ui.colored_label(
+            ui.visuals().hyperlink_color,
+            lang.text(
+                "There is enough space for this plan.",
+                "المساحة كافية لهذه الخطة.",
+            ),
+        );
+    }
+    space::preference(ui, lang, report);
+    for warning in &report.warnings {
+        let text = if warning == SOLE_COPY_WARNING {
+            lang.text(
+                warning,
+                "سيزيل البرنامج بيانات الأرشيف الأصلي نهائيًا لتحرير المساحة.",
+            )
+        } else if warning == SPLIT_DELETE_WARNING {
+            split_delete_warning(lang)
+        } else {
+            locale::preflight_warning(lang, warning)
+        };
+        ui.colored_label(ui.visuals().warn_fg_color, text);
+    }
+    appearance::disclosure(
+        ui,
+        lang,
+        "review_details",
+        lang.text("Plan details", "تفاصيل الخطة"),
+        false,
+        |ui| report_details(ui, lang, report),
+    );
+}
+
+fn report_details(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
     if let Some(decision) = &report.smart {
         use smart::Reason::*;
         let reason = match decision.reason {
@@ -2515,12 +2661,6 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
     if report.checked_source_count() > 0 {
         ui.label(lang.text("Source checksums verified", "تم التحقق من بصمات المصدر"));
     }
-    heading(ui, lang, "Preflight", "نتيجة الفحص");
-    metric(
-        ui,
-        lang.text("Destination", "الوجهة"),
-        locale::diagnostic(&paths::display_path(&report.output).to_string_lossy()),
-    );
     if let Some(count) = report.inspection.volume_count {
         metric(ui, lang.text("Archive parts", "أجزاء الأرشيف"), count);
     }
@@ -2538,7 +2678,16 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
             report.entry_count()
         ),
     );
-    space::summary(ui, lang, report);
+    metric(
+        ui,
+        lang.text("Archive size", "حجم الأرشيف"),
+        bytes(report.original_bytes),
+    );
+    metric(
+        ui,
+        lang.text("Output size", "حجم المخرجات"),
+        bytes(report.output_bytes),
+    );
     ui.horizontal_wrapped(|ui| {
         ui.weak(lang.text("Source filesystem", "نظام ملفات المصدر"));
         ui.label(&report.source_filesystem.name);
@@ -2595,88 +2744,28 @@ fn report_ui(ui: &mut egui::Ui, lang: Language, report: &Preflight) {
         );
     }
     if report.mode == Mode::MaxSpace {
-        if let Some(reason) = &report.refusal {
-            space::refusal(ui, lang, report.refusal_kind, reason);
-        }
-        ui.separator();
-        space::report(ui, lang, Some(report.space_estimate()), None, None);
+        space::report(ui, lang, Some(report.space_estimate()), None);
     }
     space::simulation(ui, lang, report.simulation.as_ref());
-    for warning in &report.warnings {
-        let text = if warning == SOLE_COPY_WARNING {
-            lang.text(
-                warning,
-                "سيزيل البرنامج بيانات الأرشيف الأصلي نهائيًا لتحرير المساحة.",
-            )
-        } else if warning == SPLIT_DELETE_WARNING {
-            split_delete_warning(lang)
-        } else {
-            locale::preflight_warning(lang, warning)
-        };
-        ui.colored_label(ui.visuals().warn_fg_color, text);
+}
+
+fn max_space_confirmation(ui: &mut egui::Ui, lang: Language, checked: &mut bool, split: bool) {
+    ui.colored_label(ui.visuals().warn_fg_color, lang.text(SOLE_COPY_WARNING, "سيزيل البرنامج بيانات الأرشيف الأصلي نهائيًا لتحرير المساحة.\nإذا كانت هذه نسختك الوحيدة، فلن تتمكن من استعادة الأرشيف."));
+    if split {
+        ui.colored_label(ui.visuals().warn_fg_color, split_delete_warning(lang));
     }
-    if let Some(reason) = &report.refusal {
-        if report.mode == Mode::Safe {
-            ui.colored_label(
-                ui.visuals().error_fg_color,
-                lang.text("Preflight check failed", "تعذر بدء الاستخراج بعد الفحص"),
-            );
-            let label = match report.refusal_kind {
-                Some(RefusalKind::OutputExists) => Some(lang.text(
-                    "An output path is already in use.",
-                    "أحد مسارات الإخراج مستخدم بالفعل.",
-                )),
-                Some(RefusalKind::JournalExists) => Some(lang.text(
-                    "There is already a journal for this operation. Open it from Resume.",
-                    "يوجد سجل لهذه العملية. افتحه من مركز الاستعادة.",
-                )),
-                Some(RefusalKind::FileSizeLimit) => Some(lang.text(
-                    "A file exceeds the filesystem's maximum file size.",
-                    "يتجاوز أحد الملفات الحد الأقصى للحجم في نظام الملفات.",
-                )),
-                Some(RefusalKind::OutputSpace { .. } | RefusalKind::JournalSpace { .. }) => {
-                    space::refusal(ui, lang, report.refusal_kind, reason);
-                    if report.can_start() {
-                        ui.label(lang.text(
-                            "Extraction will wait until space is available.",
-                            "سينتظر الاستخراج حتى تتوفر مساحة كافية.",
-                        ));
-                    }
-                    None
-                }
-                _ => None,
-            };
-            if let Some(label) = label {
-                ui.label(label);
-            }
-            if !matches!(
-                report.refusal_kind,
-                Some(RefusalKind::OutputSpace { .. } | RefusalKind::JournalSpace { .. })
-            ) {
-                ui.label(locale::diagnostic(reason));
-            }
-        } else if report.inspection.safe_refusal.is_none()
-            && !matches!(
-                report.refusal_kind,
-                Some(RefusalKind::OutputSpace { .. } | RefusalKind::JournalSpace { .. })
-            )
-        {
-            ui.label(lang.text("Choose Safe and check again.", "اختر وضع Safe وأعد الفحص."));
-        }
+    let label = if cfg!(windows) {
+        lang.text(
+            "I agree to free disk space during extraction and permanently delete the archive and any remaining parts after verification",
+            "أوافق على تحرير مساحة القرص أثناء الاستخراج، وحذف الأرشيف وأي أجزاء متبقية نهائيًا\nبعد التحقق من الملفات المستخرجة",
+        )
     } else {
-        let status = if report.mode == Mode::MaxSpace {
-            lang.text(
-                "Ready. The archive layout and filesystem support space recovery.",
-                "بنية الأرشيف ونظام الملفات يدعمان تحرير المساحة.",
-            )
-        } else {
-            lang.text(
-                "Ready. The archive will be opened in read-only mode.",
-                "سيُفتح الأرشيف في وضع القراءة فقط.",
-            )
-        };
-        ui.colored_label(ui.visuals().hyperlink_color, status);
-    }
+        lang.text(
+            "I confirm permanent release of original archive data",
+            "أوافق على إزالة بيانات الأرشيف الأصلي نهائيًا لتحرير المساحة",
+        )
+    };
+    ui.checkbox(checked, label);
 }
 
 fn split_delete_warning(lang: Language) -> std::borrow::Cow<'static, str> {

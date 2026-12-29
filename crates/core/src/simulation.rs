@@ -39,6 +39,19 @@ pub struct SpaceSimulation {
     pub points: Vec<SpacePoint>,
 }
 
+impl SpaceSimulation {
+    pub(crate) fn update_available(&mut self, available: u64, peak_required: u64) {
+        let delta = i128::from(available) - i128::from(self.start_free_bytes);
+        self.start_free_bytes = available;
+        self.lowest_free_bytes += delta;
+        self.finish_free_bytes += delta;
+        self.shortfall_bytes = peak_required.saturating_sub(available);
+        for point in &mut self.points {
+            point.free_bytes += delta;
+        }
+    }
+}
+
 pub(crate) struct Trace {
     initial: u64,
     floor: u64,

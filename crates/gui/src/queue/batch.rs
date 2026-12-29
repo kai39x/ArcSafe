@@ -1,4 +1,4 @@
-use super::{OnFinish, Panel, State};
+use super::{Job, Mode, OnFinish, Panel};
 use crate::{App, ExtractionMode, Language, View, appearance, default_output, locale, paths};
 use anyhow::{Context, Result, ensure};
 use eframe::egui;
@@ -149,8 +149,7 @@ pub(crate) struct Batch {
     error: Option<String>,
 }
 
-// Destructive plans stay in the ordinary foreground review, outside the
-// unattended Safe queue. Each next plan starts with fresh credentials/consent.
+// Foreground series remain available independently of queued reviews.
 pub(crate) struct Series {
     remaining: VecDeque<Source>,
     total: usize,
@@ -485,7 +484,7 @@ impl App {
                 "راجع قائمة الانتظار قبل التشغيل.",
             ));
         }
-        let (submit, cancel) = ui
+        let (submit, queue_max, cancel) = ui
             .horizontal_wrapped(|ui| {
                 let action = if !safe {
                     lang.text(
@@ -503,6 +502,15 @@ impl App {
                         appearance::primary(action),
                     )
                     .clicked(),
+                    self.mode == ExtractionMode::MaxSpace
+                        && ui
+                            .add_enabled(
+                                batch.files.iter().all(Source::valid_name),
+                                egui::Button::new(
+                                    lang.text("Add to queue", "أضف إلى قائمة الانتظار"),
+                                ),
+                            )
+                            .clicked(),
                     ui.button(lang.text("Cancel", "إلغاء")).clicked(),
                 )
             })
@@ -511,7 +519,7 @@ impl App {
             self.new_extraction();
             return;
         }
-        if submit {
+        if submit || queue_max {
             let mut outputs = HashSet::new();
             if batch.files.iter().any(|s| {
                 !outputs.insert(
@@ -527,7 +535,7 @@ impl App {
                     )
                     .into_owned(),
                 );
-            } else if !safe {
+            } else if !safe && !queue_max {
                 self.load_series_item(Series {
                     total: batch.files.len(),
                     remaining: batch.files.into(),
@@ -538,10 +546,15 @@ impl App {
                 self.preflight(ui.ctx(), false);
                 return;
             } else {
-                match self
-                    .queue
-                    .enqueue_batch(&batch, self.settings.options(false).extra_reserve_bytes)
-                {
+                match self.queue.enqueue_batch(
+                    &batch,
+                    self.settings.options(false).extra_reserve_bytes,
+                    if queue_max {
+                        Mode::MaxSpace
+                    } else {
+                        Mode::Safe
+                    },
+                ) {
                     Ok(()) => {
                         self.switch_view(View::Queue);
                         ui.ctx().request_repaint();
@@ -558,13 +571,12 @@ impl App {
 impl Panel {
     // Never implicitly start somebody else's waiting jobs or a completion action.
     fn can_start_batch(&self) -> bool {
-        self.finish == OnFinish::Stay
-            && !self.jobs.iter().any(|j| matches!(j.state, State::Waiting))
+        self.finish == OnFinish::Stay && !self.jobs.iter().any(Job::pending)
     }
 
-    fn enqueue_batch(&mut self, batch: &Batch, reserve: u64) -> Result<()> {
+    fn enqueue_batch(&mut self, batch: &Batch, reserve: u64, mode: Mode) -> Result<()> {
         ensure!(!self.exclusive(), "Queue is busy");
-        let start = self.can_start_batch();
+        let start = mode == Mode::Safe && self.can_start_batch();
         let original = self.jobs.len();
         let result = (|| {
             for source in &batch.files {
@@ -574,6 +586,7 @@ impl Panel {
                         reserve,
                         batch.destination.as_deref(),
                         batch.use_saved,
+                        mode,
                     )
                     .with_context(|| source.path.display().to_string())?;
                 self.jobs.push(job);
@@ -708,7 +721,7 @@ mod tests {
             ..Default::default()
         };
         let mut queue = Panel::load(Some(dir.path()));
-        queue.enqueue_batch(&batch, 0)?;
+        queue.enqueue_batch(&batch, 0, Mode::Safe)?;
         assert_eq!(queue.jobs[0].output, out.canonicalize()?.join("My archive"));
         Ok(())
     }
@@ -738,7 +751,7 @@ mod tests {
             destination: Some(parent.clone()),
             ..Default::default()
         };
-        queue.enqueue_batch(&batch, 123)?;
+        queue.enqueue_batch(&batch, 123, Mode::Safe)?;
         assert!(queue.armed);
         drop(queue);
         let queue = Panel::load(Some(dir.path()));
@@ -758,6 +771,43 @@ mod tests {
     }
 
     #[test]
+    fn max_space_batch_waits_for_every_archive_even_after_reopen() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut queue = Panel::load(Some(dir.path()));
+        queue.confirm_shutdown = true;
+        let batch = Batch {
+            files: group(sources(dir.path())?),
+            use_saved: true,
+            ..Default::default()
+        };
+        queue.enqueue_batch(&batch, 321, Mode::MaxSpace)?;
+        assert!(!queue.armed && !queue.confirm_shutdown && !queue.can_start_batch());
+        drop(queue);
+        let mut queue = Panel::load(Some(dir.path()));
+        assert_eq!(queue.jobs.len(), 2);
+        for job in &queue.jobs {
+            assert!(matches!(job.state, super::super::State::AwaitingApproval));
+            assert_eq!(job.request().mode, Mode::MaxSpace);
+            assert!(!job.use_saved && job.reserve_bytes == 321);
+        }
+        assert!(!queue.exclusive());
+        queue.enqueue_batch(
+            &Batch {
+                files: {
+                    let extra = dir.path().join("extra.zip");
+                    fs::write(&extra, b"fixture")?;
+                    group(vec![extra])
+                },
+                ..Default::default()
+            },
+            0,
+            Mode::Safe,
+        )?;
+        assert!(!queue.armed);
+        Ok(())
+    }
+
+    #[test]
     fn duplicate_destination_rolls_back_the_batch() -> Result<()> {
         let dir = tempfile::tempdir()?;
         let mut queue = Panel::load(Some(dir.path()));
@@ -772,7 +822,7 @@ mod tests {
             destination: Some(dir.path().into()),
             ..Default::default()
         };
-        assert!(queue.enqueue_batch(&batch, 0).is_err());
+        assert!(queue.enqueue_batch(&batch, 0, Mode::Safe).is_err());
         assert!(queue.jobs.is_empty());
         assert!(!queue.armed);
         Ok(())
@@ -794,7 +844,7 @@ mod tests {
                 files: group(sources(dir.path())?),
                 ..Default::default()
             };
-            queue.enqueue_batch(&batch, 0)?;
+            queue.enqueue_batch(&batch, 0, Mode::Safe)?;
             assert!(!queue.armed);
             assert!(!queue.confirm_shutdown);
         }

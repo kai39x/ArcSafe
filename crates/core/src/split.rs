@@ -299,6 +299,18 @@ impl Volumes {
                 }
                 base += part.length;
             }
+            // An automatically discovered RAR set must still be unambiguous
+            // before resuming release. Only the recorded suffix may be gone.
+            // Explicit sets use exactly the paths chosen across directories.
+            if write && recorded.kind == VolumeKind::Rar && !recorded.explicit_paths {
+                let matches = match discover(first)? {
+                    Some((VolumeKind::Rar, paths)) => paths == ordered,
+                    // A lone legacy or parenthesized first part looks standalone.
+                    None => ordered.len() == 1,
+                    _ => false,
+                };
+                ensure!(matches, "The discovered RAR volume set has changed");
+            }
             let mut volumes = Self::open_parts(
                 recorded.kind,
                 ordered,

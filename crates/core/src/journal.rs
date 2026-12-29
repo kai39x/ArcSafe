@@ -1,6 +1,7 @@
 use crate::{
     fsops,
     plan::{Mode, Plan},
+    profile::{self, Stage},
 };
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
@@ -460,6 +461,7 @@ impl Journal {
     }
 
     pub fn create(plan: Plan) -> Result<Self> {
+        let _timing = profile::span(Stage::JournalCreate);
         plan.validate()?;
         let parent = plan.journal.parent().context("Missing journal parent")?;
         let magic = journal_magic(&plan);
@@ -472,8 +474,10 @@ impl Journal {
         let mut temp = tempfile::NamedTempFile::new_in(parent)?;
         fs2::FileExt::try_lock_exclusive(temp.as_file())?;
         temp.write_all(magic)?;
-        let previous = write_frame(&mut temp, magic, &[0; FRAME_DIGEST], initial, || Ok(()))?;
-        temp.as_file().sync_all()?;
+        let previous = profile::measure(Stage::JournalWrite, || {
+            write_frame(&mut temp, magic, &[0; FRAME_DIGEST], initial, || Ok(()))
+        })?;
+        profile::measure(Stage::JournalSync, || temp.as_file().sync_all())?;
         let valid_end = temp.stream_position()?;
         let file = temp
             .persist_noclobber(&plan.journal)
@@ -493,6 +497,7 @@ impl Journal {
     }
 
     pub fn open(path: &Path, writable: bool) -> Result<Self> {
+        let _timing = profile::span(Stage::JournalRead);
         ensure!(
             fsops::metadata(path)?
                 .context("Journal is missing")?
@@ -569,7 +574,8 @@ impl Journal {
     }
 
     pub fn sync_all(&self) -> Result<()> {
-        self.file.sync_all().context("Cannot synchronize journal")
+        profile::measure(Stage::JournalSync, || self.file.sync_all())
+            .context("Cannot synchronize journal")
     }
 
     pub fn append(&mut self, record: Record) -> Result<()> {
@@ -582,6 +588,7 @@ impl Journal {
         checkpoint: &mut dyn FnMut(crate::engine::Boundary) -> Result<()>,
     ) -> Result<()> {
         use crate::engine::Boundary;
+        let _timing = profile::span(Stage::JournalAppend);
         let bytes = encode_frame(&record)?;
         self.check_frame_space(bytes.len() - 4)?;
         let end = self.valid_end + frame_size(bytes.len() - 4);
@@ -589,12 +596,14 @@ impl Journal {
         // treated as corruption, even for the last record.
         if self.file.metadata()?.len() != self.valid_end {
             self.file.set_len(self.valid_end)?;
-            self.file.sync_all()?;
+            profile::measure(Stage::JournalSync, || self.file.sync_all())?;
         }
         self.file.seek(SeekFrom::Start(self.valid_end))?;
         checkpoint(Boundary::JournalBeforeWrite)?;
-        let next_digest = write_frame(&mut self.file, self.magic, &self.previous, bytes, || {
-            checkpoint(Boundary::JournalMidWrite)
+        let next_digest = profile::measure(Stage::JournalWrite, || {
+            write_frame(&mut self.file, self.magic, &self.previous, bytes, || {
+                checkpoint(Boundary::JournalMidWrite)
+            })
         })?;
         checkpoint(Boundary::JournalBeforeSync)?;
         self.sync_all()?;

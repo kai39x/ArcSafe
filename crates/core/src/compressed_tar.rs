@@ -1,5 +1,6 @@
 //! Forward sparse release groups for compressed TAR. The compression unit
 //! index and independent replay are both checked against the Safe inventory.
+use crate::profile::{self, Stage};
 use crate::solid::{Segment, holes};
 use anyhow::{Result, ensure};
 use arcsafe_formats::{Check, Entry, Format, compressed_tar};
@@ -23,6 +24,7 @@ pub(crate) fn preflight(
     entries: &[Entry],
     original: u64,
 ) -> Result<Vec<Segment>> {
+    let _timing = profile::span(Stage::RestartIndex);
     ensure!(
         !entries.is_empty(),
         "Empty compressed TAR has no releasable members"

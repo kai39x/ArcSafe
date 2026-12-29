@@ -12,7 +12,9 @@ pub mod manager;
 mod pack;
 pub mod pack_max;
 mod plan;
+pub mod profile;
 mod queue_io;
+mod release_choice;
 mod report;
 mod salvage;
 mod simulation;
@@ -27,6 +29,8 @@ pub use credentials::{
     forget_journal_password, forget_password, load_journal_password, load_password,
     save_journal_password, save_password,
 };
+#[cfg(windows)]
+pub use engine::queue::{QueueReview, QueueSummary};
 pub use engine::{
     Boundary, CleanupFailure, Event, ExtractionConsent, GameFile, GameReport, JournalStatus,
     RecoveryDiagnosis, RecoveryFile, RecoveryFileState, RecoveryOperation, RecoveryScan, clean,
@@ -53,7 +57,8 @@ pub use plan::{
 pub use queue_io::{QueueBandwidth, with_queue_bandwidth};
 pub use report::{
     AdaptiveEstimate, FailureKind, JobFailure, MaxSpaceReport, Refusal, RefusalKind,
-    ReleaseStrategy, SevenBlockSpace, SpaceBudget, SpaceEstimate, SpaceSample,
+    ReleaseRecommendation, ReleaseStrategy, SevenBlockSpace, SpaceBudget, SpaceEstimate,
+    SpaceSample,
 };
 pub use salvage::{
     SalvageEntry, SalvagePreview, SalvageReport, SalvageState, salvage, scan_salvage,

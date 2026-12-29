@@ -250,7 +250,9 @@ impl ZipAesCut {
             tail,
             position: 0,
         })?;
-        let mut item = archive.by_index_decrypt(0, password.context(ArchivePassword)?)?;
+        let mut item = archive
+            .by_index_decrypt(0, password.context(ArchivePassword)?)
+            .map_err(zip_open_error)?;
         ensure!(
             item.encrypted()
                 && item.size() == entry.size

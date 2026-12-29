@@ -275,6 +275,81 @@ fn adaptive_stream_resumes_an_authorized_group() -> Result<()> {
     assert!(journal_status(journal)?.done);
     Ok(())
 }
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn reviewed_deflate_checks_payload_identity_destination_and_space() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    let payload = vec![0x61; 2 * 1024 * 1024];
+    fixture::zip(&job.archive, &[("data.bin", &payload)], true, false, None)?;
+    let mut report = plan::plan_with_options(
+        &job,
+        plan::ExtractionOptions {
+            hole_punch: true,
+            stream_chunk_mib: Some(16),
+            ..Default::default()
+        },
+    )?;
+    assert!(report.can_start(), "{:?}", report.refusal);
+    let original = fs::read(&job.archive)?;
+    let mtime = fs::metadata(&job.archive)?.modified()?;
+    let journal = job.journal.as_deref().unwrap();
+
+    let changed_output = Request {
+        output: root.path().join("different"),
+        ..job.clone()
+    };
+    let error = extract_checked(&changed_output, &report, true, None, |_| Ok(())).unwrap_err();
+    assert!(format!("{error:#}").contains("extraction plan changed"));
+    assert!(!changed_output.output.exists());
+
+    // Model a reduced usable budget without allocating space on the host disk.
+    report.options.extra_reserve_bytes = fs2::available_space(root.path())? + 64 * 1024 * 1024;
+    let (result, timing) =
+        profile::collect(|| extract_checked(&job, &report, true, None, |_| Ok(())));
+    let error = result.unwrap_err();
+    assert!(matches!(
+        error.downcast_ref::<Refusal>().map(|r| r.kind),
+        Some(RefusalKind::OutputSpace { .. })
+    ));
+    assert_eq!(
+        serde_json::to_value(timing.unwrap())?["counters"]["deflate_indexes_reused"],
+        1
+    );
+    report.options.extra_reserve_bytes = 0;
+    assert_eq!(fs::read(&job.archive)?, original);
+    assert!(!journal.exists());
+
+    let mut damaged = original;
+    let extent = report.inspection.entries[0].extent.as_ref().unwrap();
+    // Set the reserved Deflate block type while preserving length and ZIP headers.
+    let first_byte = &mut damaged[extent.data as usize];
+    *first_byte = (*first_byte & !7) | 7;
+    for replace in [false, true] {
+        if replace {
+            fs::rename(&job.archive, root.path().join("old.zip"))?;
+        }
+        fs::write(&job.archive, &damaged)?;
+        File::options()
+            .write(true)
+            .open(&job.archive)?
+            .set_modified(mtime)?;
+        let (result, timing) =
+            profile::collect(|| extract_checked(&job, &report, true, None, |_| Ok(())));
+        assert!(format!("{:#}", result.unwrap_err()).contains("Deflate decoder: DataError"));
+        let timing = serde_json::to_value(timing.unwrap())?;
+        assert!(timing["counters"].get("deflate_indexes_reused").is_none());
+        assert_eq!(timing["stages"]["restart_index"]["calls"], 1);
+        assert_eq!(
+            timing["stages"].get("restart_index_proof").is_none(),
+            replace
+        );
+        assert_eq!(fs::read(&job.archive)?, damaged);
+        assert!(!job.output.exists() && !journal.exists());
+    }
+    Ok(())
+}
 #[cfg(all(windows, feature = "windows-ntfs-split-seven"))]
 #[test]
 fn solid_stream_restarts_inside_single_and_split_blocks() -> Result<()> {
@@ -1076,6 +1151,97 @@ fn buffered_decoders_match_the_serial_reference() -> Result<()> {
         }
         assert_eq!(fs::read(&request.archive)?, original);
     }
+    Ok(())
+}
+
+#[test]
+fn buffered_safe_cancels_a_batch_and_resumes_publication_in_order() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let request = zip_job(root.path(), Mode::Safe);
+    let large = vec![31; 512 * 1024];
+    let items = [
+        ("large.bin", large.as_slice()),
+        ("small.bin", b"small".as_slice()),
+    ];
+    fixture::zip(&request.archive, &items, true, false, None)?;
+    let original = fs::read(&request.archive)?;
+    let reviewed = plan::plan_with_options(
+        &request,
+        plan::ExtractionOptions {
+            workers: 2,
+            ..Default::default()
+        },
+    )?;
+    let error = extract_checked(&request, &reviewed, false, None, |event| {
+        ensure!(
+            !matches!(event, Event::DecodingBatch(2)),
+            "Canceled before decoding the batch"
+        );
+        Ok(())
+    })
+    .unwrap_err();
+    assert!(format!("{error:#}").contains("Canceled before decoding the batch"));
+    for (name, _) in items {
+        assert!(!request.output.join(name).exists());
+    }
+    assert_eq!(fs::read(&request.archive)?, original);
+
+    let journal = request.journal.as_deref().unwrap();
+    let mut published = Vec::new();
+    resume(journal, false, None, |event| {
+        if let Event::Published(name) = event {
+            published.push(name);
+        }
+        Ok(())
+    })?;
+    assert_eq!(published, ["large.bin", "small.bin"]);
+    for (name, payload) in items {
+        assert_eq!(fs::read(request.output.join(name))?, payload);
+    }
+    assert_eq!(fs::read(&request.archive)?, original);
+    Ok(())
+}
+
+#[test]
+fn buffered_safe_rejects_worker_decode_failure_before_publication() -> Result<()> {
+    use std::io::{Seek, SeekFrom};
+
+    let root = tempfile::tempdir()?;
+    let request = zip_job(root.path(), Mode::Safe);
+    let payload = vec![31; 256 * 1024];
+    let items = [("a.bin", payload.as_slice()), ("b.bin", payload.as_slice())];
+    fixture::zip(&request.archive, &items, true, false, None)?;
+    let options = plan::ExtractionOptions {
+        workers: 2,
+        ..Default::default()
+    };
+    let reviewed = plan::plan_with_options(&request, options)?;
+    let position = reviewed.inspection.entries[0].extent.as_ref().unwrap().data;
+    let mut source = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(&request.archive)?;
+    source.seek(SeekFrom::Start(position))?;
+    let mut first = [0u8];
+    source.read_exact(&mut first)?;
+    source.seek(SeekFrom::Start(position))?;
+    source.write_all(&[first[0] | 0b110])?; // Reserved Deflate block type.
+    source.sync_all()?;
+    drop(source);
+    let damaged = fs::read(&request.archive)?;
+    let reviewed = plan::plan_with_options(&request, options)?;
+    let mut batch = false;
+    let mut published = false;
+    let result = extract_checked(&request, &reviewed, false, None, |event| {
+        batch |= matches!(event, Event::DecodingBatch(2));
+        published |= matches!(event, Event::Published(_));
+        Ok(())
+    });
+    assert!(batch && result.is_err() && !published, "{result:?}");
+    for (name, _) in items {
+        assert!(!request.output.join(name).exists());
+    }
+    assert_eq!(fs::read(&request.archive)?, damaged);
     Ok(())
 }
 

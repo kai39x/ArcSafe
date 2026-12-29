@@ -291,12 +291,24 @@ fn encrypted_zip_and_password_retry() -> Result<()> {
     assert!(inspection.max_refusal.unwrap().contains("Encrypted ZIP"));
     assert!(extract(&req, false, None, |_| Ok(())).is_err());
     assert!(!req.output.exists());
-    assert!(extract(&req, false, Some(b"wrong"), |_| Ok(())).is_err());
-    assert!(!req.output.join("hello.txt").exists());
+    let original = fs::read(&req.archive)?;
+    let failure = extract(&req, false, Some(b"wrong"), |_| Ok(())).unwrap_err();
+    assert_ambiguous_password(&failure);
+    assert!(!req.output.exists());
+    assert_eq!(fs::read(&req.archive)?, original);
     let journal = arcsafe_core::journal_path(&req)?;
     arcsafe_core::resume(&journal, false, Some(b"test-secret"), |_| Ok(()))?;
     check_output(&req)?;
+    assert_eq!(fs::read(&req.archive)?, original);
     Ok(())
+}
+
+fn assert_ambiguous_password(error: &anyhow::Error) {
+    use arcsafe_core::FailureKind;
+    assert_eq!(FailureKind::classify(error), FailureKind::Password);
+    let detail = format!("{error:#}");
+    assert!(detail.contains("password") && detail.contains("damaged"));
+    assert!(!detail.contains("password is incorrect"));
 }
 
 #[test]
@@ -393,9 +405,9 @@ fn zip64_aes_authentication_precedes_any_cut_and_survives_resume() -> Result<()>
         arcsafe_core::ReleaseStrategy::AuthenticatedZip
     );
     let journal = review.journal.clone();
-    assert!(
-        arcsafe_core::extract_checked(&req, &review, true, Some(b"wrong"), |_| Ok(())).is_err()
-    );
+    let failure =
+        arcsafe_core::extract_checked(&req, &review, true, Some(b"wrong"), |_| Ok(())).unwrap_err();
+    assert_ambiguous_password(&failure);
     assert_eq!(fs::read(&req.archive)?, original);
     assert!(!journal.exists() && !req.output.exists());
     let mut tampered = original.clone();
@@ -403,9 +415,9 @@ fn zip64_aes_authentication_precedes_any_cut_and_survives_resume() -> Result<()>
     tampered[(extent.data + extent.packed - 1) as usize] ^= 1;
     fs::write(&req.archive, &tampered)?;
     let damaged = plan_with_credentials(&req, options, None, &[], Some(password))?;
-    assert!(
-        arcsafe_core::extract_checked(&req, &damaged, true, Some(password), |_| Ok(())).is_err()
-    );
+    let failure = arcsafe_core::extract_checked(&req, &damaged, true, Some(password), |_| Ok(()))
+        .unwrap_err();
+    assert_ambiguous_password(&failure);
     assert_eq!(fs::read(&req.archive)?, tampered);
     assert!(!journal.exists() && !req.output.exists());
     fs::write(&req.archive, &original)?;
@@ -441,7 +453,8 @@ fn zip64_aes_authentication_precedes_any_cut_and_survives_resume() -> Result<()>
     assert_eq!(contents, first);
     assert_eq!(fs::read(&req.archive)?, retained);
     assert_eq!(fs::read(&journal)?, recorded);
-    assert!(arcsafe_core::resume(&journal, true, Some(b"wrong"), |_| Ok(())).is_err());
+    let failure = arcsafe_core::resume(&journal, true, Some(b"wrong"), |_| Ok(())).unwrap_err();
+    assert_ambiguous_password(&failure);
     assert_eq!(fs::read(&req.archive)?, retained);
     arcsafe_core::resume(&journal, true, Some(password), |_| Ok(()))?;
     assert_eq!(fs::read(req.output.join("first.bin"))?, first);

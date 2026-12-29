@@ -2,6 +2,7 @@ use crate::{
     MaxSpaceReport, Refusal, RefusalKind, SOLE_COPY_WARNING, SpaceEstimate, fsops,
     journal::{Journal, Phase, Record},
     plan::{self, Destination, Mode, Plan, Preflight, Request},
+    profile::{self, Stage},
     split::{Volumes, cut_disabled},
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -14,6 +15,8 @@ use std::{
 };
 
 mod parallel;
+#[cfg(windows)]
+pub(crate) mod queue;
 pub(crate) use parallel::{BUFFER_BUDGET, MIN_BATCH_BYTES};
 mod game;
 mod recovery;
@@ -64,6 +67,8 @@ pub enum Event {
 
 #[derive(Clone, Debug)]
 pub struct JournalStatus {
+    #[cfg(windows)]
+    queue_checkpoint: Option<([u8; 32], u64)>,
     pub encrypted: bool,
     pub game: bool,
     id: uuid::Uuid,
@@ -264,15 +269,18 @@ fn extract_inner(
     let initial = stamp(&source)?;
     let selection = reviewed.and_then(|reviewed| reviewed.selection.clone());
     let mut report = loop {
-        let report = plan::preflight(
-            &mut source,
-            volumes.as_mut(),
-            paths.clone(),
-            request.mode,
-            selection.clone(),
-            options,
-            password,
-        )?;
+        let report = profile::measure(Stage::ExecutionPreflight, || {
+            plan::preflight(
+                &mut source,
+                volumes.as_mut(),
+                paths.clone(),
+                request.mode,
+                selection.clone(),
+                options,
+                password,
+                reviewed,
+            )
+        })?;
         if let Some(reason) = &report.refusal
             && let Some(kind) = report.refusal_kind
         {
@@ -349,7 +357,7 @@ fn extract_inner(
         .then(|| lock_archive(&report.archive))
         .transpose()?;
     if destructive {
-        source.sync_all()?;
+        profile::measure(Stage::SourceSync, || source.sync_all())?;
         if let Some(parts) = &volumes {
             parts.check_cut_paths(
                 report.output.parent().context("Missing output parent")?,
@@ -378,6 +386,7 @@ fn extract_inner(
     let plan = plan::prepare(&mut source, volumes.as_mut(), report)?;
     let source_checks = reviewed.and_then(|reviewed| reviewed.source_checks.as_ref());
     if let Some(checks) = source_checks {
+        let _timing = profile::span(Stage::VerifySource);
         observer(Event::Verifying)?;
         plan::verify_source_checks(checks, &plan.archive, &mut source, volumes.as_mut())?;
         if let Some(parts) = volumes.as_mut() {
@@ -392,6 +401,7 @@ fn extract_inner(
         observer(Event::Verified)?;
     }
     if let Some(inspection) = verification {
+        let _timing = profile::span(Stage::VerifySource);
         if plan.compressed_tar_sparse() {
             for segment in &plan.solid_segments {
                 let entries = &plan.entries[segment.first..segment.last];
@@ -410,15 +420,8 @@ fn extract_inner(
             arcsafe_formats::Format::Zip | arcsafe_formats::Format::Rar
         ) {
             for entry in &plan.entries {
-                decode_member(
-                    &mut source,
-                    volumes.as_mut(),
-                    &plan,
-                    entry,
-                    password,
-                    |input| copy_payload(entry, input, |_| Ok(())).map(|_| ()),
-                )
-                .with_context(|| format!("Verify first failed for {:?}", entry.path))?;
+                verify_member(&mut source, volumes.as_mut(), &plan, entry, password)
+                    .with_context(|| format!("Verify first failed for {:?}", entry.path))?;
             }
         } else {
             let verified = if let Some(parts) = volumes.as_mut() {
@@ -533,6 +536,11 @@ fn resume_inner(
     observer: Observer<'_>,
 ) -> Result<()> {
     let status = journal_status(path)?;
+    #[cfg(windows)]
+    let status = JournalStatus {
+        queue_checkpoint: reviewed.and_then(|r| r.queue_checkpoint),
+        ..status
+    };
     if let Some(reviewed) = reviewed {
         ensure!(
             status.id == reviewed.id
@@ -585,6 +593,13 @@ fn resume_once(
 ) -> Result<()> {
     let path = fsops::target(path)?;
     let mut journal = Journal::open(&path, true).context("Cannot open journal for resume")?;
+    #[cfg(windows)]
+    if let Some(checkpoint) = reviewed.queue_checkpoint {
+        ensure!(
+            checkpoint == (journal.prefix_digest(), journal.trailing_bytes()?),
+            "Journal advanced after queue review. Review again"
+        );
+    }
     {
         ensure!(
             journal.plan.id == reviewed.id
@@ -688,13 +703,12 @@ fn resume_once(
                     .checked_add(extent.packed)
                     .is_some_and(|end| end <= retained)
             }) {
-                decode_member(
+                verify_member(
                     &mut source,
                     volumes.as_mut(),
                     &journal.plan,
                     entry,
                     password,
-                    |input| copy_payload(entry, input, |_| Ok(())).map(|_| ()),
                 )?;
             }
         }
@@ -724,14 +738,20 @@ fn resume_once(
 pub fn journal_status(path: &Path) -> Result<JournalStatus> {
     let path = fsops::target(path)?;
     let journal = Journal::open(&path, false)?;
+    Ok(status_from_journal(journal))
+}
+
+fn status_from_journal(journal: Journal) -> JournalStatus {
     let total = journal.plan.entry_count();
     let recorded_allocated_release = released_allocation(&journal);
     let recorded_released_bytes = logical_release(&journal);
-    Ok(JournalStatus {
+    JournalStatus {
+        #[cfg(windows)]
+        queue_checkpoint: None,
         encrypted: journal.plan.encrypted,
         game: journal.plan.options.game,
         id: journal.plan.id,
-        journal: path,
+        journal: journal.plan.journal,
         archive: journal.plan.archive,
         output: journal.plan.output,
         mode: journal.plan.mode,
@@ -754,7 +774,7 @@ pub fn journal_status(path: &Path) -> Result<JournalStatus> {
         deletes_consumed_parts: journal.plan.delete_consumed_split,
         hole_punch: journal.plan.options.hole_punch,
         wait_for_space: journal.plan.options.wait_for_space,
-    })
+    }
 }
 
 pub fn journal_contains_source(path: &Path, archive: &Path) -> Result<bool> {
@@ -999,6 +1019,7 @@ fn validate_resume(
     source: &mut File,
     volumes: Option<&mut Volumes>,
 ) -> Result<u64> {
+    let _timing = profile::span(Stage::ResumeValidation);
     let output = &journal.plan.output;
     ensure!(fsops::target(output)? == *output, "Output parent changed");
     if let Some(metadata) = fsops::metadata(output)? {
@@ -1294,17 +1315,22 @@ fn run_measured(
         cell::Cell,
         time::{Duration, Instant},
     };
+    let _timing = profile::span(Stage::Run);
     let parent = journal.plan.output.parent().map(Path::to_owned);
     let baseline = parent
         .as_ref()
         .filter(|_| journal.plan.mode == Mode::MaxSpace)
         .and_then(|path| fs2::available_space(path).ok());
-    let Some((parent, baseline)) = parent.zip(baseline) else {
+    let sampling = parent.zip(baseline);
+    let profiling = profile::enabled();
+    if sampling.is_none() && !profiling {
         return run(source, volumes, journal, password, observer, hook);
-    };
-    let low = Cell::new(baseline);
+    }
+    let low = Cell::new(sampling.as_ref().map_or(0, |(_, baseline)| *baseline));
     let sample = || {
-        let available_bytes = fs2::available_space(&parent).ok()?;
+        let (parent, baseline) = sampling.as_ref()?;
+        let _timing = profile::span(Stage::SpaceSample);
+        let available_bytes = fs2::available_space(parent).ok()?;
         low.set(low.get().min(available_bytes));
         Some(crate::SpaceSample {
             available_bytes,
@@ -1318,11 +1344,17 @@ fn run_measured(
         journal,
         password,
         &mut |event| {
-            if last.elapsed() >= Duration::from_millis(250) || matches!(event, Event::Finished) {
+            if sampling.is_some()
+                && (last.elapsed() >= Duration::from_millis(250)
+                    || matches!(event, Event::Finished))
+            {
                 if let Some(sample) = sample() {
                     observer(Event::SpaceSample(sample))?;
                 }
                 last = Instant::now();
+            }
+            if profiling {
+                profile::observe(&event);
             }
             observer(event)
         },
@@ -1337,7 +1369,12 @@ fn run_measured(
             ) {
                 sample();
             }
-            hook(point)
+            if profiling {
+                profile::checkpoint(point);
+                profile::measure(Stage::CheckpointCallback, || hook(point))
+            } else {
+                hook(point)
+            }
         },
     )
 }
@@ -1498,6 +1535,14 @@ fn run(
             } else if let Some(volumes) = volumes {
                 volumes.stream(password, selection.as_ref(), threads, visit)?;
                 volumes.unchanged()?;
+            } else if format == arcsafe_formats::Format::Zip && profile::enabled() {
+                arcsafe_formats::stream_metered(
+                    &mut profile::Reader(&mut *source),
+                    format,
+                    password,
+                    selection.as_ref(),
+                    visit,
+                )?;
             } else if let Some(selection) = &selection
                 && format == arcsafe_formats::Format::Zip
             {
@@ -1518,6 +1563,16 @@ fn run(
             fsops::identity_matches(source, &journal.plan.archive)?;
         }
         Mode::MaxSpace => {
+            if journal.plan.options.workers <= 1 {
+                profile::count("parallel_disabled_worker_limit", 1);
+            } else if volumes.is_some() {
+                profile::count("parallel_disabled_split", 1);
+            } else if !matches!(
+                journal.plan.format,
+                arcsafe_formats::Format::Zip | arcsafe_formats::Format::SevenZip
+            ) {
+                profile::count("parallel_disabled_format", 1);
+            }
             let seven = journal
                 .plan
                 .seven_tail
@@ -1532,6 +1587,7 @@ fn run(
                     "Archive changed between cut checkpoints"
                 );
                 if journal.plan.stream_chunks.contains_key(&index) {
+                    profile::count("parallel_streaming_members", 1);
                     stream::run_member(source, volumes.as_deref_mut(), journal, observer, hook)?;
                     expected = stamp(source)?;
                     continue;
@@ -1632,6 +1688,27 @@ fn seven_decoder(
     }
 }
 
+fn verify_member(
+    source: &mut File,
+    volumes: Option<&mut Volumes>,
+    plan: &Plan,
+    entry: &Entry,
+    password: Option<&[u8]>,
+) -> Result<()> {
+    // Only translate failures of this read-only verification pass. Errors
+    // writing staged output must never be treated as password failures.
+    decode_member(source, volumes, plan, entry, password, |input| {
+        copy_payload(entry, input, |_| Ok(())).map(|_| ())
+    })
+    .map_err(|error| {
+        if plan.zip_aes.is_some() && arcsafe_formats::is_damage(&error) {
+            arcsafe_formats::ArchivePassword.into()
+        } else {
+            error
+        }
+    })
+}
+
 fn decode_member(
     source: &mut File,
     volumes: Option<&mut Volumes>,
@@ -1661,9 +1738,9 @@ fn decode_member(
     }
     let extent = entry.extent.as_ref().context("Missing member extent")?;
     if let Some(parts) = volumes {
-        arcsafe_formats::direct(&mut parts.reader()?, extent, visit)
+        arcsafe_formats::direct(&mut profile::Reader(parts.reader()?), extent, visit)
     } else {
-        arcsafe_formats::direct(source, extent, visit)
+        arcsafe_formats::direct(&mut profile::Reader(source), extent, visit)
     }
 }
 
@@ -1775,7 +1852,7 @@ fn check_space_for<'a>(
     entries: impl IntoIterator<Item = &'a Entry>,
     subject: &str,
 ) -> Result<()> {
-    let stats = fs2::statvfs(&plan.output)?;
+    let stats = profile::measure(Stage::SpaceCheck, || fs2::statvfs(&plan.output))?;
     let needed = plan::allocation_for(
         entries,
         stats.allocation_granularity().max(512),
@@ -1795,7 +1872,7 @@ fn check_space_for<'a>(
         )
     );
     let parent = plan.journal.parent().context("Missing journal parent")?;
-    let available = fs2::available_space(parent)?;
+    let available = profile::measure(Stage::SpaceCheck, || fs2::available_space(parent))?;
     let required = 4096 + plan.options.extra_reserve_bytes;
     ensure!(
         available >= required,
@@ -1858,6 +1935,7 @@ fn stage(
     observer: Observer<'_>,
     hook: Hook<'_>,
 ) -> Result<String> {
+    let _timing = profile::span(Stage::Staging);
     let path = stage_file(plan);
     let mut temp = if entry.directory {
         None
@@ -1882,7 +1960,11 @@ fn stage(
             plan.options
                 .check_keep_free(&plan.output, bytes.len() as u64, false)?;
             write_rate.wait(bytes.len());
-            temp.write_all(bytes)?;
+            {
+                let mut timing = profile::span(Stage::StageWrite);
+                temp.write_all(bytes)?;
+                timing.add_bytes(bytes.len() as u64);
+            }
             staged_bytes += bytes.len() as u64;
             if !checkpointed && staged_bytes < entry.size {
                 checkpointed = true;
@@ -1893,13 +1975,17 @@ fn stage(
     })
     .with_context(|| format!("Cannot stage {:?}", entry.path))?;
     if let Some(mut temp) = temp {
-        temp.flush()?;
-        temp.sync_all()?;
+        profile::measure(Stage::StageSync, || -> io::Result<()> {
+            temp.flush()?;
+            temp.sync_all()
+        })?;
         fsops::sync_dir(&stage_dir(plan))?;
         #[cfg(windows)]
         {
+            let mut timing = profile::span(Stage::VerifyOutput);
             io::Seek::rewind(&mut temp)?;
             let (actual, bytes) = arcsafe_formats::hash_reader(&mut temp)?;
+            timing.add_bytes(bytes);
             ensure!(
                 bytes == entry.size && actual == hash,
                 "Staged payload checksum differs"
@@ -1925,9 +2011,14 @@ pub(crate) fn copy_payload(
     let mut written = 0u64;
     let mut buffer = vec![0u8; entry.size.clamp(1, 128 * 1024) as usize];
     loop {
-        let n = input
-            .read(&mut buffer)
-            .context("Decoder could not verify the archive payload")?;
+        let n = {
+            let mut timing = profile::span(Stage::DecoderRead);
+            let n = input
+                .read(&mut buffer)
+                .context("Decoder could not verify the archive payload")?;
+            timing.add_bytes(n as u64);
+            n
+        };
         if n == 0 {
             break;
         }
@@ -1938,10 +2029,12 @@ pub(crate) fn copy_payload(
             written <= entry.size,
             Damage("Decoder exceeded the planned payload size")
         );
-        hash.update(&buffer[..n]);
-        if matches!(entry.check, Check::Crc32(_)) {
-            crc.update(&buffer[..n]);
-        }
+        profile::measure(Stage::VerifyPayload, || {
+            hash.update(&buffer[..n]);
+            if matches!(entry.check, Check::Crc32(_)) {
+                crc.update(&buffer[..n]);
+            }
+        });
         write(&buffer[..n])?;
     }
     ensure!(written == entry.size, Damage("Truncated archive payload"));
@@ -2018,6 +2111,7 @@ fn verify_file(path: &Path, size: u64, expected: &str) -> Result<()> {
 }
 
 fn verified_file(path: &Path, size: u64, expected: &str) -> Result<File> {
+    let mut timing = profile::span(Stage::VerifyOutput);
     let meta = fsops::metadata(path)?
         .with_context(|| format!("Expected output is missing at {}", path.display()))?;
     ensure!(
@@ -2027,6 +2121,7 @@ fn verified_file(path: &Path, size: u64, expected: &str) -> Result<File> {
     );
     let mut file = fsops::volume(path)?;
     let (hash, actual) = arcsafe_formats::hash_reader(&mut file)?;
+    timing.add_bytes(actual);
     ensure!(
         actual == size && hash == expected,
         "Output checksum differs at {}",
@@ -2111,6 +2206,7 @@ fn publish_staged(
     observer: Observer<'_>,
     hook: Hook<'_>,
 ) -> Result<()> {
+    let _timing = profile::span(Stage::Publication);
     let pending = journal.state.pending.as_ref().context("No staged entry")?;
     let index = pending.index;
     let plan = &journal.plan;
@@ -2304,6 +2400,7 @@ fn cut(
     if journal.plan.options.hole_punch {
         return punch_cut(source, journal, expected, false, observer, hook);
     }
+    let _timing = profile::span(Stage::ReleaseProtocol);
     let plan = &journal.plan;
     let pending = journal
         .state
@@ -2359,7 +2456,7 @@ fn cut(
             "Archive changed while validating the release range"
         );
         if expected.0 == prev || (recover_candidate && expected.0 != end) {
-            source.set_len(end)?;
+            profile::measure(Stage::SourceMutation, || source.set_len(end))?;
             hook(Boundary::Truncated)?;
         } else {
             ensure!(
@@ -2370,9 +2467,11 @@ fn cut(
         #[cfg(windows)]
         {
             hook(Boundary::BeforeAllocation)?;
-            trim_ntfs(source, &plan.archive, end)?;
+            profile::measure(Stage::SourceMutation, || {
+                trim_ntfs(source, &plan.archive, end)
+            })?;
         }
-        source.sync_all()?;
+        profile::measure(Stage::SourceSync, || source.sync_all())?;
         fsops::allocated_bytes(source)?
     };
     hook(Boundary::CutSynced)?;
@@ -2419,6 +2518,7 @@ fn punch_cut(
     observer: Observer<'_>,
     hook: Hook<'_>,
 ) -> Result<()> {
+    let _timing = profile::span(Stage::ReleaseProtocol);
     let plan = &journal.plan;
     let pending = journal
         .state
@@ -2451,13 +2551,15 @@ fn punch_cut(
         "Sparse archive changed before release"
     );
     if start < end {
-        arcsafe_ntfs::mark_sparse(source)?;
-        source.sync_all()?;
+        profile::measure(Stage::SourceMutation, || arcsafe_ntfs::mark_sparse(source))?;
+        profile::measure(Stage::SourceSync, || source.sync_all())?;
         hook(Boundary::SparseMarked)?;
-        arcsafe_ntfs::punch(source, start, end)?;
+        profile::measure(Stage::SourceMutation, || {
+            arcsafe_ntfs::punch(source, start, end)
+        })?;
         hook(Boundary::HoleZeroed)?;
     }
-    source.sync_all()?;
+    profile::measure(Stage::SourceSync, || source.sync_all())?;
     ensure!(
         source.metadata()?.len() == plan.original,
         "Sparse release changed EOF"

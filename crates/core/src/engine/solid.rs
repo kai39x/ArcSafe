@@ -185,6 +185,7 @@ fn release(
     observer: Observer<'_>,
     hook: Hook<'_>,
 ) -> Result<()> {
+    let _timing = profile::span(Stage::ReleaseProtocol);
     let plan = &journal.plan;
     let index = journal.state.solid_count;
     ensure!(
@@ -239,12 +240,14 @@ fn release(
         fsops::identity_matches(file, path)?;
         fsops::single_link(file)?;
         let length = file.metadata()?.len();
-        arcsafe_ntfs::mark_sparse(file)?;
-        file.sync_all()?;
+        profile::measure(Stage::SourceMutation, || arcsafe_ntfs::mark_sparse(file))?;
+        profile::measure(Stage::SourceSync, || file.sync_all())?;
         hook(Boundary::SolidSparseMarked)?;
-        arcsafe_ntfs::punch(file, start, end)?;
+        profile::measure(Stage::SourceMutation, || {
+            arcsafe_ntfs::punch(file, start, end)
+        })?;
         hook(Boundary::SolidPartZeroed)?;
-        file.sync_all()?;
+        profile::measure(Stage::SourceSync, || file.sync_all())?;
         ensure!(
             file.metadata()?.len() == length,
             "Solid sparse release changed a physical volume length"

@@ -74,6 +74,8 @@ impl Language {
                 "جارٍ فحص نقطة التوقف وتنظيف الملفات المؤقتة…"
             }
             "Validating the source and journal…" => "جارٍ التحقق من المصدر والسجل…",
+            "Verifying checksums…" => "جارٍ التحقق من البصمات…",
+            "Continuing after verification…" => "جارٍ المتابعة بعد التحقق…",
             "Verifying archive checksums…" => "جارٍ التحقق من بصمات الأرشيف…",
             "Verifying extracted files before deleting the archive…" => {
                 "جارٍ التحقق من الملفات المستخرجة قبل حذف الأرشيف…"

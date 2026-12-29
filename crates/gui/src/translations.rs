@@ -17,6 +17,126 @@ pub fn translate(language: Language, en: &str) -> &str {
         "Workspace" => ("Espacio de trabajo", "Espace de travail"),
         "Local workspace" => ("Espacio de trabajo local", "Espace de travail local"),
         "Free" => ("Libre", "Libre"),
+        "Destination volume" => ("Volumen de destino", "Volume de destination"),
+        "Source volume" => ("Volumen de origen", "Volume source"),
+        "Space unavailable" => ("Espacio no disponible", "Espace indisponible"),
+        "Preflight check failed" => (
+            "La comprobación previa falló",
+            "La vérification préalable a échoué",
+        ),
+        "There is enough space for this plan." => (
+            "Hay espacio suficiente para este plan.",
+            "L’espace disponible suffit pour ce plan.",
+        ),
+        "Required free space (estimate)" => (
+            "Espacio libre necesario (estimación)",
+            "Espace libre nécessaire (estimation)",
+        ),
+        "Lowest projected free space" => (
+            "Mínimo de espacio libre previsto",
+            "Espace libre minimal prévu",
+        ),
+        "The original archive stays intact." => (
+            "El archivo comprimido original se conserva intacto.",
+            "L’archive d’origine reste intacte.",
+        ),
+        "With your approval, archive data is released during extraction and the archive and its parts are deleted after verification." => {
+            (
+                "Con tu aprobación, se libera espacio del archivo durante la extracción y se eliminan el archivo y sus partes tras la verificación.",
+                "Avec votre accord, de l’espace est libéré dans l’archive pendant l’extraction, puis l’archive et ses parties sont supprimées après vérification.",
+            )
+        }
+        "With your approval, data is permanently removed from the original archive during extraction." => {
+            (
+                "Con tu aprobación, se eliminan datos del archivo original de forma permanente durante la extracción.",
+                "Avec votre accord, des données de l’archive d’origine sont définitivement supprimées pendant l’extraction.",
+            )
+        }
+        "Change destination or options" => (
+            "Cambiar destino u opciones",
+            "Modifier la destination ou les options",
+        ),
+        "Choose Safe and check again." => (
+            "Elige Safe y vuelve a comprobar.",
+            "Choisissez Safe et relancez la vérification.",
+        ),
+        "Plan details" => ("Detalles del plan", "Détails du plan"),
+        "Prefer lower space use" => (
+            "Priorizar el menor uso de espacio",
+            "Privilégier le gain de place",
+        ),
+        "Prefer speed (experimental)" => (
+            "Priorizar la velocidad (experimental)",
+            "Privilégier la vitesse (expérimental)",
+        ),
+        "Speed preference selected streaming for fewer disk-space checks." => (
+            "La preferencia de velocidad eligió el procesamiento por bloques para reducir las comprobaciones de espacio.",
+            "La préférence de vitesse a choisi le traitement en flux pour réduire les contrôles d’espace disque.",
+        ),
+        "Speed preference selected truncation for less checkpoint work." => (
+            "La preferencia de velocidad eligió el truncado para reducir el trabajo de los puntos de reanudación.",
+            "La préférence de vitesse a choisi la troncature pour réduire le travail lié aux points de reprise.",
+        ),
+        "Experimental, low confidence" => (
+            "Experimental, confianza baja",
+            "Expérimental, confiance faible",
+        ),
+        "Observed peak drop in free space (this attempt)" => (
+            "Mayor descenso observado del espacio libre (este intento)",
+            "Plus forte baisse d’espace libre observée (cette tentative)",
+        ),
+        "Max-Space cannot continue" => (
+            "Max-Space no puede continuar",
+            "Max-Space ne peut pas continuer",
+        ),
+        "Latest free space" => (
+            "Última medición de espacio libre",
+            "Dernière mesure de l’espace libre",
+        ),
+        "Additional space needed" => (
+            "Espacio adicional necesario",
+            "Espace supplémentaire nécessaire",
+        ),
+        "Insufficient free space on the output volume." => (
+            "No hay suficiente espacio libre en el volumen de destino.",
+            "L’espace libre est insuffisant sur le volume de destination.",
+        ),
+        "Insufficient free space for the journal." => (
+            "No hay suficiente espacio libre para el registro.",
+            "L’espace libre est insuffisant pour le journal.",
+        ),
+        "Free space on the journal volume or choose a different journal location." => (
+            "Libera espacio en el volumen del registro o elige otra ubicación para el registro.",
+            "Libérez de l’espace sur le volume du journal ou choisissez un autre emplacement pour le journal.",
+        ),
+        "Free space on the destination volume and check again." => (
+            "Libera espacio en el volumen de destino y vuelve a comprobar.",
+            "Libérez de l’espace sur le volume de destination et relancez la vérification.",
+        ),
+        "Free space on the destination volume or choose a different destination." => (
+            "Libera espacio en el volumen de destino o elige otro destino.",
+            "Libérez de l’espace sur le volume de destination ou choisissez une autre destination.",
+        ),
+        "Extraction will wait until space is available." => (
+            "La extracción esperará hasta que haya espacio disponible.",
+            "L’extraction attendra que de l’espace se libère.",
+        ),
+        "Verifying checksums…" => (
+            "Verificando las sumas de comprobación…",
+            "Vérification des sommes de contrôle…",
+        ),
+        "Continuing after verification…" => (
+            "Continuando tras la verificación…",
+            "Reprise après vérification…",
+        ),
+        "Output write rate" => (
+            "Velocidad de escritura de salida",
+            "Débit d’écriture de la sortie",
+        ),
+        "Estimated time to finish writing this file" => (
+            "Tiempo estimado para terminar de escribir este archivo",
+            "Temps estimé pour terminer l’écriture de ce fichier",
+        ),
         "Extract archive" => ("Extraer archivo", "Extraire une archive"),
         "New extraction" => ("Nueva extracción", "Nouvelle extraction"),
         "Source archive" => ("Archivo de origen", "Archive source"),
@@ -282,6 +402,23 @@ pub fn translate(language: Language, en: &str) -> &str {
         "Run queue" => ("Iniciar cola", "Démarrer la file"),
         "Pause queue" => ("Pausar cola", "Suspendre la file"),
         "Waiting" => ("En espera", "En attente"),
+        "New jobs" => ("Nuevas tareas", "Nouvelles tâches"),
+        "Awaiting approval" => ("Pendiente de autorización", "En attente de confirmation"),
+        "Each archive and resume needs separate approval." => (
+            "Autoriza cada archivo y cada reanudación por separado.",
+            "Confirmez chaque archive et chaque reprise séparément.",
+        ),
+        "The plan changed. Review it again." => (
+            "El plan cambió. Revísalo de nuevo.",
+            "Le plan a changé. Vérifiez-le à nouveau.",
+        ),
+        "Limits per worker · 0 means unlimited · Read and write limits require Safe" => (
+            "Límites por proceso · 0 sin límite · Lectura y escritura solo en Safe",
+            "Limites par processus · 0 sans limite · Lecture et écriture en mode Safe uniquement",
+        ),
+        "Requeue" => ("Volver a poner en cola", "Remettre en file"),
+        "Release method" => ("Método de liberación", "Méthode de libération"),
+        "Keep free" => ("Espacio reservado", "Espace réservé"),
         "Running" => ("En curso", "En cours"),
         "Paused" => ("En pausa", "En pause"),
         "Complete" => ("Completado", "Terminé"),

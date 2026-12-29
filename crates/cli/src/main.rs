@@ -3,6 +3,7 @@
 use anyhow::{Context, Result, bail, ensure};
 use arcsafe_core::manager;
 use arcsafe_core::pack_max;
+use arcsafe_core::profile;
 use arcsafe_core::{
     Event, ExistingFiles, ExtractionOptions, FailureKind, Mode, PackFormat, PackRequest, Preflight,
     Request, SourceChecksum, SpaceEstimate,
@@ -10,7 +11,7 @@ use arcsafe_core::{
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use std::{
     collections::BTreeSet,
-    io,
+    io::{self, Write},
     path::{Path, PathBuf},
     process::ExitCode,
     sync::Arc,
@@ -83,6 +84,10 @@ struct Selection {
     /// Use the ordinary EOF release profile without comparing streaming profiles.
     #[arg(long, conflicts_with_all = ["adaptive", "stream", "hole_punch", "rar_split", "encrypted_zip"])]
     eof_only: bool,
+    /// Experimentally prefer less extraction work among Max-Space plans that fit.
+    /// Smart still checks Safe first. The default comparison favors the lower peak.
+    #[arg(long, conflicts_with_all = ["eof_only", "stream", "hole_punch", "rar_split", "encrypted_zip"])]
+    prefer_speed: bool,
     /// Wait for disk space and retry from the last durable checkpoint.
     #[arg(long)]
     wait_for_space: bool,
@@ -137,6 +142,7 @@ impl Selection {
                 && self.stream.is_none()
                 && !self.rar_split
                 && !self.encrypted_zip,
+            prefer_speed: self.prefer_speed,
             wait_for_space: self.wait_for_space,
             rar_split: self.rar_split,
             encrypted_zip: self.encrypted_zip,
@@ -273,7 +279,7 @@ enum Command {
         #[arg(long)]
         yes: bool,
         /// Resume via the explicit journal or the output-derived default.
-        #[arg(long, conflicts_with_all = ["select", "workers", "keep_free", "replace", "skip_existing", "verify_first", "hole_punch", "stream", "adaptive", "wait_for_space", "sha256", "checksum_file", "rar_split", "rar_part", "encrypted_zip"])]
+        #[arg(long, conflicts_with_all = ["select", "workers", "keep_free", "replace", "skip_existing", "verify_first", "hole_punch", "stream", "adaptive", "prefer_speed", "wait_for_space", "sha256", "checksum_file", "rar_split", "rar_part", "encrypted_zip"])]
         resume: bool,
         /// Print the preflight report only.
         #[arg(long, conflicts_with = "resume")]
@@ -457,7 +463,36 @@ enum MaxPackCommand {
 }
 
 fn main() -> ExitCode {
-    match run(Cli::parse().command) {
+    let command = Cli::parse().command;
+    let result = if matches!(
+        command,
+        Command::Plan { .. } | Command::Extract { .. } | Command::Resume { .. }
+    ) && let Some(path) = std::env::var_os("ARCSAFE_TIMINGS")
+    {
+        let (result, report) = profile::collect(|| run(command));
+        if let Some(report) = report {
+            let saved = (|| -> Result<()> {
+                let mut data = serde_json::to_vec_pretty(&serde_json::json!({
+                    "command_succeeded": result.is_ok(),
+                    "timings": report,
+                }))?;
+                data.push(b'\n');
+                std::fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(path)?
+                    .write_all(&data)?;
+                Ok(())
+            })();
+            if let Err(error) = saved {
+                eprintln!("ArcSafe timings report could not be saved: {error:#}");
+            }
+        }
+        result
+    } else {
+        run(command)
+    };
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             eprintln!("ArcSafe: {err:#}");
@@ -697,7 +732,7 @@ fn run(command: Command) -> Result<()> {
                         )?);
                         return Ok(());
                     }
-                    if !smart {
+                    if !smart && !options.prefer_speed {
                         warn(request.mode, yes)?;
                     }
                     let report = (smart
@@ -719,7 +754,7 @@ fn run(command: Command) -> Result<()> {
                     })
                     .transpose()?;
                     let mut request = request.clone();
-                    if smart {
+                    if smart || options.prefer_speed {
                         let reviewed = report
                             .as_ref()
                             .context("This mode requires a reviewed plan")?;
@@ -1046,7 +1081,6 @@ fn extract_job(
         };
     }
     use arcsafe_core::Boundary::*;
-    use std::io::Write;
     ensure!(
         request.mode == Mode::MaxSpace,
         "Checkpoint control requires Max-Space"
@@ -1282,16 +1316,39 @@ fn print_preflight(p: &Preflight) {
         p.source_filesystem.truncation, p.source_filesystem.hole_punching
     );
     if let Some(choice) = p.space_estimate().adaptive {
+        let selected = match (p.release_recommendation, choice.sparse_selected) {
+            (Some(arcsafe_core::ReleaseRecommendation::NoFittingPlan), _) => "Unavailable",
+            (_, true) => "Hole Punching",
+            (_, false) => "Truncation",
+        };
         println!(
-            "Adaptive strategy: {}\nTruncation estimate: {}\nSparse streaming estimate: {}",
-            if choice.sparse_selected {
-                "Hole Punching"
-            } else {
-                "Truncation"
-            },
+            "Adaptive strategy: {selected}\nTruncation estimate: {}\nSparse streaming estimate: {}",
             describe_bytes(choice.truncation_required),
             describe_bytes(choice.sparse_required)
         );
+    }
+    if let Some(recommendation) = p.release_recommendation {
+        use arcsafe_core::ReleaseRecommendation::*;
+        let (reason, confidence) = match recommendation {
+            LessCheckpointWork => (
+                "The selected plan avoids an index pass and intermediate readbacks and syncs",
+                "Low (experimental comparison of checkpoint work)",
+            ),
+            FewerSpaceChecks => (
+                "Streaming groups writes and reduces path-based checks for the keep-free floor",
+                "Low (experimental comparison of space checks and checkpoint work)",
+            ),
+            OnlyFittingPlan => ("Only one eligible plan fits", "Space eligibility only"),
+            LeastSpaceFallback => (
+                "Available evidence does not support a speed ranking; using the lower modeled peak",
+                "Space estimate only",
+            ),
+            NoFittingPlan => (
+                "No eligible plan fits in the available space",
+                "No recommendation",
+            ),
+        };
+        println!("Speed preference: {reason}\nConfidence: {confidence}");
     }
     let (restarts, fallback) = p.solid_segment_counts();
     if restarts + fallback > 0 {
@@ -1456,7 +1513,7 @@ fn print_game_report(journal: &Path, output: Option<&Path>) -> Result<()> {
 }
 
 fn progress(event: Event) -> Result<()> {
-    match event {
+    profile::measure(profile::Stage::Progress, || match event {
         Event::Verifying => eprintln!("Verifying archive checksumsâ€¦"),
         Event::Verified => eprintln!("Archive checksums verified."),
         Event::Journal(path) => eprintln!("Journal: {}", path.display()),
@@ -1501,7 +1558,7 @@ fn progress(event: Event) -> Result<()> {
         }
         Event::Finished => eprintln!("Extraction completed."),
         Event::Written(_) | Event::Published(_) | Event::SpaceSample(_) => {}
-    }
+    });
     Ok(())
 }
 

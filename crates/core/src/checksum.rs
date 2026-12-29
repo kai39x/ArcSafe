@@ -15,11 +15,18 @@ pub enum SourceChecksum {
     File(PathBuf),
 }
 
-#[derive(Clone, Debug)]
-pub(crate) struct Checks(BTreeMap<PathBuf, Expected>);
+#[cfg(windows)]
+type QueueStamp = ((u64, [u8; 16]), String);
 
-#[derive(Clone, Debug)]
-enum Expected {
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Checks {
+    Manifest(BTreeMap<PathBuf, Expected>),
+    #[cfg(windows)]
+    Queue(BTreeMap<PathBuf, QueueStamp>),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Expected {
     Sha256([u8; 32]),
     Crc32(u32),
 }
@@ -48,7 +55,7 @@ impl SourceChecksum {
                 sources.len() == 1,
                 "Use a checksum file listing every physical archive part"
             );
-            return Ok(Checks(BTreeMap::from([(
+            return Ok(Checks::Manifest(BTreeMap::from([(
                 sources[0].clone(),
                 sha256(value)?,
             )])));
@@ -120,20 +127,52 @@ impl SourceChecksum {
                 source.display()
             );
         }
-        Ok(Checks(expected))
+        Ok(Checks::Manifest(expected))
     }
 }
 
 impl Checks {
+    /// Bind a queue review to each physical file, including identical replacements.
+    #[cfg(windows)]
+    pub(crate) fn capture(paths: &[PathBuf]) -> Result<Self> {
+        let mut checks = BTreeMap::new();
+        for path in paths {
+            let mut file = crate::fsops::volume(path)?;
+            let id = arcsafe_ntfs::file_id_128(&file)?;
+            let (digest, _) = arcsafe_formats::hash_reader(&mut file)?;
+            checks.insert(path.clone(), (id, digest));
+        }
+        Ok(Self::Queue(checks))
+    }
+
     pub(crate) fn len(&self) -> usize {
-        self.0.len()
+        match self {
+            Self::Manifest(checks) => checks.len(),
+            #[cfg(windows)]
+            Self::Queue(checks) => checks.len(),
+        }
     }
 
     pub(crate) fn verify(&self, path: &Path, file: &mut File) -> Result<()> {
-        let expected = self
-            .0
-            .get(path)
-            .context("Archive changed since checksum review")?;
+        let expected = match self {
+            Self::Manifest(checks) => checks
+                .get(path)
+                .context("Archive changed since checksum review")?,
+            #[cfg(windows)]
+            Self::Queue(checks) => {
+                let (id, digest) = checks
+                    .get(path)
+                    .context("Archive part changed since queue review")?;
+                file.rewind()?;
+                ensure!(
+                    arcsafe_ntfs::file_id_128(file)? == *id
+                        && arcsafe_formats::hash_reader(file)?.0 == *digest,
+                    "Archive identity or contents changed after queue review"
+                );
+                file.rewind()?;
+                return Ok(());
+            }
+        };
         let before = file.metadata()?;
         file.rewind()?;
         let mut buffer = vec![0u8; 128 * 1024];

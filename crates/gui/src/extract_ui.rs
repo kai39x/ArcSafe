@@ -6,6 +6,10 @@ use eframe::egui::{self, Align, Align2, FontId, Layout, RichText, Ui, vec2};
 use std::path::Path;
 use zeroize::Zeroize;
 
+pub(crate) mod progress;
+#[cfg(test)]
+mod tests;
+
 impl Collision {
     fn label(self, lang: Language) -> std::borrow::Cow<'static, str> {
         match self {
@@ -427,13 +431,6 @@ impl App {
                 ));
             }
             if !editing {
-                if self.preflight.is_some()
-                    && ui
-                        .button(lang.text("Edit options", "تعديل الخيارات"))
-                        .clicked()
-                {
-                    self.reset_report();
-                }
                 return;
             }
             let rar = paths::is_rar(&self.archive);

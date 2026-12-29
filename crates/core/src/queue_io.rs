@@ -12,24 +12,29 @@ pub struct QueueBandwidth {
 }
 
 thread_local! {
-    static LIMITS: RefCell<QueueBandwidth> = RefCell::new(QueueBandwidth::default());
+    static LIMITS: RefCell<Option<QueueBandwidth>> = const { RefCell::new(None) };
 }
 
 /// Applies to Safe extraction on the calling worker thread. Preflight, journal
 /// metadata and independent verification reads use the existing I/O protocol.
 pub fn with_queue_bandwidth<T>(limits: QueueBandwidth, run: impl FnOnce() -> T) -> T {
-    struct Restore(QueueBandwidth);
+    struct Restore(Option<QueueBandwidth>);
     impl Drop for Restore {
         fn drop(&mut self) {
             LIMITS.with(|cell| cell.replace(self.0));
         }
     }
-    let _restore = Restore(LIMITS.with(|cell| cell.replace(limits)));
+    let _restore = Restore(LIMITS.with(|cell| cell.replace(Some(limits))));
     run()
 }
 
 pub(crate) fn limits() -> QueueBandwidth {
-    LIMITS.with(|value| *value.borrow())
+    LIMITS.with(|value| value.borrow().unwrap_or_default())
+}
+
+#[cfg(windows)]
+pub(crate) fn active() -> bool {
+    LIMITS.with(|value| value.borrow().is_some())
 }
 
 pub(crate) fn validate(

@@ -169,6 +169,21 @@ fn verify_with(
         loop {
             let n = reader
                 .read(&mut buffer)
+                .map_err(|err| {
+                    // An encrypted 7z stream can fail inside LZMA2 before the
+                    // checksum is available. Preserve actual OS read errors.
+                    if info.format == Format::SevenZip
+                        && info.encrypted == Some(true)
+                        && err.raw_os_error().is_none()
+                        && (err.kind() == io::ErrorKind::InvalidInput
+                            || (err.kind() == io::ErrorKind::Other
+                                && err.to_string() == "dist overflow"))
+                    {
+                        anyhow::Error::new(ArchivePassword)
+                    } else {
+                        err.into()
+                    }
+                })
                 .with_context(|| format!("Cannot verify payload for {:?}", entry.path))?;
             if n == 0 {
                 break;
@@ -265,4 +280,46 @@ fn is_damage_cause(error: &(dyn Error + 'static)) -> bool {
                 ));
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encrypted_7z_decoder_failure_is_ambiguous_but_io_errors_are_not() {
+        struct FailingReader(io::ErrorKind, &'static str);
+        impl Read for FailingReader {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                Err(io::Error::new(self.0, self.1))
+            }
+        }
+        for (encrypted, kind, message, ambiguous) in [
+            (true, io::ErrorKind::InvalidInput, "invalid stream", true),
+            (false, io::ErrorKind::InvalidInput, "invalid stream", false),
+            (true, io::ErrorKind::PermissionDenied, "denied", false),
+            (true, io::ErrorKind::Other, "dist overflow", true),
+            (true, io::ErrorKind::Other, "unrelated", false),
+        ] {
+            let mut info = Inspection::new(Format::SevenZip, false);
+            info.encrypted = Some(encrypted);
+            info.entries.push(crate::Entry {
+                path: "sample.bin".into(),
+                ordinal: 0,
+                size: 1,
+                directory: false,
+                check: Check::Crc32(0),
+                extent: None,
+            });
+            let error = verify_with(&info, Some(b"fixture"), |visit| {
+                visit(0, &mut FailingReader(kind, message))
+            })
+            .err()
+            .expect("verification must fail");
+            assert_eq!(is_password_error(&error), ambiguous);
+            if !ambiguous {
+                assert_eq!(error.downcast_ref::<io::Error>().unwrap().kind(), kind);
+            }
+        }
+    }
 }

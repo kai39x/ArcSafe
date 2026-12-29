@@ -1,4 +1,4 @@
-//! Narrow Win32 adapter. All operations borrow an already-open file.
+//! Narrow Win32 adapter for file, volume and system queries.
 #![cfg(windows)]
 
 pub mod credentials;
@@ -8,6 +8,7 @@ use windows_sys::Win32::Storage::FileSystem::*;
 use windows_sys::Win32::System::{
     IO::DeviceIoControl,
     Ioctl::{FILE_ZERO_DATA_INFORMATION, FSCTL_SET_SPARSE, FSCTL_SET_ZERO_DATA},
+    SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX},
 };
 
 fn checked(ok: i32) -> io::Result<()> {
@@ -16,6 +17,20 @@ fn checked(ok: i32) -> io::Result<()> {
     } else {
         Ok(())
     }
+}
+
+/// The smallest available amount across physical memory, process commit and address space.
+pub fn available_memory() -> io::Result<u64> {
+    let mut status = MEMORYSTATUSEX {
+        dwLength: size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: status is writable and its length is set for the Win32 call.
+    checked(unsafe { GlobalMemoryStatusEx(&mut status) })?;
+    Ok(status
+        .ullAvailPhys
+        .min(status.ullAvailPageFile)
+        .min(status.ullAvailVirtual))
 }
 
 pub fn file_info(file: &File) -> io::Result<BY_HANDLE_FILE_INFORMATION> {
@@ -71,6 +86,33 @@ pub fn local_volume(file: &File) -> io::Result<String> {
         return Err(io::Error::other("Expected a fixed local drive"));
     }
     Ok(root)
+}
+
+/// Repeated live space queries on the local volume of an open file.
+pub struct VolumeSpaceQuery(Vec<u16>);
+
+impl VolumeSpaceQuery {
+    pub fn new(file: &File) -> io::Result<Self> {
+        let root = local_volume(file)?.encode_utf16().chain([0]).collect();
+        Ok(Self(root))
+    }
+
+    /// Return the caller's available bytes and the allocation unit in bytes.
+    pub fn query(&self) -> io::Result<(u64, u64)> {
+        let (mut sectors, mut sector_bytes, mut free_clusters, mut total_clusters) = (0, 0, 0, 0);
+        // SAFETY: the volume root is NUL-terminated and all four outputs are writable.
+        checked(unsafe {
+            GetDiskFreeSpaceW(
+                self.0.as_ptr(),
+                &mut sectors,
+                &mut sector_bytes,
+                &mut free_clusters,
+                &mut total_clusters,
+            )
+        })?;
+        let unit = u64::from(sectors) * u64::from(sector_bytes);
+        Ok((u64::from(free_clusters) * unit, unit))
+    }
 }
 
 pub struct VolumeFeatures {
