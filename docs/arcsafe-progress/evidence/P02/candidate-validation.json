@@ -1,0 +1,193 @@
+{
+  "tools": {
+    "baseline": {
+      "status": "available",
+      "filename": "arcsafe.exe",
+      "version": "arcsafe 1.0.0",
+      "sha256": "be6b74035779f0250d9c85006f0f88f6636a35a00a525f9a6cf2f0a620c48bba"
+    },
+    "candidate": {
+      "status": "available",
+      "filename": "arcsafe.exe",
+      "version": "arcsafe 1.0.0",
+      "sha256": "be6b74035779f0250d9c85006f0f88f6636a35a00a525f9a6cf2f0a620c48bba"
+    },
+    "hatchzip": {
+      "status": "unavailable"
+    },
+    "sevenZip": {
+      "status": "not-requested"
+    },
+    "rar": {
+      "status": "not-requested"
+    }
+  },
+  "counts": {
+    "baseline/safe": {
+      "ok": 5,
+      "refused": 0,
+      "failed": 0
+    },
+    "baseline/max-space": {
+      "ok": 5,
+      "refused": 0,
+      "failed": 0
+    },
+    "candidate/safe": {
+      "ok": 5,
+      "refused": 0,
+      "failed": 0
+    },
+    "candidate/max-space": {
+      "ok": 5,
+      "refused": 0,
+      "failed": 0
+    }
+  },
+  "order": [
+    {
+      "round": 1,
+      "position": 1,
+      "engine": "baseline",
+      "mode": "safe",
+      "status": "ok"
+    },
+    {
+      "round": 1,
+      "position": 2,
+      "engine": "baseline",
+      "mode": "max-space",
+      "status": "ok"
+    },
+    {
+      "round": 1,
+      "position": 3,
+      "engine": "candidate",
+      "mode": "safe",
+      "status": "ok"
+    },
+    {
+      "round": 1,
+      "position": 4,
+      "engine": "candidate",
+      "mode": "max-space",
+      "status": "ok"
+    },
+    {
+      "round": 2,
+      "position": 1,
+      "engine": "candidate",
+      "mode": "max-space",
+      "status": "ok"
+    },
+    {
+      "round": 2,
+      "position": 2,
+      "engine": "candidate",
+      "mode": "safe",
+      "status": "ok"
+    },
+    {
+      "round": 2,
+      "position": 3,
+      "engine": "baseline",
+      "mode": "max-space",
+      "status": "ok"
+    },
+    {
+      "round": 2,
+      "position": 4,
+      "engine": "baseline",
+      "mode": "safe",
+      "status": "ok"
+    },
+    {
+      "round": 3,
+      "position": 1,
+      "engine": "baseline",
+      "mode": "safe",
+      "status": "ok"
+    },
+    {
+      "round": 3,
+      "position": 2,
+      "engine": "baseline",
+      "mode": "max-space",
+      "status": "ok"
+    },
+    {
+      "round": 3,
+      "position": 3,
+      "engine": "candidate",
+      "mode": "safe",
+      "status": "ok"
+    },
+    {
+      "round": 3,
+      "position": 4,
+      "engine": "candidate",
+      "mode": "max-space",
+      "status": "ok"
+    },
+    {
+      "round": 4,
+      "position": 1,
+      "engine": "candidate",
+      "mode": "max-space",
+      "status": "ok"
+    },
+    {
+      "round": 4,
+      "position": 2,
+      "engine": "candidate",
+      "mode": "safe",
+      "status": "ok"
+    },
+    {
+      "round": 4,
+      "position": 3,
+      "engine": "baseline",
+      "mode": "max-space",
+      "status": "ok"
+    },
+    {
+      "round": 4,
+      "position": 4,
+      "engine": "baseline",
+      "mode": "safe",
+      "status": "ok"
+    },
+    {
+      "round": 5,
+      "position": 1,
+      "engine": "baseline",
+      "mode": "safe",
+      "status": "ok"
+    },
+    {
+      "round": 5,
+      "position": 2,
+      "engine": "baseline",
+      "mode": "max-space",
+      "status": "ok"
+    },
+    {
+      "round": 5,
+      "position": 3,
+      "engine": "candidate",
+      "mode": "safe",
+      "status": "ok"
+    },
+    {
+      "round": 5,
+      "position": 4,
+      "engine": "candidate",
+      "mode": "max-space",
+      "status": "ok"
+    }
+  ],
+  "unavailableCase": {
+    "status": "unavailable",
+    "missingTool": "sevenZip"
+  }
+}

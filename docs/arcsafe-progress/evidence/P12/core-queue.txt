@@ -1,0 +1,10 @@
+   Compiling arcsafe-core v1.0.0 (<workspace>\crates\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.54s
+     Running unittests src\lib.rs (target\debug\build\arcsafe-core/e1e2ce9a0c2c2002\out\arcsafe_core-e1e2ce9a0c2c2002.exe)
+
+running 2 tests
+test engine::queue::tests::queue_rechecks_identity_under_lock_before_journal_creation ... ok
+test engine::queue::tests::queue_resume_refuses_unconfirmed_or_changed_checkpoint ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 58 filtered out; finished in 0.20s
+

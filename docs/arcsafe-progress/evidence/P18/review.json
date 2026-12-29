@@ -1,0 +1,36 @@
+{
+  "reference": "4b2b651c8b9a70baefdd04deca4384a6c54f3984",
+  "host": "Windows x64 10.0.26300 NTFS, x86_64-pc-windows-msvc, rustc/cargo 1.100.0, Python 3.12.10",
+  "macOS_APFS": "NOT RUN",
+  "P17_initial_matches": 110,
+  "unchanged_from_P17": 107,
+  "prior": {
+    "crates/core/src/filesystem.rs": "676f3aa8c12ddd90b499a466c96ba187891e1c95ed6112f34480268630458070",
+    "crates/gui/src/extract_ui/tests.rs": "2757a22d6e617aa1e9aea9cd6850bccc08a45db594e7a88b091ed302f6a63914",
+    ".github/workflows/ci.yml": "ea6d23a2ca1391b2521943cf78c8749183c8ca440dabce38f735bc0d5bf87321"
+  },
+  "current": {
+    "crates/core/src/filesystem.rs": "a87c0c95ff3010bc10b73eb5ececdc56c9003d80b0f68dc59c0f4eee6858b9e9",
+    "crates/gui/src/extract_ui/tests.rs": "8c96f91c27079b4f25d996bc294294f95f885c24b00da9aa0da66cc773762782",
+    ".github/workflows/ci.yml": "4aeea7a79174afd5a47f2af5f4f5623bc609bff162ffb73171170042b5f039b4",
+    ".github/scripts/macos_smoke.py": "785bc1814c014b89dc881718608f48a6e5eb28b7f840802e0f1e71a5800284bb",
+    "docs/MACOS.ar.md": "d70092efede974f6b75d1282969a98d6201b23ccddbc840980d1c5243084aff4",
+    "target/release/arcsafe.exe": "4df54383ebdad5b3ed10e4f432dede546628e62a6c0432d85c3f6e2227b4bdbc",
+    "target/release/arcsafe-gui.exe": "12e77a71cfd91e9a99f8aa203cea156b9efc07c93e2ac78c1cc38dfd6daba8e9"
+  },
+  "workspace_before_gui_test": {
+    "passed": 163,
+    "failed": 0,
+    "ignored": 3
+  },
+  "gui_final": {
+    "passed": 35,
+    "failed": 0,
+    "ignored": 3
+  },
+  "portable_runs": [
+    "f9d02c83c92fcc399929fd0beaf3c8a66b4b4f9f1cbea8c2ea2f6069607601d1",
+    "f9d02c83c92fcc399929fd0beaf3c8a66b4b4f9f1cbea8c2ea2f6069607601d1",
+    "f9d02c83c92fcc399929fd0beaf3c8a66b4b4f9f1cbea8c2ea2f6069607601d1"
+  ]
+}

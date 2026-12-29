@@ -1,0 +1,8 @@
+   Compiling arcsafe-core v1.0.0 (<project>\crates\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.96s
+     Running tests\volumes.rs (target\debug\build\arcsafe-core/6f388efabdb08a49\out\volumes-6f388efabdb08a49.exe)
+
+running 1 test
+test split_rar_resume_refuses_new_duplicate_before_cut ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.17s

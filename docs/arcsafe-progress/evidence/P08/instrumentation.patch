@@ -1,0 +1,69 @@
+--- a/crates/core/src/engine.rs
++++ b/crates/core/src/engine.rs
+@@ -2031,6 +2031,7 @@
+ }
+ 
+ fn output_path(plan: &Plan, entry: &Entry) -> Result<PathBuf> {
++    let _timing = profile::span(Stage::OutputPath);
+     let mut path = plan.output.clone();
+     if entry.path.is_empty() {
+         return Ok(path);
+@@ -2056,6 +2057,7 @@
+ }
+ 
+ fn create_output_parents(plan: &Plan, entry: &Entry) -> Result<()> {
++    let _timing = profile::span(Stage::OutputPath);
+     let mut path = plan.output.clone();
+     let mut components = entry.path.split('/').peekable();
+     while let Some(component) = components.next() {
+--- a/crates/core/src/fsops.rs
++++ b/crates/core/src/fsops.rs
+@@ -34,6 +34,7 @@
+ }
+ 
+ pub fn metadata(path: &Path) -> Result<Option<Metadata>> {
++    let _timing = profile::span(Stage::MetadataCheck);
+     match fs::symlink_metadata(path) {
+         Ok(meta) => {
+             ensure!(
+--- a/crates/core/src/plan.rs
++++ b/crates/core/src/plan.rs
+@@ -214,11 +214,13 @@
+             return Ok(());
+         }
+         let (available, unit) = profile::measure(Stage::SpaceCheck, query)?;
+-        let unit = unit.max(512);
+-        let required = round_up(bytes, unit)?
+-            .checked_add(unit)
+-            .and_then(|allocation| allocation.checked_add(self.extra_reserve_bytes))
+-            .context("Keep-free requirement overflow")?;
++        let required = profile::measure(Stage::AllocationCalculation, || {
++            let unit = unit.max(512);
++            round_up(bytes, unit)?
++                .checked_add(unit)
++                .and_then(|allocation| allocation.checked_add(self.extra_reserve_bytes))
++                .context("Keep-free requirement overflow")
++        })?;
+         ensure!(
+             available >= required,
+             Refusal::new(
+@@ -1966,6 +1968,7 @@
+     unit: u64,
+     reserve: u64,
+ ) -> Result<u64> {
++    let _timing = profile::span(Stage::AllocationCalculation);
+     let mut parents = BTreeSet::new();
+     entries.into_iter().try_fold(reserve, |total, entry| {
+         total
+--- a/crates/core/src/profile.rs
++++ b/crates/core/src/profile.rs
+@@ -35,6 +35,9 @@
+     VerifyPayload,
+     VerifyOutput,
+     Publication,
++    OutputPath,
++    MetadataCheck,
++    AllocationCalculation,
+     DirectorySync,
+     JournalCreate,
+     JournalRead,

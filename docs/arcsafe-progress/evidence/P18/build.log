@@ -1,0 +1,6 @@
+   Compiling arcsafe-formats v1.0.0 (<workspace>\crates\formats)
+   Compiling arcsafe-testsupport v1.0.0 (<workspace>\crates\testsupport)
+   Compiling arcsafe-core v1.0.0 (<workspace>\crates\core)
+   Compiling arcsafe-gui v1.0.0 (<workspace>\crates\gui)
+   Compiling arcsafe-cli v1.0.0 (<workspace>\crates\cli)
+    Finished `release` profile [optimized] target(s) in 43.35s

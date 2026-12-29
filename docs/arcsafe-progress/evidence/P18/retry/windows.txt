@@ -1,0 +1,22 @@
+cargo +stable fmt --all --check | exit=0
+cargo +stable test --locked -p arcsafe-core --lib filesystem::tests -- --test-threads=1 | exit=0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.51s
+     Running unittests src\lib.rs (target\debug\build\arcsafe-core/e1e2ce9a0c2c2002\out\arcsafe_core-e1e2ce9a0c2c2002.exe)
+
+running 2 tests
+test filesystem::tests::apfs_features_do_not_qualify_source_release ... ok
+test filesystem::tests::fat_limit_and_release_qualification_are_independent ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.00s
+
+cargo +stable test --locked -p arcsafe-gui extract_ui::tests::unsupported_platform_offers_safe_and_keeps_the_archive -- --exact --test-threads=1 | exit=0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.66s
+     Running unittests src\main.rs (target\debug\build\arcsafe-gui/2be2030a90e177a3\out\arcsafe_gui-2be2030a90e177a3.exe)
+
+running 1 test
+test extract_ui::tests::unsupported_platform_offers_safe_and_keeps_the_archive ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.09s
+
+cargo +stable build --locked --release --workspace | exit=0
+    Finished `release` profile [optimized] target(s) in 0.79s

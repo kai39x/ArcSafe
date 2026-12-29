@@ -1,0 +1,4 @@
+    Checking arcsafe-core v1.0.0 (<workspace>\crates\core)
+    Checking arcsafe-gui v1.0.0 (<workspace>\crates\gui)
+    Checking arcsafe-cli v1.0.0 (<workspace>\crates\cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.99s

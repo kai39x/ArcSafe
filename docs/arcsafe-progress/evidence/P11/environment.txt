@@ -1,0 +1,18 @@
+Windows=26H2 26300.10251
+CPU=12th Gen Intel(R) Core(TM) i5-12400F; logicalProcessors=12
+workspaceVolume=C
+drive=C:\ filesystem=NTFS type=Fixed freeBytes=420932665344 totalBytes=1023033733120
+drive=G:\ filesystem=NTFS type=Fixed freeBytes=102225920000 totalBytes=1000186310656
+administrator=False
+HyperVCmdletAvailable=True
+planReference=4b2b651c8b9a70baefdd04deca4384a6c54f3984
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-pc-windows-msvc
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+Python 3.12.10
+hatchzip 0.2.0

@@ -1,0 +1,32 @@
+   Compiling arcsafe-formats v1.0.0 (<root>\crates\formats)
+   Compiling arcsafe-core v1.0.0 (<root>\crates\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.30s
+     Running tests\formats.rs (target\debug\build\arcsafe-core/841cff743c464624\out\formats-841cff743c464624.exe)
+
+running 4 tests
+test automatic_max_space_streams_stored_and_verifies_the_whole_bzip2_member ... ok
+test encrypted_zip_and_password_retry ... FAILED
+test selective_zip_resumes_only_the_reviewed_entries ... ok
+test zip64_aes_authentication_precedes_any_cut_and_survives_resume ... FAILED
+
+failures:
+
+---- encrypted_zip_and_password_retry stdout ----
+
+thread 'encrypted_zip_and_password_retry' (9916) panicked at crates\core\tests\formats.rs:310:5:
+assertion failed: detail.contains("password") && detail.contains("damaged")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- zip64_aes_authentication_precedes_any_cut_and_survives_resume stdout ----
+
+thread 'zip64_aes_authentication_precedes_any_cut_and_survives_resume' (27144) panicked at crates\core\tests\formats.rs:310:5:
+assertion failed: detail.contains("password") && detail.contains("damaged")
+
+
+failures:
+    encrypted_zip_and_password_retry
+    zip64_aes_authentication_precedes_any_cut_and_survives_resume
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 12 filtered out; finished in 3.35s
+
+error: test failed, to rerun pass `-p arcsafe-core --test formats`

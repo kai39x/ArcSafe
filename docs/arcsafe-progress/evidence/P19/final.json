@@ -1,0 +1,529 @@
+{
+  "arc_version": "ArcSafe 1.0.0",
+  "cases": {
+    "rar4-control.rar": {
+      "cache_bytes": 527747,
+      "cache_sha256": "d100aace3db0b3a0f460a2789ad3a26bad5e30067f33bd30bf8b46c8697604aa",
+      "layout": {
+        "clone_matches": true,
+        "codec_version": 29,
+        "dictionary": 1048576,
+        "first": {
+          "end": 527868,
+          "start": 121
+        },
+        "fresh_different_bytes": 0,
+        "fresh_error": null,
+        "fresh_length": 1048576,
+        "fresh_matches": true,
+        "second": {
+          "end": 1055651,
+          "start": 527905
+        },
+        "solid": false
+      },
+      "packed_bytes": [
+        527747,
+        527746
+      ],
+      "probes": {
+        "open_member": {
+          "allow": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "cache": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "deny": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          }
+        },
+        "read_members_at": {
+          "allow": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "cache": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "deny": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          }
+        }
+      },
+      "safe": {
+        "full": {
+          "outputs": {
+            "a.bin": "129eee0bd786378b402eaa82c7ccce07997495e0e3cc9c71fdfd4f4a8867036f",
+            "b.bin": "c3ddcf9f65e83a1d0caeee37ff947c8dc9428df081185de88d025bbde8f66af8"
+          },
+          "released": 0,
+          "state": {
+            "completed": 2,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 1055658
+          }
+        }
+      },
+      "seven_zip": {
+        "a.bin": "129eee0bd786378b402eaa82c7ccce07997495e0e3cc9c71fdfd4f4a8867036f",
+        "b.bin": "c3ddcf9f65e83a1d0caeee37ff947c8dc9428df081185de88d025bbde8f66af8"
+      },
+      "sha256_after": "02275df7a43ddc11b57b374d7aa71f7527bbaed1f7eca08aa66c79f1d5a33ae7",
+      "sha256_before": "02275df7a43ddc11b57b374d7aa71f7527bbaed1f7eca08aa66c79f1d5a33ae7",
+      "size": 1055658
+    },
+    "rar4-solid.rar": {
+      "cache_bytes": 527747,
+      "cache_sha256": "d100aace3db0b3a0f460a2789ad3a26bad5e30067f33bd30bf8b46c8697604aa",
+      "layout": {
+        "clone_matches": true,
+        "codec_version": 29,
+        "dictionary": 1048576,
+        "first": {
+          "end": 527868,
+          "start": 121
+        },
+        "fresh_different_bytes": 522310,
+        "fresh_error": null,
+        "fresh_length": 1048576,
+        "fresh_matches": false,
+        "second": {
+          "end": 792235,
+          "start": 527905
+        },
+        "solid": true
+      },
+      "packed_bytes": [
+        527747,
+        264330
+      ],
+      "probes": {
+        "open_member": {
+          "allow": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 527747,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "cache": {
+            "cached_bytes": 527747,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "damaged": {
+            "cached_bytes": 527747,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": "while extracting entry 'a.bin': RAR 2.9 oversubscribed Huffman table",
+            "header_phase_prior_bytes": 0,
+            "matches": false
+          },
+          "deny": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 1,
+            "error": "while extracting entry 'a.bin': I/O error: P19 prior payload unavailable",
+            "header_phase_prior_bytes": 0,
+            "matches": false
+          }
+        },
+        "read_members_at": {
+          "allow": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 527747,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "cache": {
+            "cached_bytes": 527747,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "damaged": {
+            "cached_bytes": 527747,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": "while extracting entry 'a.bin': RAR 2.9 oversubscribed Huffman table",
+            "header_phase_prior_bytes": 0,
+            "matches": false
+          },
+          "deny": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 1,
+            "error": "while extracting entry 'a.bin': I/O error: P19 prior payload unavailable",
+            "header_phase_prior_bytes": 0,
+            "matches": false
+          }
+        }
+      },
+      "safe": {
+        "full": {
+          "outputs": {
+            "a.bin": "129eee0bd786378b402eaa82c7ccce07997495e0e3cc9c71fdfd4f4a8867036f",
+            "b.bin": "c3ddcf9f65e83a1d0caeee37ff947c8dc9428df081185de88d025bbde8f66af8"
+          },
+          "released": 0,
+          "state": {
+            "completed": 2,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 792242
+          }
+        },
+        "interrupted": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 792242
+        },
+        "max_space_plan": "Refused: RAR Max-Space requires a non-solid, single-volume archive",
+        "resume": {
+          "outputs": {
+            "a.bin": "129eee0bd786378b402eaa82c7ccce07997495e0e3cc9c71fdfd4f4a8867036f",
+            "b.bin": "c3ddcf9f65e83a1d0caeee37ff947c8dc9428df081185de88d025bbde8f66af8"
+          },
+          "released": 0,
+          "state": {
+            "completed": 2,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 792242
+          }
+        },
+        "select": {
+          "outputs": {
+            "b.bin": "c3ddcf9f65e83a1d0caeee37ff947c8dc9428df081185de88d025bbde8f66af8"
+          },
+          "released": 0,
+          "state": {
+            "completed": 1,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 792242
+          }
+        }
+      },
+      "seven_zip": {
+        "a.bin": "129eee0bd786378b402eaa82c7ccce07997495e0e3cc9c71fdfd4f4a8867036f",
+        "b.bin": "c3ddcf9f65e83a1d0caeee37ff947c8dc9428df081185de88d025bbde8f66af8"
+      },
+      "sha256_after": "04cf85c7371669c13c915c3cba500a17e38222548a367031cc4e755559461a6c",
+      "sha256_before": "04cf85c7371669c13c915c3cba500a17e38222548a367031cc4e755559461a6c",
+      "size": 792242
+    },
+    "rar5-control.rar": {
+      "cache_bytes": 525638,
+      "cache_sha256": "6e6583ae9c51fad46aa4096d888ccde71ba89fe4fb039d2be0cf342cc3fe1fce",
+      "layout": {
+        "clone_matches": true,
+        "codec_version": 0,
+        "dictionary": 1048576,
+        "first": {
+          "end": 525732,
+          "start": 94
+        },
+        "fresh_different_bytes": 0,
+        "fresh_error": null,
+        "fresh_length": 1048576,
+        "fresh_matches": true,
+        "second": {
+          "end": 1051398,
+          "start": 525760
+        },
+        "solid": false
+      },
+      "packed_bytes": [
+        525638,
+        525638
+      ],
+      "probes": {
+        "open_member": {
+          "allow": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "cache": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "deny": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          }
+        },
+        "read_members_at": {
+          "allow": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "cache": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "deny": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          }
+        }
+      },
+      "safe": {
+        "full": {
+          "outputs": {
+            "a.bin": "129eee0bd786378b402eaa82c7ccce07997495e0e3cc9c71fdfd4f4a8867036f",
+            "b.bin": "c3ddcf9f65e83a1d0caeee37ff947c8dc9428df081185de88d025bbde8f66af8"
+          },
+          "released": 0,
+          "state": {
+            "completed": 2,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 1051406
+          }
+        }
+      },
+      "seven_zip": {
+        "a.bin": "129eee0bd786378b402eaa82c7ccce07997495e0e3cc9c71fdfd4f4a8867036f",
+        "b.bin": "c3ddcf9f65e83a1d0caeee37ff947c8dc9428df081185de88d025bbde8f66af8"
+      },
+      "sha256_after": "6fa00597580a01200c11e4d2bef220785cc8324b5eb8d1a990cc53be8af9dc2c",
+      "sha256_before": "6fa00597580a01200c11e4d2bef220785cc8324b5eb8d1a990cc53be8af9dc2c",
+      "size": 1051406
+    },
+    "rar5-solid.rar": {
+      "cache_bytes": 525638,
+      "cache_sha256": "6e6583ae9c51fad46aa4096d888ccde71ba89fe4fb039d2be0cf342cc3fe1fce",
+      "layout": {
+        "clone_matches": true,
+        "codec_version": 0,
+        "dictionary": 1048576,
+        "first": {
+          "end": 525732,
+          "start": 94
+        },
+        "fresh_different_bytes": 521684,
+        "fresh_error": null,
+        "fresh_length": 1048576,
+        "fresh_matches": false,
+        "second": {
+          "end": 789593,
+          "start": 525760
+        },
+        "solid": true
+      },
+      "packed_bytes": [
+        525638,
+        263833
+      ],
+      "probes": {
+        "open_member": {
+          "allow": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 525638,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "cache": {
+            "cached_bytes": 525638,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "damaged": {
+            "cached_bytes": 525638,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": "while verifying entry 'a.bin': checksum mismatch: expected 0x84ae3187, got 0x4eb7cae8",
+            "header_phase_prior_bytes": 0,
+            "matches": false
+          },
+          "deny": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 1,
+            "error": "while decoding entry 'a.bin': I/O error: P19 prior payload unavailable",
+            "header_phase_prior_bytes": 0,
+            "matches": false
+          }
+        },
+        "read_members_at": {
+          "allow": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 525638,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "cache": {
+            "cached_bytes": 525638,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": null,
+            "header_phase_prior_bytes": 0,
+            "matches": true
+          },
+          "damaged": {
+            "cached_bytes": 525638,
+            "decode_prior_bytes": 0,
+            "denied_reads": 0,
+            "error": "while verifying entry 'a.bin': checksum mismatch: expected 0x84ae3187, got 0x4eb7cae8",
+            "header_phase_prior_bytes": 0,
+            "matches": false
+          },
+          "deny": {
+            "cached_bytes": 0,
+            "decode_prior_bytes": 0,
+            "denied_reads": 1,
+            "error": "while decoding entry 'a.bin': I/O error: P19 prior payload unavailable",
+            "header_phase_prior_bytes": 0,
+            "matches": false
+          }
+        }
+      },
+      "safe": {
+        "full": {
+          "outputs": {
+            "a.bin": "129eee0bd786378b402eaa82c7ccce07997495e0e3cc9c71fdfd4f4a8867036f",
+            "b.bin": "c3ddcf9f65e83a1d0caeee37ff947c8dc9428df081185de88d025bbde8f66af8"
+          },
+          "released": 0,
+          "state": {
+            "completed": 2,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 789601
+          }
+        },
+        "interrupted": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 789601
+        },
+        "max_space_plan": "Refused: RAR Max-Space requires a non-solid, single-volume archive",
+        "resume": {
+          "outputs": {
+            "a.bin": "129eee0bd786378b402eaa82c7ccce07997495e0e3cc9c71fdfd4f4a8867036f",
+            "b.bin": "c3ddcf9f65e83a1d0caeee37ff947c8dc9428df081185de88d025bbde8f66af8"
+          },
+          "released": 0,
+          "state": {
+            "completed": 2,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 789601
+          }
+        },
+        "select": {
+          "outputs": {
+            "b.bin": "c3ddcf9f65e83a1d0caeee37ff947c8dc9428df081185de88d025bbde8f66af8"
+          },
+          "released": 0,
+          "state": {
+            "completed": 1,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 789601
+          }
+        }
+      },
+      "seven_zip": {
+        "a.bin": "129eee0bd786378b402eaa82c7ccce07997495e0e3cc9c71fdfd4f4a8867036f",
+        "b.bin": "c3ddcf9f65e83a1d0caeee37ff947c8dc9428df081185de88d025bbde8f66af8"
+      },
+      "sha256_after": "3b12baca9a52a694d6d2f71c4061810a3c5365058608f358aba33a9dee3d7dc0",
+      "sha256_before": "3b12baca9a52a694d6d2f71c4061810a3c5365058608f358aba33a9dee3d7dc0",
+      "size": 789601
+    }
+  },
+  "expected": {
+    "a.bin": "129eee0bd786378b402eaa82c7ccce07997495e0e3cc9c71fdfd4f4a8867036f",
+    "b.bin": "c3ddcf9f65e83a1d0caeee37ff947c8dc9428df081185de88d025bbde8f66af8"
+  },
+  "seed": 19,
+  "tools": {
+    "7z.exe": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+    "arcsafe.exe": "226c603e7880acc81fb5d6510e8a28100f83db3b128aada5ef9edf044d47882d",
+    "p19_solid_rar.exe": "3eb983abfb97752f0bd6396a91205a9577b579d36327a3323784682972dd6b89"
+  }
+}

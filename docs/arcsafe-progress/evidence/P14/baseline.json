@@ -1,0 +1,89 @@
+{
+  "binary": "b089c77a79a1406ab91afe5e441f3b25e6c86c5f4abeb5c1d50e8d068910c9fb",
+  "cases": {
+    "rar4-compressed": {
+      "safe-auto-discovery": "PASS",
+      "safe-explicit": "PASS",
+      "max-space-auto-discovery": "PASS",
+      "max-space-explicit": "PASS"
+    },
+    "rar4-stored": {
+      "safe-auto-discovery": "PASS",
+      "safe-explicit": "PASS",
+      "max-space-auto-discovery": "PASS",
+      "max-space-explicit": "PASS"
+    },
+    "rar5-compressed": {
+      "safe-auto-discovery": "PASS",
+      "safe-explicit": "PASS",
+      "max-space-auto-discovery": "PASS",
+      "max-space-explicit": "PASS",
+      "duplicate_after_BeforeTruncate": {
+        "fresh_code": 1,
+        "fresh_reason": "ArcSafe: Ambiguous archive parts at volume 2",
+        "before": {
+          ".arcsafe-lock-da4ef2786ea617b981b436dd5e1dd858aa9a9bd53b376dc884ede550dde3a9e1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sample.part02.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+          "sample.part1.rar": "7eb5e5698ef1075b1baa9d6a0c4b7a7f2ec81a96e79c05635aa88bb13526580c",
+          "sample.part2.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+          "sample.part3.rar": "dae7d8c3194d84aec81010b8c17bf0267a004ad80595d34fd85a85020de8d15d",
+          "sample.part4.rar": "9277d52bc7570b8276277547c120f80d39b7662593f9bb39637f3d897915e558",
+          "sample.part5.rar": "f8010c8c8ada173e1dad054851fda9dd97639791b6af55d711966642a6cefcfe"
+        },
+        "checkpoint": {
+          "completed": 0,
+          "done": false,
+          "index": 0,
+          "pending": "Published",
+          "recordedLength": 279796
+        },
+        "journal_at_stop": "1b11dc99cda7f01d12083c3d842f68238c162a43a8c1bd8cb4675b60974b05a8",
+        "resume_exit": 0,
+        "after": {
+          ".arcsafe-lock-da4ef2786ea617b981b436dd5e1dd858aa9a9bd53b376dc884ede550dde3a9e1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sample.part02.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+          "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9"
+        },
+        "journal_after": "697e5e482152b647fc853719ba73b280d8561ab7aee25e71e5837b7371bbfaaf"
+      }
+    },
+    "rar5-stored": {
+      "safe-auto-discovery": "PASS",
+      "safe-explicit": "PASS",
+      "max-space-auto-discovery": "PASS",
+      "max-space-explicit": "PASS",
+      "duplicate_after_BeforeTruncate": {
+        "fresh_code": 1,
+        "fresh_reason": "ArcSafe: Ambiguous archive parts at volume 2",
+        "before": {
+          ".arcsafe-lock-da4ef2786ea617b981b436dd5e1dd858aa9a9bd53b376dc884ede550dde3a9e1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sample.part02.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+          "sample.part1.rar": "03aebd0e4fcb4ca68ed4e102e2d68c095a946f19643d04e5f8381e2712412610",
+          "sample.part2.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+          "sample.part3.rar": "0f0d6469f894ba82207521b066ee2278c656458ee79d4ff6c2c8710413ee9d96",
+          "sample.part4.rar": "34f31033286be27aa89693f3c701fb2b2f39e0ca0628866a173df8d154fe2660",
+          "sample.part5.rar": "1008a4d8217931fa1e64d5c0e16368ae21adda5cde7868a3416657a42e32857b",
+          "sample.part6.rar": "85576fc941e086ce7d4c8e131f692f312c64a929f432fe051b741ef6986c879e",
+          "sample.part7.rar": "e5de6aedfb37a779b0f3bf2c1df3b59b982bf7fbd2040cb03b94d8d88e73c1e1",
+          "sample.part8.rar": "9a69a28373db0556fb33cf395eff0f6aeb437ec1e3ad01ad3404bc702d93514f",
+          "sample.part9.rar": "2216ec94461a51541be0c676e3be2848013d900c9a7bec29bf789338fcb815ca"
+        },
+        "checkpoint": {
+          "completed": 0,
+          "done": false,
+          "index": 0,
+          "pending": "Published",
+          "recordedLength": 558027
+        },
+        "journal_at_stop": "6f4d9def1378cc8bacc71e1f6fc380b6185a5632e6e17ab9a806aafd9c8ce56f",
+        "resume_exit": 0,
+        "after": {
+          ".arcsafe-lock-da4ef2786ea617b981b436dd5e1dd858aa9a9bd53b376dc884ede550dde3a9e1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sample.part02.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+          "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9"
+        },
+        "journal_after": "c7236e3af5f123540a34c898691a79d4cf496ad33fb8a38cbcd493ece7e9ce21"
+      }
+    }
+  }
+}

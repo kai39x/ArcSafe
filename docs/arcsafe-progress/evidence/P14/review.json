@@ -1,0 +1,78 @@
+{
+  "known_sources_before": 114,
+  "changes": [
+    {
+      "file": "crates/core/src/split.rs",
+      "before": "ec664353ff4c12f42ce64026aaa795737a8546777177513e195c6d8ba020d19f",
+      "after": "3834c36908afa08bdd50448d238cde7943492cc68a5bed684cb9122dc0f97aae"
+    },
+    {
+      "file": "crates/core/tests/volumes.rs",
+      "before": "2aa6a4ca85c1ef4ced573b54dd6778fd2b8bdd18513d1b83e66f1d8570e4e343",
+      "after": "6c27615558c0a73059a7164c9bac22942eb34adbd89f20bbe3b9a05f64b446c4"
+    },
+    {
+      "file": "LIMITATIONS.md",
+      "before": "e972d97bc90f8b929081c85fc58e7e6aa550a86f3b48bfd0ed54a7be2b318d41",
+      "after": "491aeb4ffd49489e44b0e8172b6483e736e8fe2d6509bc2d3747432918be2ea0"
+    },
+    {
+      "file": "README.ar.md",
+      "before": "132c1fc9e3567e10abf0f320de6c341a68e4bc38a75fad8af5d478034994c3c7",
+      "after": "a6025635561d8b7f48343d24fc7473af4a9eb9ace8569c04ce29ccbad0527a6c"
+    },
+    {
+      "file": "README.md",
+      "before": "e7c411f4f148d4ffe77d0b52612c45c259a9050ff05f9fb4a81dcb929a5c9d76",
+      "after": "f2f960ce02e88eb040f5e99c16e90a13dc3f8d47729fc27f3f9296396eccc33b"
+    },
+    {
+      "file": "lab/ntfs/p14_rar.py",
+      "before": null,
+      "after": "a865cf7c39aca416a5f37a2b0a8bc9bcd0ed29cebb714db61a9ecbb9a5c15e31"
+    },
+    {
+      "file": "crates/core/examples/p14_rar.rs",
+      "before": null,
+      "after": "120f8e3d6b361e885d3ce8241c1be9647338b47abdd0f31ca771798cf0c0c5ea"
+    }
+  ],
+  "checks": {
+    "generator": 0,
+    "regression_before": 101,
+    "regression_after": 0,
+    "fmt": 0,
+    "clippy": 0,
+    "release": 0,
+    "workspace": 0,
+    "python_syntax": 0,
+    "lab": [
+      0,
+      0,
+      0
+    ]
+  },
+  "workspace_pass_fail_ignored": [
+    161,
+    0,
+    3
+  ],
+  "identical_original_sets_across_runs": true,
+  "repeat_output_matches": 56,
+  "repeat_refusals": {
+    "consent": 8,
+    "low_space": 8,
+    "competing_resume": 8,
+    "no_consent": 36,
+    "extra": 4,
+    "missing": 36,
+    "identical_replacement": 36,
+    "changed_bytes": 36,
+    "bad_journal": 8,
+    "changed_output": 8,
+    "initial_missing": 8,
+    "initial_duplicate": 8,
+    "initial_replaced": 8,
+    "duplicate": 10
+  }
+}

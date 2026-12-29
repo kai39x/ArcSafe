@@ -1,0 +1,13 @@
+Windows=10.0.26300.0 arch=AMD64 CPU_threads=12
+drive=C: NTFS freeBytes=419478011904
+plan_reference=4b2b651c8b9a70baefdd04deca4384a6c54f3984
+git status --short --branch: exit 128 (no .git at workspace root)
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-pc-windows-msvc
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+Python 3.12.10

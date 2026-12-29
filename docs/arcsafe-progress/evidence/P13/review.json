@@ -1,0 +1,24 @@
+{
+  "previous_files_matching": 113,
+  "previous_manifest": "P11/source.sha256 + P12/review.json changes",
+  "source_reference": "4b2b651c8b9a70baefdd04deca4384a6c54f3984",
+  "git_status_root": 128,
+  "arch": "AMD64",
+  "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "cli_before_sha256": "dc2590aea89cc88e36420f83251a8ff99f60053162db53f8c4204b26ff671090",
+  "cli_after_sha256": "b089c77a79a1406ab91afe5e441f3b25e6c86c5f4abeb5c1d50e8d068910c9fb",
+  "lab_sha256": "110770c94ba81415cb85b7e2f8030bfd28d5ef69a591780eb5fc7c054e555ae1",
+  "workspace_pass_fail_ignored": [
+    160,
+    0,
+    3
+  ],
+  "identical_archive_hashes_across_baseline_trial_final_repeat": true,
+  "identical_final_repeat_states": true,
+  "final_repeat_resumes": [
+    7,
+    7
+  ],
+  "verified_suffix_read_lengths": true
+}

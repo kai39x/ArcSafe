@@ -1,0 +1,4 @@
+   Compiling arcsafe-formats v1.0.0 (<root>\crates\formats)
+   Compiling arcsafe-core v1.0.0 (<root>\crates\core)
+   Compiling arcsafe-cli v1.0.0 (<root>\crates\cli)
+    Finished `release` profile [optimized] target(s) in 30.68s

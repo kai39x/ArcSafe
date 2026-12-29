@@ -1,0 +1,2 @@
+cargo +stable clippy --locked --workspace --all-targets --keep-going -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.72s

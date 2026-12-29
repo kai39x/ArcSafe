@@ -1,0 +1,13 @@
+{
+  "sign_option": false,
+  "installed": false,
+  "sha256": {
+    "ArcSafe-Windows-x64.msi": "662765132f2298bbcbf65826ddae2e73b1d90829ee718bbe44722e1cfae35ab8",
+    "ArcSafe-Windows-x64.zip": "ddf531a1c3cfd1b2f3f1475406fe28880e1bba93639d1ee8b2179e9e000b8341",
+    "arcsafe.exe": "2faae0eab3fc1156107000dd0b8f8a9f560d2c0eb5addeecb3a6ae8a4b0a76ac",
+    "arcsafe-gui.exe": "946199680967f47396a281390f349d819b3cd1d46a57d7411fc8bcf815bbcc50"
+  },
+  "both_manifests_match": true,
+  "msi_zip_standalone_match_inputs": true,
+  "portable_safe_output_and_source_match": true
+}

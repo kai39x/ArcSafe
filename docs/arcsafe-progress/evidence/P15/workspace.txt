@@ -1,0 +1,190 @@
+   Compiling arcsafe-formats v1.0.0 (<root>\crates\formats)
+   Compiling arcsafe-core v1.0.0 (<root>\crates\core)
+   Compiling arcsafe-gui v1.0.0 (<root>\crates\gui)
+   Compiling arcsafe-cli v1.0.0 (<root>\crates\cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.93s
+     Running unittests src\main.rs (target\debug\build\arcsafe-cli/544aa581f9a1ce65\out\arcsafe-544aa581f9a1ce65.exe)
+
+running 1 test
+test tests::keep_free_uses_whole_bytes_and_binary_units ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\arcsafe-core/7cf3d7f786ffe1b6\out\arcsafe_core-7cf3d7f786ffe1b6.exe)
+
+running 60 tests
+test engine::parallel::tests::batch_feedback_reduces_and_recovers_worker_width ... ok
+test engine::parallel::tests::batch_returns_plan_order_when_second_worker_finishes_first ... ok
+test engine::parallel::tests::safe_zip_budget_limits_batches_under_pressure_and_in_queue_workers ... ok
+test engine::queue::tests::queue_rechecks_identity_under_lock_before_journal_creation ... ok
+test engine::queue::tests::queue_resume_refuses_unconfirmed_or_changed_checkpoint ... ok
+test engine::tests::adaptive_stream_resumes_an_authorized_group ... ok
+test engine::tests::buffered_decoders_match_the_serial_reference ... ok
+test engine::tests::buffered_max_space_commits_only_the_current_cut_and_resumes ... ok
+test engine::tests::buffered_safe_cancels_a_batch_and_resumes_publication_in_order ... ok
+test engine::tests::buffered_safe_rejects_worker_decode_failure_before_publication ... ok
+test engine::tests::changed_source_and_full_bad_journal_frame_are_rejected ... ok
+test engine::tests::checked_resume_rejects_replacement_with_the_same_paths ... ok
+test engine::tests::crash_child ... ok
+test engine::tests::crc_corruption_prevents_first_cut ... ok
+test engine::tests::damaged_journal_plan_and_intermediate_frames_are_rejected ... ok
+test engine::tests::destructive_resume_at_each_boundary_without_data_loss ... ok
+test engine::tests::failed_publication_preserves_existing_name_and_staged_payload ... ok
+test engine::tests::final_is_read_again_at_the_last_pre_cut_boundary ... ok
+test engine::tests::ntfs_zip64_rejects_tail_damage_without_published_record ... ok
+test engine::tests::ntfs_zip64_resume_checks_prefix_and_output_when_eof_rolls_back ... ok
+test engine::tests::phase23_storage_full_after_release ... ok
+test engine::tests::phase24_storage_full_after_release ... ok
+test engine::tests::phase25_storage_full_after_release ... ok
+test engine::tests::phase26_storage_full_after_release ... ok
+test engine::tests::removal_accepts_download_metadata_but_refuses_extra_payloads ... ok
+test engine::tests::removal_finishes_sparse_archives_after_output_verification ... ok
+test engine::tests::removal_keeps_checkpoint_and_requires_resume_consent ... ok
+test engine::tests::removal_rechecks_outputs_before_unlink ... ok
+test engine::tests::removal_requires_max_space_and_separate_consent ... ok
+test engine::tests::replacement_refuses_edits_after_preflight_or_staging ... ok
+test engine::tests::resume_rejects_changed_retained_zip_prefix_after_cut ... ok
+test engine::tests::reviewed_deflate_checks_payload_identity_destination_and_space ... ok
+test engine::tests::safe_existing_policies_survive_interruption_and_preserve_source ... ok
+test engine::tests::safe_resume_rejects_same_size_change_to_published_file ... ok
+test engine::tests::safe_resumes_after_worker_kill_at_each_boundary ... ok
+test engine::tests::solid_seven_checks_every_published_member_before_cutting_the_block ... ok
+test engine::tests::solid_seven_resumes_inside_a_block_and_on_both_sides_of_cut_recording ... ok
+test engine::tests::solid_stream_falls_back_to_whole_block_without_restart ... ok
+test engine::tests::solid_stream_restarts_inside_single_and_split_blocks ... ok
+test engine::tests::sparse_release_is_explicit_and_refuses_compressed_zip ... ok
+test engine::tests::sparse_release_preserves_eof_and_recovers_at_publication_and_hole_boundaries ... ok
+test engine::tests::torn_cut_record_and_modified_final_are_detected ... ok
+test engine::tests::torn_journal_tail_and_unflushed_staged_name_are_recoverable ... ok
+test engine::tests::validate_pending_zip_checkpoint_before_and_after_simulated_cut ... ok
+test engine::tests::verify_first_detects_damage_ahead_of_the_first_cut_and_restore_rebuilds_the_prefix ... ok
+test engine::tests::waits_on_space_failure_and_reopens_the_journal ... ok
+test engine::tests::windows_7z_reports_largest_solid_block_and_releases_non_solid_files ... ok
+test engine::tests::windows_rar_recovers_after_truncation_without_a_cut_record ... ok
+test engine::tests::windows_zip64_admits_bzip2_and_zstandard_and_recovers_between_cuts ... ok
+test filesystem::tests::fat_limit_and_release_qualification_are_independent ... ok
+test plan::tests::detects_file_directory_collisions_and_unicode_aliases ... ok
+test plan::tests::peak_matches_a_block_allocation_simulation ... ok
+test plan::tests::split_allocation_rounds_each_physical_volume ... ok
+test release_choice::tests::excludes_refusals_and_falls_back_when_comparison_lacks_evidence ... ok
+test release_choice::tests::selects_less_work_within_the_total_space_budget ... ok
+test simulation::tests::sampling_keeps_extrema_in_order_and_preserves_signed_shortfall ... ok
+test smart::tests::workers_use_the_rate_cap_and_available_cpus ... ok
+test streaming::tests::adaptive_batch_respects_available_headroom_and_member_size ... ok
+test streaming::tests::adaptive_groups_verified_points_as_space_changes ... ok
+test streaming::tests::restarts_deflate_at_bit_boundaries_with_dictionary ... ok
+
+test result: ok. 60 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 80.43s
+
+     Running tests\extended_formats.rs (target\debug\build\arcsafe-core/8ca8b36ff3f240ad\out\extended_formats-8ca8b36ff3f240ad.exe)
+
+running 3 tests
+test new_zip_and_seven_zip_codecs_preserve_unicode_payloads_and_resume ... ok
+test ntfs_long_unicode_component ... ok
+test xz_zip_ntfs_tail_release_and_resume ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.32s
+
+     Running tests\formats.rs (target\debug\build\arcsafe-core/bf4018435dae7980\out\formats-bf4018435dae7980.exe)
+
+running 16 tests
+test automatic_max_space_streams_stored_and_verifies_the_whole_bzip2_member ... ok
+test compressed_tar_forward_release_and_resume ... ok
+test encrypted_rar_headers_require_password_and_preserve_source ... ok
+test encrypted_zip_and_password_retry ... ok
+test extract_here_refuses_a_member_named_like_the_source_or_an_existing_file ... ok
+test extract_here_reuses_directories_preserves_source_and_resumes ... ok
+test incomplete_archives_are_never_reported_healthy ... ok
+test integrity_check_distinguishes_damage_from_unverified_and_only_reads ... ok
+test rar_safe_preserves_original_and_supports_selection ... ok
+test refusal_reasons_and_split_signature ... ok
+test reserve_changes_preflight_budget_and_7z_stream_accepts_configured_threads ... ok
+test safe_streams_preserve_source ... ok
+test selective_extraction_handles_stream_dependencies_and_rejects_stale_preview ... ok
+test selective_zip_resumes_only_the_reviewed_entries ... ok
+test unsafe_paths_and_space_checked_before_start ... ok
+test zip64_aes_authentication_precedes_any_cut_and_survives_resume ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.14s
+
+     Running tests\manager.rs (target\debug\build\arcsafe-core/11a7010e2324f591\out\manager-11a7010e2324f591.exe)
+
+running 3 tests
+test edit_zip_verifies_retained_data_and_metadata_and_preserves_original ... ok
+test nested_expansion_is_atomic_on_limit_conflict_and_bad_path ... ok
+test tar_links_are_browsable_and_only_direct_hard_links_can_be_copied ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests\pack.rs (target\debug\build\arcsafe-core/55ae14fe4a5db3ae\out\pack-55ae14fe4a5db3ae.exe)
+
+running 3 tests
+test pack_conflicts_and_concurrent_publication_preserve_existing_names ... ok
+test pack_rejects_duplicate_member_names_before_writing ... ok
+test pack_round_trips_zip_and_seven_zip_with_numbered_encrypted_parts ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.30s
+
+     Running tests\recovery.rs (target\debug\build\arcsafe-core/4d0c3575697ade9a\out\recovery-4d0c3575697ade9a.exe)
+
+running 3 tests
+test recovery_backups_torn_tail_and_refuses_complete_corrupt_frames ... ok
+test recovery_diagnoses_changed_and_missing_outputs_and_discovers_unfinished_jobs ... ok
+test recovery_reports_a_cut_and_restores_the_remaining_member ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests\restore.rs (target\debug\build\arcsafe-core/31c1aa681204a7d3\out\restore-31c1aa681204a7d3.exe)
+
+running 2 tests
+test native_tar_and_ar_restore_retained_prefix ... ok
+test native_zip_rebuilds_index_and_preserves_packed_bytes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.62s
+
+     Running tests\salvage.rs (target\debug\build\arcsafe-core/edab55b18e32eef9\out\salvage-edab55b18e32eef9.exe)
+
+running 7 tests
+test central_directory_descriptor_damage_warns_and_preserves_verified_payloads ... ok
+test central_directory_recovers_after_corrupted_local_header ... ok
+test encrypted_and_symlink_members_are_not_published ... ok
+test incomplete_zip_zip64_and_streaming_descriptor_salvage ... ok
+test local_crc_failure_can_be_skipped_and_unknown_tail_is_reported ... ok
+test salvage_corrupt_member_requires_consent_and_preserves_source ... ok
+test unsafe_duplicate_paths_and_stale_review_are_refused ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests\single_compressed.rs (target\debug\build\arcsafe-core/abd7555ee0276878\out\single_compressed-abd7555ee0276878.exe)
+
+running 4 tests
+test compressed_tar_alias_and_empty_single_payload ... ok
+test single_compressed_ntfs_release_resume_and_single_unit_fallback ... ok
+test single_compressed_safe_inventory_integrity_and_extraction ... ok
+test single_compressed_without_checksums_is_safe_only ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.86s
+
+     Running tests\smart.rs (target\debug\build\arcsafe-core/eebf2c5314d10454\out\smart-eebf2c5314d10454.exe)
+
+running 4 tests
+test smart_does_not_offer_release_after_non_space_refusal ... ok
+test smart_preserves_selection_and_refuses_explicit_experimental_options ... ok
+test smart_safe_plan_is_read_only_and_journal_records_concrete_mode ... ok
+test speed_preference_rechecks_space_before_starting_the_reviewed_plan ... FAILED
+
+failures:
+
+---- speed_preference_rechecks_space_before_starting_the_reviewed_plan stdout ----
+
+thread 'speed_preference_rechecks_space_before_starting_the_reviewed_plan' (32440) panicked at crates\core\tests\smart.rs:164:82:
+called `Result::unwrap_err()` on an `Ok` value: ()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    speed_preference_rechecks_space_before_starting_the_reviewed_plan
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.69s
+
+error: test failed, to rerun pass `-p arcsafe-core --test smart`

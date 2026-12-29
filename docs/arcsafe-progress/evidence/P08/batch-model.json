@@ -1,0 +1,71 @@
+{
+  "files": 8,
+  "modeled_syncs": {
+    "payload": 8,
+    "staged_names": 8,
+    "published_names": 8,
+    "journal_individual": 16,
+    "journal_grouped": 2,
+    "total_individual": 40,
+    "total_grouped": 26
+  },
+  "rejected_impossible_states": 2,
+  "interruptions": [
+    {
+      "point": "staging_before_sync",
+      "states": 2,
+      "decoded_again_min": 8,
+      "decoded_again_max": 8,
+      "source_releases": 0
+    },
+    {
+      "point": "staged_files_durable",
+      "states": 1,
+      "decoded_again_min": 8,
+      "decoded_again_max": 8,
+      "source_releases": 0
+    },
+    {
+      "point": "staged_journal_before_sync",
+      "states": 9,
+      "decoded_again_min": 0,
+      "decoded_again_max": 8,
+      "source_releases": 0
+    },
+    {
+      "point": "staged_journal_durable",
+      "states": 1,
+      "decoded_again_min": 0,
+      "decoded_again_max": 0,
+      "source_releases": 0
+    },
+    {
+      "point": "publish_names_before_sync",
+      "states": 9,
+      "decoded_again_min": 0,
+      "decoded_again_max": 0,
+      "source_releases": 0
+    },
+    {
+      "point": "published_names_durable",
+      "states": 1,
+      "decoded_again_min": 0,
+      "decoded_again_max": 0,
+      "source_releases": 0
+    },
+    {
+      "point": "published_journal_before_sync",
+      "states": 9,
+      "decoded_again_min": 0,
+      "decoded_again_max": 0,
+      "source_releases": 0
+    },
+    {
+      "point": "published_journal_durable",
+      "states": 1,
+      "decoded_again_min": 0,
+      "decoded_again_max": 0,
+      "source_releases": 0
+    }
+  ]
+}

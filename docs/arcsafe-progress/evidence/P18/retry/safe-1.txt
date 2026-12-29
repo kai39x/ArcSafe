@@ -1,0 +1,19 @@
+Portable Safe only win32 APFS and macOS binaries NOT TESTED
+ArcSafe 1.0.0
+ZIP (8457060, '8e7a387a5ca5d8511aba7b8ace2e9c8342994c905ba66ada4b9b6a2334c062d4') reference {'نصوص/أول.txt': (10, '80eff1a750bb540045622ad23c148c8875790515e3f768c77d5dff8c1d221b49'), 'middle.bin': (8388608, 'f31d19d24b33ea1acc2fc2e99451ae72fc96fd22730603bbc24928b219f62b1f'), 'نصوص/آخر.bin': (65536, '7daca2095d0438260fa849183dfc67faa459fdf4936e1bc91eec6b281b27e4c2')}
+كامل.journal Safe, released 0 bytes {'completed': 3, 'done': True, 'index': None, 'pending': None, 'recordedLength': 8457060}
+كامل 3 file hashes matched, source unchanged
+Refused 7 Output directory already exists
+موجود.journal Safe, released 0 bytes {'completed': 2, 'done': True, 'index': None, 'pending': None, 'recordedLength': 8457060}
+موجود 4 file hashes matched, source unchanged
+استئناف.journal Safe, released 0 bytes {'completed': 1, 'done': False, 'index': None, 'pending': None, 'recordedLength': 8457060}
+Refused 1 Previously completed output changed
+استئناف.journal Safe, released 0 bytes {'completed': 3, 'done': True, 'index': None, 'pending': None, 'recordedLength': 8457060}
+استئناف 3 file hashes matched, source unchanged
+Collision arabic
+Refused 6 Duplicate, case collision or file/directory conflict
+Collision case
+Refused 6 Duplicate, case collision or file/directory conflict
+Collision directory
+Refused 6 Duplicate, case collision or file/directory conflict
+PASS portable Safe only

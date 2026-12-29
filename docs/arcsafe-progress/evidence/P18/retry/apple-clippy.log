@@ -1,0 +1,8 @@
+    Checking arcsafe-formats v1.0.0 (<workspace>\crates\formats)
+    Checking arcsafe-deflate v1.0.0 (<workspace>\crates\deflate)
+    Checking arcsafe-testsupport v1.0.0 (<workspace>\crates\testsupport)
+   Compiling arcsafe-gui v1.0.0 (<workspace>\crates\gui)
+    Checking arcsafe-ntfs v1.0.0 (<workspace>\crates\ntfs)
+    Checking arcsafe-core v1.0.0 (<workspace>\crates\core)
+    Checking arcsafe-cli v1.0.0 (<workspace>\crates\cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.17s

@@ -1,0 +1,209 @@
+{
+  "cli_sha256": "2faae0eab3fc1156107000dd0b8f8a9f560d2c0eb5addeecb3a6ae8a4b0a76ac",
+  "cases": [
+    {
+      "profile": "zip-aes",
+      "mode": "Safe",
+      "result": "PASS"
+    },
+    {
+      "profile": "zip-crypto",
+      "mode": "Safe",
+      "result": "PASS"
+    },
+    {
+      "profile": "zip-aes-split",
+      "mode": "Safe",
+      "result": "PASS"
+    },
+    {
+      "profile": "zip-crypto-split",
+      "mode": "Safe",
+      "result": "PASS"
+    },
+    {
+      "profile": "7z-aes",
+      "mode": "Safe",
+      "result": "PASS"
+    },
+    {
+      "profile": "7z-headers",
+      "mode": "Safe",
+      "result": "PASS"
+    },
+    {
+      "profile": "7z-split",
+      "mode": "Safe",
+      "result": "PASS"
+    },
+    {
+      "profile": "rar-aes",
+      "mode": "Safe",
+      "result": "PASS"
+    },
+    {
+      "profile": "rar-headers",
+      "mode": "Safe",
+      "result": "PASS"
+    },
+    {
+      "profile": "rar-split",
+      "mode": "Safe",
+      "result": "PASS"
+    },
+    {
+      "profile": "aes-stored-max",
+      "mode": "Max-Space",
+      "point": "StageWriting",
+      "result": "PASS",
+      "released": 0
+    },
+    {
+      "profile": "aes-stored-max",
+      "mode": "Max-Space",
+      "point": "JournalMidWrite",
+      "result": "PASS",
+      "released": 0
+    },
+    {
+      "profile": "aes-stored-max",
+      "mode": "Max-Space",
+      "point": "Published",
+      "result": "PASS",
+      "released": 0
+    },
+    {
+      "profile": "aes-stored-max",
+      "mode": "Max-Space",
+      "point": "CutSynced",
+      "result": "PASS",
+      "released": 3211264
+    },
+    {
+      "profile": "aes-stored-max",
+      "mode": "Max-Space",
+      "point": "CutRecorded",
+      "result": "PASS",
+      "released": 3211264
+    },
+    {
+      "profile": "aes-stored-max",
+      "mode": "Max-Space",
+      "point": "BeforeTruncate",
+      "result": "PASS",
+      "released": 0
+    },
+    {
+      "profile": "aes-stored-max",
+      "mode": "Max-Space",
+      "point": "Truncated",
+      "result": "PASS",
+      "released": 3211264
+    },
+    {
+      "profile": "aes-deflate-max",
+      "mode": "Max-Space",
+      "point": "StageWriting",
+      "result": "PASS",
+      "released": 0
+    },
+    {
+      "profile": "aes-deflate-max",
+      "mode": "Max-Space",
+      "point": "JournalMidWrite",
+      "result": "PASS",
+      "released": 0
+    },
+    {
+      "profile": "aes-deflate-max",
+      "mode": "Max-Space",
+      "point": "Published",
+      "result": "PASS",
+      "released": 0
+    },
+    {
+      "profile": "aes-deflate-max",
+      "mode": "Max-Space",
+      "point": "CutSynced",
+      "result": "PASS",
+      "released": 3211264
+    },
+    {
+      "profile": "aes-deflate-max",
+      "mode": "Max-Space",
+      "point": "CutRecorded",
+      "result": "PASS",
+      "released": 3211264
+    },
+    {
+      "profile": "aes-deflate-max",
+      "mode": "Max-Space",
+      "point": "BeforeTruncate",
+      "result": "PASS",
+      "released": 0
+    },
+    {
+      "profile": "aes-deflate-max",
+      "mode": "Max-Space",
+      "point": "Truncated",
+      "result": "PASS",
+      "released": 3211264
+    },
+    {
+      "profile": "aes-split-max",
+      "mode": "Max-Space",
+      "point": "StageWriting",
+      "result": "PASS",
+      "released": 0
+    },
+    {
+      "profile": "aes-split-max",
+      "mode": "Max-Space",
+      "point": "JournalMidWrite",
+      "result": "PASS",
+      "released": 0
+    },
+    {
+      "profile": "aes-split-max",
+      "mode": "Max-Space",
+      "point": "Published",
+      "result": "PASS",
+      "released": 0
+    },
+    {
+      "profile": "aes-split-max",
+      "mode": "Max-Space",
+      "point": "CutSynced",
+      "result": "PASS",
+      "released": 3211264
+    },
+    {
+      "profile": "aes-split-max",
+      "mode": "Max-Space",
+      "point": "CutRecorded",
+      "result": "PASS",
+      "released": 3211264
+    },
+    {
+      "profile": "aes-split-max",
+      "mode": "Max-Space",
+      "point": "PartTruncated",
+      "result": "PASS",
+      "released": 102400
+    },
+    {
+      "profile": "aes-split-max",
+      "mode": "Max-Space",
+      "point": "PartSynced",
+      "result": "PASS",
+      "released": 102400
+    },
+    {
+      "profile": "aes-split-max",
+      "mode": "Max-Space",
+      "point": "PartDeleted",
+      "result": "PASS",
+      "released": 3211264
+    }
+  ]
+}

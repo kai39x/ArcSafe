@@ -8,3 +8,9 @@ lab/signing/results/** -text
 lab/distribution/results/** -text
 lab/selective/results/** -text
 lab/ntfs/results/** -text
+# Keep recorded P01-P19 evidence byte-for-byte, including Windows line endings.
+docs/arcsafe-progress/evidence/** -text whitespace=cr-at-eol,-blank-at-eof
+docs/arcsafe-progress/evidence/**/*.patch -text whitespace=-blank-at-eol
+docs/arcsafe-progress/evidence/**/*.json linguist-generated=true
+docs/arcsafe-progress/evidence/**/*.log linguist-generated=true
+docs/arcsafe-progress/evidence/**/*.txt linguist-generated=true

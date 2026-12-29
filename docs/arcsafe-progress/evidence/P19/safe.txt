@@ -1,0 +1,8 @@
+cargo +stable test --locked -p arcsafe-core --test formats rar_safe_preserves_original_and_supports_selection -- --exact --test-threads=1 | exit=0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+     Running tests\formats.rs (target\debug\build\arcsafe-core/841cff743c464624\out\formats-841cff743c464624.exe)
+
+running 1 test
+test rar_safe_preserves_original_and_supports_selection ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.08s

@@ -1,0 +1,66 @@
+{
+  "binary": {
+    "bytes": 14809088,
+    "sha256": "1047ee8a55c31dd13113ac206096218a5a7a8274c876d4a9eaca8b56318a310f"
+  },
+  "source_before": {
+    "bytes": 67108984,
+    "sha256": "9016f266a4d77fa1a32db7a6298c062a2b678702f532f628f19771f9ec839dea"
+  },
+  "expected": {
+    "payload.bin": {
+      "bytes": 67108864,
+      "sha256": "73b356b3ebcefdad8dbbd45bddcedae2a18e61c7b7295e635d03c977915c186f"
+    }
+  },
+  "planned_headroom_bytes": 50984960,
+  "source_allocated_before": 67112960,
+  "source_allocated_after": 1114112,
+  "command": [
+    "extract",
+    "sample.zip",
+    "-o",
+    "out",
+    "--journal",
+    "job.journal",
+    "--mode",
+    "smart",
+    "--workers",
+    "1",
+    "--keep-free",
+    "419908839424",
+    "--prefer-speed"
+  ],
+  "consent_refused": true,
+  "confirmed_command": [
+    "extract",
+    "sample.zip",
+    "-o",
+    "out",
+    "--journal",
+    "job.journal",
+    "--mode",
+    "smart",
+    "--workers",
+    "1",
+    "--keep-free",
+    "419908839424",
+    "--prefer-speed",
+    "--yes"
+  ],
+  "checkpoint": {
+    "completed": 1,
+    "done": true,
+    "holePunch": true,
+    "index": null,
+    "pending": null,
+    "recordedAllocatedRelease": 65998848,
+    "recordedHoleBytes": 66060288,
+    "recordedLength": 0,
+    "sourceLength": 67108984,
+    "streamBatchEnd": null,
+    "streamChunks": 0,
+    "streamOutputBytes": 0,
+    "streamPending": false
+  }
+}

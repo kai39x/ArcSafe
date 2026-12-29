@@ -40,6 +40,8 @@ ArcSafe and HatchZip reclaimed space during extraction. ArcSafe used **2.62 GiB 
 
 These measurements used a pre-release build of ArcSafe. Timings varied between runs. [Test method, baseline and repeat runs](docs/RESULTS-1.0.md#performance-engine-20)
 
+In a separate Windows NTFS test with a 64 MiB Stored ZIP and a 256 MiB reserve, the post-P10 candidate's median Max-Space extraction time fell from 0.663 to 0.513 seconds against the P01 baseline. HatchZip 0.2.0 took 0.142 seconds in-place. The candidate's median sampled peak extra file allocation was 17.88 MiB, compared with 64.00 MiB for HatchZip. Each result comes from five runs with verified outputs. [Candidate results and reproduction commands](docs/RESULTS-P11.md)
+
 ## Your first extraction
 
 1. **Open ArcSafe.** The MSI adds a Start menu shortcut and Explorer commands for your account. For the portable version, unzip the download and open `arcsafe-gui.exe`.
@@ -67,11 +69,13 @@ These measurements used a pre-release build of ArcSafe. Timings varied between r
 | [![Integrity check confirming 48 healthy entries](docs/screenshots/v1/integrity-en.png)](docs/screenshots/v1/integrity-en.png) | [![Recovery screen with journal selection and unfinished job search](docs/screenshots/v1/recovery-en.png)](docs/screenshots/v1/recovery-en.png) |
 | **Integrity check** reads the archive without extracting it. For damaged archives, **Salvage** copies recoverable files to a new folder and reports skipped entries. | Keep the remaining parts, output, temporary files and journal together. Open **Recovery** to diagnose the interruption and resume from a verified checkpoint. |
 
-**Manage archives** lets you inspect text and binary data and save ZIP edits to a separate copy. **Queue** schedules Safe jobs with controls for processor use, memory and disk traffic.
+**Manage archives** lets you inspect text and binary data and save ZIP edits to a separate copy. On Windows, **Queue** defaults to Safe. In this working build you can also [queue Max-Space jobs](docs/REFERENCE.md#extraction-queue). Each archive and each resume requires separate approval for permanent removal.
 
 ## Formats and systems
 
 Safe reads supported ZIP, ZIP64, 7z, RAR and TAR archives, including selected encrypted and split layouts. It also supports compressed streams, ISO and UDF images and several package formats. Max-Space depends on the format and filesystem. On Windows, NTFS has the widest support. FAT32 and exFAT use Safe only.
+
+Max-Space for split RAR remains experimental. In the current source build, resuming an automatically discovered set stops if another file claims the same part number or an unexpected part appears. Keep the journal and original parts together and check the conflicting filenames before retrying. See [RAR recovery tests](docs/arcsafe-progress/P14.md).
 
 The downloads above are for Windows x64. Linux and macOS users can build from source. macOS supports Safe extraction. See the [format matrix](docs/REFERENCE.md#supported-formats) and [limits by filesystem](LIMITATIONS.md).
 

@@ -1,0 +1,1 @@
+python -B -X utf8 lab/performance/p07_streaming.py --before target/p07/before.exe --after target/release/arcsafe.exe --work target/p11 --recovery-only --output docs/arcsafe-progress/evidence/P11/stream-recovery.json

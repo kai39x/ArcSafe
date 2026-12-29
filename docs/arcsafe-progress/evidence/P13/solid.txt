@@ -1,0 +1,12 @@
+   Compiling arcsafe-core v1.0.0 (crates\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.14s
+     Running unittests src\lib.rs (target\debug\build\arcsafe-core/e1e2ce9a0c2c2002\out\arcsafe_core-e1e2ce9a0c2c2002.exe)
+
+running 5 tests
+test engine::tests::solid_seven_checks_every_published_member_before_cutting_the_block ... ok
+test engine::tests::solid_seven_resumes_inside_a_block_and_on_both_sides_of_cut_recording ... ok
+test engine::tests::solid_stream_falls_back_to_whole_block_without_restart ... ok
+test engine::tests::solid_stream_restarts_inside_single_and_split_blocks ... ok
+test engine::tests::windows_7z_reports_largest_solid_block_and_releases_non_solid_files ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 55 filtered out; finished in 30.45s

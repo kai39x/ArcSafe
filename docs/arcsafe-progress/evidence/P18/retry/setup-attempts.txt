@@ -1,0 +1,2 @@
+warning: zstd-sys@2.2.0+zstd.1.6.0: error: unknown architecture: 'arm64'
+warning: blake3@1.8.9: c/blake3_neon.c:1:1: error: Unexpected

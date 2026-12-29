@@ -1,0 +1,3 @@
+cargo +stable build --locked --release -p arcsafe-core --example p19_solid_rar | exit=0
+   Compiling arcsafe-core v1.0.0 (<workspace>\crates\core)
+    Finished `release` profile [optimized] target(s) in 2.17s

@@ -1,0 +1,10 @@
+PowerShell blocks parsed: 5
+Matching SHA-256 values accepted
+Changed arcsafe.exe rejected
+Changed arcsafe-gui.exe rejected
+Changed ArcSafe-Windows-x64.msi rejected
+Changed ArcSafe-Windows-x64.zip rejected
+Extra manifest line rejected
+Mock verification exit 0 checked, calls=3
+Mock verification exit 1 checked, calls=1
+Mock verification exit 2 checked, calls=1

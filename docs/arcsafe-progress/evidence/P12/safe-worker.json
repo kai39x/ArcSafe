@@ -1,0 +1,68 @@
+{
+  "result": "PASS",
+  "worker_sha256": "946199680967f47396a281390f349d819b3cd1d46a57d7411fc8bcf815bbcc50",
+  "limits": {
+    "cpu_percent": 35,
+    "memory_mib": 256,
+    "read_mib": 4,
+    "write_mib": 4
+  },
+  "elapsed_seconds": 4.23399999999674,
+  "paused": [
+    {
+      "Finished": "Paused"
+    }
+  ],
+  "completion": [
+    [
+      {
+        "Progress": [
+          1,
+          2
+        ]
+      },
+      {
+        "Progress": [
+          2,
+          2
+        ]
+      },
+      {
+        "Finished": "Complete"
+      }
+    ],
+    [
+      {
+        "Progress": [
+          1,
+          2
+        ]
+      },
+      {
+        "Progress": [
+          2,
+          2
+        ]
+      },
+      {
+        "Finished": "Complete"
+      }
+    ]
+  ],
+  "outputs": {
+    "target\\p12\\safe-a": {
+      "archive_sha256": "df98d84d696f222aff642dfc4381d2dac0e492d4f48ac04295b215a3644c423d",
+      "members": {
+        "first.bin": "a58789e910e5f939afc433a00fef5930702927dc192cb237fd9e7449bd6ffe1d",
+        "second.bin": "5947c00ce4da5eac3e8b3731df34e42a2d7b7e88bdb7bd93b8152afcedaa2f92"
+      }
+    },
+    "target\\p12\\safe-b": {
+      "archive_sha256": "df98d84d696f222aff642dfc4381d2dac0e492d4f48ac04295b215a3644c423d",
+      "members": {
+        "first.bin": "a58789e910e5f939afc433a00fef5930702927dc192cb237fd9e7449bd6ffe1d",
+        "second.bin": "5947c00ce4da5eac3e8b3731df34e42a2d7b7e88bdb7bd93b8152afcedaa2f92"
+      }
+    }
+  }
+}

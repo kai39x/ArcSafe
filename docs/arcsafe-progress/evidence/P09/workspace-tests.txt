@@ -1,0 +1,78 @@
+     Running unittests src\main.rs (target\debug\build\arcsafe-cli/544aa581f9a1ce65\out\arcsafe-544aa581f9a1ce65.exe)
+running 1 test
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\lib.rs (target\debug\build\arcsafe-core/7cf3d7f786ffe1b6\out\arcsafe_core-7cf3d7f786ffe1b6.exe)
+running 58 tests
+test release_choice::tests::excludes_refusals_and_falls_back_when_comparison_lacks_evidence ... ok
+test release_choice::tests::selects_less_work_within_the_total_space_budget ... ok
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 77.12s
+     Running tests\extended_formats.rs (target\debug\build\arcsafe-core/8ca8b36ff3f240ad\out\extended_formats-8ca8b36ff3f240ad.exe)
+running 3 tests
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.50s
+     Running tests\formats.rs (target\debug\build\arcsafe-core/bf4018435dae7980\out\formats-bf4018435dae7980.exe)
+running 16 tests
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.81s
+     Running tests\manager.rs (target\debug\build\arcsafe-core/11a7010e2324f591\out\manager-11a7010e2324f591.exe)
+running 3 tests
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+     Running tests\pack.rs (target\debug\build\arcsafe-core/55ae14fe4a5db3ae\out\pack-55ae14fe4a5db3ae.exe)
+running 3 tests
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.40s
+     Running tests\recovery.rs (target\debug\build\arcsafe-core/4d0c3575697ade9a\out\recovery-4d0c3575697ade9a.exe)
+running 3 tests
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+     Running tests\restore.rs (target\debug\build\arcsafe-core/31c1aa681204a7d3\out\restore-31c1aa681204a7d3.exe)
+running 2 tests
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.57s
+     Running tests\salvage.rs (target\debug\build\arcsafe-core/edab55b18e32eef9\out\salvage-edab55b18e32eef9.exe)
+running 7 tests
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+     Running tests\single_compressed.rs (target\debug\build\arcsafe-core/abd7555ee0276878\out\single_compressed-abd7555ee0276878.exe)
+running 4 tests
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.91s
+     Running tests\smart.rs (target\debug\build\arcsafe-core/eebf2c5314d10454\out\smart-eebf2c5314d10454.exe)
+running 4 tests
+test smart_does_not_offer_release_after_non_space_refusal ... ok
+test smart_preserves_selection_and_refuses_explicit_experimental_options ... ok
+test smart_safe_plan_is_read_only_and_journal_records_concrete_mode ... ok
+test speed_preference_rechecks_space_before_starting_the_reviewed_plan ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+     Running tests\source_checksum.rs (target\debug\build\arcsafe-core/6225484dc2d48294\out\source_checksum-6225484dc2d48294.exe)
+running 2 tests
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running tests\volumes.rs (target\debug\build\arcsafe-core/eeb049fb890b29e2\out\volumes-eeb049fb890b29e2.exe)
+running 18 tests
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.52s
+     Running unittests src\lib.rs (target\debug\build\arcsafe-deflate/34feca97bb98b376\out\arcsafe_deflate-34feca97bb98b376.exe)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\lib.rs (target\debug\build\arcsafe-formats/fd1dab731d0c2d25\out\arcsafe_formats-fd1dab731d0c2d25.exe)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\main.rs (target\debug\build\arcsafe-gui/40135cbb56f37796\out\arcsafe_gui-40135cbb56f37796.exe)
+running 27 tests
+test queue::tests::queue_resolves_disjoint_windows_disks ... ignored, requires generated ZIP fixtures on two disposable Windows disks
+test space::tests::simulator_renders_low_space_fixture ... ignored, requires a generated two-member Stored ZIP on a disposable NTFS volume
+test space::volume::tests::reads_second_volume ... ignored, requires a second mounted volume at ARCSAFE_P04_SECOND_ROOT
+test result: ok. 24 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.22s
+     Running unittests src\lib.rs (target\debug\build\arcsafe-ntfs/5688626eaf197dbf\out\arcsafe_ntfs-5688626eaf197dbf.exe)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\lib.rs (target\debug\build\arcsafe-testsupport/d205794e858e7fed\out\arcsafe_testsupport-d205794e858e7fed.exe)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests arcsafe_core
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests arcsafe_deflate
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests arcsafe_formats
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests arcsafe_ntfs
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests arcsafe_testsupport
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

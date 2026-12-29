@@ -1,0 +1,129 @@
+{
+  "previous_sources_matching": 118,
+  "plan_reference": "4b2b651c8b9a70baefdd04deca4384a6c54f3984",
+  "files": [
+    {
+      "file": ".github/scripts/test_package_windows.py",
+      "before": "48761f6f198cb243e9596eb5ea2f68a9f205334b9251f85b8850d89e351368d0",
+      "after": "cdc294bf734ff02c03335e052979019a9787bb5dbd0cbc8343c6241f43bba54c"
+    },
+    {
+      "file": "docs/WINDOWS-RELEASE.md",
+      "before": "dc1e1837889515d0be0ad5de8155413f08646e80909b09e16cdc21aa2733976a",
+      "after": "1129b9e89389c16011d5769066800f81d2aad2c8a38552d4d3544764d5c60ae5"
+    },
+    {
+      "file": ".github/scripts/package_windows.py",
+      "before": "36f5ee6e0bf7faafb2ef57a397d9cc050a2608e5a4b5fc5a8ab157c8507447bd",
+      "after": "36f5ee6e0bf7faafb2ef57a397d9cc050a2608e5a4b5fc5a8ab157c8507447bd"
+    },
+    {
+      "file": ".github/scripts/windows_distribution_smoke.py",
+      "before": "8c968de1e886544ddd488255ac9be5e022ea4e3c83576c59a0ad698c03363988",
+      "after": "8c968de1e886544ddd488255ac9be5e022ea4e3c83576c59a0ad698c03363988"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "before": "5c4646b90dd6878bfbae11106f24feff650fc644f841cdb014fee96b85e74463",
+      "after": "5c4646b90dd6878bfbae11106f24feff650fc644f841cdb014fee96b85e74463"
+    },
+    {
+      "file": ".github/installer/ArcSafe.wxs",
+      "before": "a01e93853b887a4d50418572723987e4b0ee6afeabb57fd66387d4b8db076684",
+      "after": "a01e93853b887a4d50418572723987e4b0ee6afeabb57fd66387d4b8db076684"
+    },
+    {
+      "file": "docs/RELEASE-1.0.md",
+      "before": "7841babf2c98ffc699b7b6ed0a292770cbd42270143c03ff81375746f66b81d2",
+      "after": "7841babf2c98ffc699b7b6ed0a292770cbd42270143c03ff81375746f66b81d2"
+    },
+    {
+      "file": "Cargo.toml",
+      "before": "5e756b5d193fbbf58624bd2108e13f6efc46547980a6be037eba96555bb2a487",
+      "after": "5e756b5d193fbbf58624bd2108e13f6efc46547980a6be037eba96555bb2a487"
+    }
+  ],
+  "prior_reports": [
+    {
+      "stage": "P01",
+      "status": "PASS",
+      "sha256": "44a24fb1a0a40db5f8fed4767075f6d7f99096458e6993a4aab7fe8601697db1"
+    },
+    {
+      "stage": "P02",
+      "status": "PASS",
+      "sha256": "f408a96cca2c7e478ef2e1e377c9e437ed63d3faf095a5ee50700295be0b664d"
+    },
+    {
+      "stage": "P03",
+      "status": "PASS",
+      "sha256": "b27da7472135bb6c0eef59251add3fe89be64aaa215385253502322f9e795877"
+    },
+    {
+      "stage": "P04",
+      "status": "PASS",
+      "sha256": "8e93efb8d8250da0719709e727ef8a22eb36efaf770360aed3b1335d1b7033c1"
+    },
+    {
+      "stage": "P05",
+      "status": "PASS",
+      "sha256": "5c266edd9304969220f512798eaefdb2f44309c825c08f07c06cd04aef358207"
+    },
+    {
+      "stage": "P06",
+      "status": "PASS",
+      "sha256": "0ec60957fccee1ddad1d52a4726e592b91df5af916b0243f8d6337cff93be389"
+    },
+    {
+      "stage": "P07",
+      "status": "PASS",
+      "sha256": "23c3823f4bd5cc548b1f47cbbc6865ae1b7fb13468663a8aff8a4ed642295dd2"
+    },
+    {
+      "stage": "P08",
+      "status": "SKIP",
+      "sha256": "f81604546c2bbf1332c44a44540162de267c398e4465d52f94ebb29c48260a71"
+    },
+    {
+      "stage": "P09",
+      "status": "PASS",
+      "sha256": "be36e2d7ab53eac0fbbb843ce0d6373b2e72d410f878e7977bc948c9d86b02a2"
+    },
+    {
+      "stage": "P10",
+      "status": "PASS",
+      "sha256": "1ce17cbb12ec5353b651597f8d3c18312622323aa3355bcf92bf8f7c86bd4bb4"
+    },
+    {
+      "stage": "P11",
+      "status": "PASS",
+      "sha256": "66a366747a385ce179cb03d0b7d0631c99ae48d0ac46f6116ccd14c80729d8b4"
+    },
+    {
+      "stage": "P12",
+      "status": "PASS",
+      "sha256": "17ff2571f3c0e2e3a71c5b8b4565e1a703285d7fb29ddd7532bac831b2147d56"
+    },
+    {
+      "stage": "P13",
+      "status": "PASS",
+      "sha256": "fab857692666ba7407a6530a0eea8213c56bfb8f6e10113e1349bb5b8efbc609"
+    },
+    {
+      "stage": "P14",
+      "status": "PASS",
+      "sha256": "ee1ccdfd5c4e10758d1b0b9caea9ae81cca69f95de433e7028f67a088d09e52c"
+    },
+    {
+      "stage": "P15",
+      "status": "PASS",
+      "sha256": "0a2319bed1a655b5ca7db8193c38ed41e7e5537d7631944277c975ae43a9f04c"
+    }
+  ],
+  "syntax_and_whitespace": "PASS",
+  "final_successful_test_runs": 6,
+  "input_hashes_match": {
+    "arcsafe.exe": "P15",
+    "arcsafe-gui.exe": "P12"
+  }
+}

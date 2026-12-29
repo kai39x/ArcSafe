@@ -1,0 +1,77 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+     Running unittests src\lib.rs (target\debug\build\arcsafe-core/e1e2ce9a0c2c2002\out\arcsafe_core-e1e2ce9a0c2c2002.exe)
+
+running 4 tests
+test engine::tests::buffered_decoders_match_the_serial_reference ... ok
+test engine::tests::buffered_max_space_commits_only_the_current_cut_and_resumes ... ok
+test engine::tests::buffered_safe_cancels_a_batch_and_resumes_publication_in_order ... ok
+test engine::tests::buffered_safe_rejects_worker_decode_failure_before_publication ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 1.48s
+
+     Running tests\extended_formats.rs (target\debug\build\arcsafe-core/734c2c59a8e693c6\out\extended_formats-734c2c59a8e693c6.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests\formats.rs (target\debug\build\arcsafe-core/841cff743c464624\out\formats-841cff743c464624.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s
+
+     Running tests\manager.rs (target\debug\build\arcsafe-core/385a1e1b7c021c14\out\manager-385a1e1b7c021c14.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests\pack.rs (target\debug\build\arcsafe-core/b8551c70d08f245d\out\pack-b8551c70d08f245d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests\recovery.rs (target\debug\build\arcsafe-core/5866faad667cbc17\out\recovery-5866faad667cbc17.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests\restore.rs (target\debug\build\arcsafe-core/f09fb3c2b72c5d3f\out\restore-f09fb3c2b72c5d3f.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\salvage.rs (target\debug\build\arcsafe-core/ee9931ad13f110c6\out\salvage-ee9931ad13f110c6.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests\single_compressed.rs (target\debug\build\arcsafe-core/9793d702a9f69f35\out\single_compressed-9793d702a9f69f35.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests\smart.rs (target\debug\build\arcsafe-core/80847359df8022df\out\smart-80847359df8022df.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\source_checksum.rs (target\debug\build\arcsafe-core/fc24e1ee2bf076a2\out\source_checksum-fc24e1ee2bf076a2.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\volumes.rs (target\debug\build\arcsafe-core/6f388efabdb08a49\out\volumes-6f388efabdb08a49.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.00s
+

@@ -1,0 +1,7 @@
+python -B -X utf8 lab/performance/p02_benchmark.py --baseline lab/performance/baselines/P01/arcsafe.exe --candidate target/release/arcsafe.exe --hatchzip hatchzip --work target/p11 --tool-defaults --case zip64-10g --mode max-space --output docs/arcsafe-progress/evidence/P11/zip64-10g.json
+Running zip64-10g
+zip64-10g: completed round 1/5
+zip64-10g: completed round 2/5
+zip64-10g: completed round 3/5
+zip64-10g: completed round 4/5
+zip64-10g: completed round 5/5

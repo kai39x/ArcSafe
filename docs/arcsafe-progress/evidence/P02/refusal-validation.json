@@ -1,0 +1,43 @@
+{
+  "keepFreeBytes": 1023033733120,
+  "sourceUnchanged": true,
+  "extractStarted": false,
+  "results": [
+    {
+      "engine": "baseline",
+      "mode": "max-space",
+      "status": "refused",
+      "preflightExit": 0,
+      "preflightArgs": [
+        "plan",
+        "sample.zip",
+        "-o",
+        "out",
+        "--mode",
+        "max-space",
+        "--journal",
+        "job.journal",
+        "--keep-free",
+        "1023033733120",
+        "--workers",
+        "1"
+      ],
+      "preflightLog": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nFormat: ZIP\nMode: max-space\nArchive bytes: 2156566\nOutput bytes: 2097152\nFree bytes: 436476772352\nKeep free: 1023033733120 bytes\nEstimated peak additional bytes: 1023053381632\nLogical source bytes eligible for release: 2156566\nEstimated free space needed above keep-free: 19648512 bytes\nRelease strategy: Reverse truncation\nSource allocation: 2158592 bytes\nConventional output allocation: 12615680 bytes\nLargest indivisible write: 4096 bytes\nJournal budget: 794624 bytes\nExpected source allocation release: 2158592 bytes\nOutput: \\\\?\\<trial>\\out\nJournal: \\\\?\\<trial>\\job.journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nRefused: Insufficient free space: 436476772352 bytes available, 1023053381632 estimated required\n"
+    },
+    {
+      "engine": "hatchzip",
+      "mode": "max-space",
+      "status": "refused",
+      "preflightExit": 3,
+      "preflightArgs": [
+        "check",
+        "sample.zip",
+        "-o",
+        "out",
+        "--keep-free",
+        "1023033733120"
+      ],
+      "preflightLog": "sample.zip  2.2 MB zip, 2.1 MB uncompressed in 512 entries\n  available                    436.5 GB\n  standard extraction needs    2.7 MB\n  required                     539.7 KB (+1.0 TB reserved)\nInsufficient disk space: 586.6 GB more is required. Free up space or lower --keep-free.\n"
+    }
+  ]
+}

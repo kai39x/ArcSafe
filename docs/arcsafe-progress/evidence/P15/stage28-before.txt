@@ -1,0 +1,35 @@
+Traceback (most recent call last):
+  File "<root>\lab\ntfs\encrypted_archives.py", line 228, in <module>
+    main()
+  File "<root>\lab\ntfs\encrypted_archives.py", line 199, in main
+    result,journal = safe_case(cli,Path(case),parts,expected,profile,pwfile,wrong)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<root>\lab\ntfs\encrypted_archives.py", line 111, in safe_case
+    evidence["destructive_refusal"] = fail(refusal)
+                                      ^^^^^^^^^^^^^
+  File "<root>\lab\ntfs\encrypted_archives.py", line 77, in fail
+    assert result.returncode != 0, result.stdout + result.stderr
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.
+Verifying archive checksums...
+Archive checksums verified.
+Journal: <temporary>
+Available at preflight: 416184963072 bytes
+Estimated peak additional space: 8827348 bytes
+Expected source allocation release: 303104 bytes
+Expected logical bytes released: 300638 bytes
+Release strategy: Authenticated ZIP member release
+Source allocation: 303104 bytes
+Conventional output allocation: 430080 bytes
+Largest indivisible write: 300000 bytes
+Journal budget: 8660 bytes
+Recorded logical bytes released: 0
+Recorded archive allocation released: 0 bytes
+[1/2] "beta.txt" (85000 bytes)
+Logical archive bytes released: 560
+Archive allocation released: 0 bytes
+[2/2] "alpha.bin" (300000 bytes)
+Logical archive bytes released: 300638
+Archive allocation released: 303104 bytes
+Extraction completed.
+

@@ -1,0 +1,97 @@
+   Compiling windows-sys v0.61.2
+   Compiling num-traits v0.2.19
+   Compiling simd-adler32 v0.3.10
+   Compiling log v0.4.35
+   Compiling syn v3.0.10
+   Compiling once_cell v1.21.4
+   Compiling miniz_oxide v0.9.1
+   Compiling zopfli v0.8.4
+   Compiling flate2 v1.1.11
+   Compiling chrono v0.4.45
+   Compiling tempfile v3.27.0
+   Compiling zip v9.9.0
+   Compiling arcsafe-ntfs v1.0.0 (<workspace>\crates\ntfs)
+   Compiling rusty-fork v0.3.1
+   Compiling serde_derive v1.0.230
+   Compiling proptest v1.12.0
+   Compiling rars v0.13.2
+   Compiling arcsafe-testsupport v1.0.0 (<workspace>\crates\testsupport)
+   Compiling serde v1.0.230
+   Compiling arcsafe-formats v1.0.0 (<workspace>\crates\formats)
+   Compiling arcsafe-core v1.0.0 (<workspace>\crates\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 39.94s
+     Running unittests src\lib.rs (target\debug\build\arcsafe-core/9708675a0f19d0cd\out\arcsafe_core-9708675a0f19d0cd.exe)
+
+running 1 test
+test engine::tests::reviewed_deflate_checks_payload_identity_destination_and_space ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.10s
+
+     Running tests\extended_formats.rs (target\debug\build\arcsafe-core/ab8c1c5ba64fce84\out\extended_formats-ab8c1c5ba64fce84.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests\formats.rs (target\debug\build\arcsafe-core/6b73298146777854\out\formats-6b73298146777854.exe)
+
+running 1 test
+test selective_zip_resumes_only_the_reviewed_entries ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.12s
+
+     Running tests\manager.rs (target\debug\build\arcsafe-core/f509711c51605a03\out\manager-f509711c51605a03.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests\pack.rs (target\debug\build\arcsafe-core/c9ab3b3a9e1f12bf\out\pack-c9ab3b3a9e1f12bf.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests\recovery.rs (target\debug\build\arcsafe-core/7662dc4d96d1aa8c\out\recovery-7662dc4d96d1aa8c.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests\restore.rs (target\debug\build\arcsafe-core/450d6304fe7cf06a\out\restore-450d6304fe7cf06a.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\salvage.rs (target\debug\build\arcsafe-core/914402486cbaa810\out\salvage-914402486cbaa810.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests\single_compressed.rs (target\debug\build\arcsafe-core/99012611f552efa2\out\single_compressed-99012611f552efa2.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests\smart.rs (target\debug\build\arcsafe-core/d41d009c161412b1\out\smart-d41d009c161412b1.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\source_checksum.rs (target\debug\build\arcsafe-core/5bb155043a3438bd\out\source_checksum-5bb155043a3438bd.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\volumes.rs (target\debug\build\arcsafe-core/7a7e1e3d3f239f9f\out\volumes-7a7e1e3d3f239f9f.exe)
+
+running 1 test
+test reviewed_split_zip_rejects_changed_part_before_release ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.05s
+

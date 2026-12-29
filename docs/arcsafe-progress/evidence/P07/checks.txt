@@ -1,0 +1,7 @@
+fmt exit=0
+clippy exit=0
+workspace-tests exit=0
+streaming-matrix exit=0
+adaptive-quick exit=0
+safe-smoke exit=0
+python-syntax exit=0

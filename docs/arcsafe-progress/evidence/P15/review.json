@@ -1,0 +1,121 @@
+{
+  "previous_files_matching": 116,
+  "git_status": 128,
+  "cli_before": "2646695c151b503be9ab4453db534acc0ef619f52c54d7593675e865230ea752",
+  "cli_final": "2faae0eab3fc1156107000dd0b8f8a9f560d2c0eb5addeecb3a6ae8a4b0a76ac",
+  "changes": [
+    {
+      "file": "crates/core/src/engine.rs",
+      "before": "b6fb21b2ceaeabfd40ea4fefe9d8db1a25f3791b6b9687cfa9cf08fb1a42d9cd",
+      "after": "4de2ae89a4c500691b7e80a97d7b1adda692697fb4adad8bea35e2371a76638a"
+    },
+    {
+      "file": "crates/core/tests/formats.rs",
+      "before": "1aa72d34dc4664f5b8292824213070d83e0cddc5d4b3a7ebab478a0872b7c60f",
+      "after": "7074e96b1e143adc1d9e02dce30e454054e9ea183c0b5014f65208181bbb8a0f"
+    },
+    {
+      "file": "crates/formats/src/integrity.rs",
+      "before": "80c0b09b155b33d6b619c0d99028598b3ed1f30d06b77402e8b946e3fc5460b2",
+      "after": "c7dee2474a48eb5f40acc35968c83b27baf5a84315ed6a1e018884e1be3327f1"
+    },
+    {
+      "file": "crates/formats/src/zip_format.rs",
+      "before": "973b4eb54fd29d0c82108d4ae0aea3959da6fa4a0a819ce6b9978c7b8cae239f",
+      "after": "8f2b24deeff79b71c5be03e73ab9b17d6075ff361a82484d2f256a8b1752beb5"
+    },
+    {
+      "file": "crates/formats/src/zip_format/encrypted_cut.rs",
+      "before": "3e226cf761ddd7878de8242f9587873882d5c6b8799e7d53d3d4c75be628ddf4",
+      "after": "a12f67e4d81313a27f53fbb55b952963841ef827d21975d9eccc9f261d646032"
+    },
+    {
+      "file": "docs/REFERENCE.ar.md",
+      "before": "298a4f93761f8b79f7c347d80fe40fa9be6021492a1f76c3c4924a2afed3eda6",
+      "after": "604448e2a664c1882e456f81c78971a7dcfc452d6de7f5e79a4eb2e1b65b7729"
+    },
+    {
+      "file": "docs/REFERENCE.md",
+      "before": "67e6be57122aa96deb04649a02f8f4736442c59510d6aa3824f617bc75e8fa46",
+      "after": "87e6fa0334ebeaddef5feb2bafadbea2cb4e9df22656b33bd8eb5f3c9e223816"
+    },
+    {
+      "file": "lab/ntfs/encrypted_archives.py",
+      "before": "59e0f546ae7d34123cf08bcb9bd4b2881cc29b7e9365443e6966af0318d0162d",
+      "after": "5b7efa6fa8b846d156ae62e2e9a818524f49d4200b087600d42e3af24ea8eb09"
+    },
+    {
+      "file": "lab/ntfs/p15_encrypted.py",
+      "before": null,
+      "after": "9635a724a4d8ca3955f77fe31196246eb6b56d5009b41d0853c381d04c031433"
+    }
+  ],
+  "whitespace_checks": "PASS",
+  "consistent_runs": [
+    "final",
+    "repeat",
+    "confirmed"
+  ],
+  "per_run": {
+    "scenarios": 117,
+    "scans": {
+      "stdout": 342,
+      "stderr": 342,
+      "timings": 169,
+      "journal": 322,
+      "recovery_json": 59,
+      "process_log": 21,
+      "report": 1
+    },
+    "profiles": 11,
+    "successful": 38,
+    "output_files": 114,
+    "safe": 22,
+    "resumed": 21,
+    "older_resumes": 3,
+    "refusals": 164,
+    "reasons": {
+      "missing_verify": 11,
+      "missing": 14,
+      "wrong_verify": 11,
+      "wrong": 14,
+      "damaged_verify": 11,
+      "damaged": 14,
+      "missing_resume": 21,
+      "wrong_resume": 21,
+      "no_consent": 3,
+      "no_consent_resume": 10,
+      "unsupported": 34
+    },
+    "exit_codes": {
+      "5": 123,
+      "6": 28,
+      "1": 13
+    },
+    "expected": {
+      "a.bin": [
+        65536,
+        "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+      ],
+      "b.bin": [
+        98304,
+        "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+      ],
+      "c.bin": [
+        81920,
+        "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+      ]
+    }
+  },
+  "stage28_passed": 32,
+  "final-workspace_passed_failed_ignored": [
+    162,
+    0,
+    3
+  ],
+  "workspace_passed_failed_ignored": [
+    105,
+    1,
+    0
+  ]
+}

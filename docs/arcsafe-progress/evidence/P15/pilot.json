@@ -1,0 +1,3865 @@
+{
+  "cli": "3a6705aa1ef71f0788ce7496b3c4d086fc3c70d42d8e1ec777884432d9007609",
+  "older": "2646695c151b503be9ab4453db534acc0ef619f52c54d7593675e865230ea752",
+  "expected": {
+    "a.bin": [
+      65536,
+      "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+    ],
+    "b.bin": [
+      98304,
+      "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+    ],
+    "c.bin": [
+      81920,
+      "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+    ]
+  },
+  "profiles": {
+    "zip-aes": [
+      {
+        "mode": "safe",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "missing_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "missing": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmp519xf3h4\\archive\\sample.zip: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "after": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "wrong_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmp987uc9sg\\archive\\sample.zip: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "after": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "journal": "9ccc4a484d0a753eb4e218e5b4ab650d27d81c9a6b5fdaaa6890485e66370557",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "damaged_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Encrypted archive could not be verified: ZIP entry 1: Cannot verify payload for \"b.bin\": Invalid authentication code, this could be due to an invalid password or errors in the data: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "damaged": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpyw7otnn5\\archive\\sample.zip: Encrypted archive could not be verified: ZIP entry 1: Cannot verify payload for \"b.bin\": Invalid authentication code, this could be due to an invalid password or errors in the data: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip": "2bb906848cd4cea7a74d0fa704a479369861a98dde7214c421ebc12991507a2e"
+        },
+        "after": {
+          "sample.zip": "2bb906848cd4cea7a74d0fa704a479369861a98dde7214c421ebc12991507a2e"
+        },
+        "journal": "26196d283bd940d648b37f32b07cb6bef31694748573339b93fce028078707a8",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "right",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "after": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "journal": "2a0d6453bf859dfdd2509215f96e5e39347a72b2d047d5471772cbc261600af1",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 197889
+        }
+      },
+      {
+        "mode": "safe",
+        "case": "interrupted",
+        "point": "second-file",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "stopped": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 197889
+        },
+        "published_at_stop": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ]
+        },
+        "journal_at_stop": "d75384f638ea0319b70ce5bc0789300d5c38ce6cf4b9aa859b9dcbdd8e9995ff",
+        "older": false,
+        "after": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "journal": "ec54c0efc60d9061c21644a16581f3fb2787d0634ed7c817d84b1bb075583a4f",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 197889
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "missing": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpf562bkb0\\archive\\sample.zip: Encrypted ZIP requires Safe mode or explicit authenticated AES Max-Space opt-in"
+          }
+        },
+        "before": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "after": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "wrong": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpj1pgy51p\\archive\\sample.zip: Verify first failed for \"c.bin\": A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "after": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "damaged": {
+            "exit": 4,
+            "message": "ArcSafe: <lab>\\tmpxwux2h7l\\archive\\sample.zip: Verify first failed for \"b.bin\": Decoder could not verify the archive payload: Invalid authentication code, this could be due to an invalid password or errors in the data"
+          }
+        },
+        "before": {
+          "sample.zip": "2bb906848cd4cea7a74d0fa704a479369861a98dde7214c421ebc12991507a2e"
+        },
+        "after": {
+          "sample.zip": "2bb906848cd4cea7a74d0fa704a479369861a98dde7214c421ebc12991507a2e"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "right",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "after": {
+          "sample.zip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "journal": "c8e3c534bd98b11fff4221bf7c82f67372c2df746fb484464347d5ece77c08de",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "no_consent",
+        "point": null,
+        "refused": {
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: <lab>\\tmpfwtz43bi\\archive\\sample.zip: Pass --yes to confirm permanent release of source archive data"
+          }
+        },
+        "before": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "after": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "explicit",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "after": {
+          "sample.zip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "journal": "bf1e8c48f9adfe7c18dc4505ae7b9207f6b081f5b3d1bc774959f9b2c056737c",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "interrupted",
+        "point": "BeforeTruncate",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "no_consent_resume": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data"
+          }
+        },
+        "before": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "stopped": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "checkpoint": {
+          "completed": 0,
+          "done": false,
+          "index": 0,
+          "pending": "Published",
+          "recordedLength": 197889
+        },
+        "published_at_stop": {
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "journal_at_stop": "3ddf5d0c94c94389e5563b57a240af0553ca08fc5dd4c3159d4433bed5903c5a",
+        "older": false,
+        "after": {
+          "sample.zip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "journal": "bb8d1c808f12acf008364ba8d146734577ad641317113b55051d38c7804642b5",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "interrupted",
+        "point": "Truncated",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "no_consent_resume": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data"
+          }
+        },
+        "before": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "stopped": {
+          "sample.zip": "6cbedcc26725f09a557175820d509c413377f514f01846f05bcdaa69591b705e"
+        },
+        "checkpoint": {
+          "completed": 0,
+          "done": false,
+          "index": 0,
+          "pending": "Published",
+          "recordedLength": 197889
+        },
+        "published_at_stop": {
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "journal_at_stop": "da8ddfda274b4ddf9bb9d57690e40b6e2d98925411075b45802d7b732571b94c",
+        "older": false,
+        "after": {
+          "sample.zip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "journal": "6bfdae03653c8ca4a3fb553b501b77c94882a5c949743945dc1fcea2282e614c",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "interrupted",
+        "point": "CutRecorded",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "no_consent_resume": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data"
+          }
+        },
+        "before": {
+          "sample.zip": "58e505e1de4c7dfa2b8d1143604bccee942f8866c39ecd3ca86e3388bc1f2f5a"
+        },
+        "stopped": {
+          "sample.zip": "6cbedcc26725f09a557175820d509c413377f514f01846f05bcdaa69591b705e"
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 131718
+        },
+        "published_at_stop": {
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "journal_at_stop": "f4cba79b17675e2276d543bba2f6943f933b3b523f9da8e4c114957bf45f173a",
+        "older": true,
+        "after": {
+          "sample.zip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "journal": "b474127836dcd6918b9790b4b3b8f5d6e69120ab48c953cfe7c9ef505a65aba7",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      }
+    ],
+    "zip-crypto": [
+      {
+        "mode": "safe",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "missing_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "missing": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpbmqp_0er\\archive\\sample.zip: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "after": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "wrong_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpgciti8db\\archive\\sample.zip: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "after": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "journal": "2f300437a173fd99d27dd1fd8b5a74a5ddf19d5198f3142a601389b7c9e4ccac",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "damaged_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Encrypted archive could not be verified: ZIP entry 1: Cannot verify payload for \"b.bin\": corrupt deflate stream: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "damaged": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpbm4cdguz\\archive\\sample.zip: Encrypted archive could not be verified: ZIP entry 1: Cannot verify payload for \"b.bin\": corrupt deflate stream: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip": "46ec05c7880b8d8942292587bb8427a9346c2e75d45721c6c89dc5f8880e538e"
+        },
+        "after": {
+          "sample.zip": "46ec05c7880b8d8942292587bb8427a9346c2e75d45721c6c89dc5f8880e538e"
+        },
+        "journal": "34093c336c7daf975e5f0b4a2f4a0d1a3c92e378f55d978289431966ed107a62",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "right",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "after": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "journal": "4c351059c66c660613c288aa7a079742a50e381367044100883489e4d7c93430",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 197775
+        }
+      },
+      {
+        "mode": "safe",
+        "case": "interrupted",
+        "point": "second-file",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "stopped": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 197775
+        },
+        "published_at_stop": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ]
+        },
+        "journal_at_stop": "4da29a26ae31b67c92cc5820e4e2f1ed46ae46f91da1b6ab5afcb158c938339a",
+        "older": false,
+        "after": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "journal": "88692da1133d9034c8a0f8fdaf8859153c1a3100633e5d57417f3cf12271e595",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 197775
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpqoy9flv5\\archive\\sample.zip: Encrypted ZIP requires Safe mode: ZIP central and local header fields disagree or use unsupported flags"
+          }
+        },
+        "before": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "after": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpsa66l673\\archive\\sample.zip: Encrypted ZIP requires Safe mode: ZIP central and local header fields disagree or use unsupported flags"
+          }
+        },
+        "before": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "after": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpewc3dzh4\\archive\\sample.zip: Encrypted ZIP requires Safe mode: ZIP central and local header fields disagree or use unsupported flags"
+          }
+        },
+        "before": {
+          "sample.zip": "46ec05c7880b8d8942292587bb8427a9346c2e75d45721c6c89dc5f8880e538e"
+        },
+        "after": {
+          "sample.zip": "46ec05c7880b8d8942292587bb8427a9346c2e75d45721c6c89dc5f8880e538e"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "right",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpn4_6wndl\\archive\\sample.zip: Encrypted ZIP requires Safe mode: ZIP central and local header fields disagree or use unsupported flags"
+          }
+        },
+        "before": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "after": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "explicit",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpn5tska6w\\archive\\sample.zip: Encrypted ZIP requires Safe mode: ZIP central and local header fields disagree or use unsupported flags"
+          }
+        },
+        "before": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "after": {
+          "sample.zip": "763c73cb29d4964d0ba93c02ec5ebdb7841bff26dcbfd5672dfebd66713c1fde"
+        },
+        "journal": null,
+        "published": {}
+      }
+    ],
+    "zip-aes-split": [
+      {
+        "mode": "safe",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "missing_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "missing": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpp5coks3u\\archive\\sample.zip.002: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "after": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "wrong_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpmwuanyla\\archive\\sample.zip.002: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "after": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "journal": "5853f448e21728091541f32d017359469cbf764d90e49b17b4f67301a599efb3",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "damaged_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Encrypted archive could not be verified: ZIP entry 2: Cannot verify payload for \"c.bin\": Invalid authentication code, this could be due to an invalid password or errors in the data: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "damaged": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpcurmsadb\\archive\\sample.zip.002: Encrypted archive could not be verified: ZIP entry 2: Cannot verify payload for \"c.bin\": Invalid authentication code, this could be due to an invalid password or errors in the data: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "25ba55be5b669383fa31411ba4a86009af441922cbf948c02635e693accf5204",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "after": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "25ba55be5b669383fa31411ba4a86009af441922cbf948c02635e693accf5204",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "journal": "f6d23bd60c289054e8cfbc54efc6e3a6e8da7d061fa83c54ca0f0b812a346348",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "right",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "after": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "journal": "be60ab94a2d4e7303d36e3a414391ac94b2b9a2e110d0813a7527f3ce0431a9a",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 197889
+        }
+      },
+      {
+        "mode": "safe",
+        "case": "interrupted",
+        "point": "second-file",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "stopped": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 197889
+        },
+        "published_at_stop": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ]
+        },
+        "journal_at_stop": "f6ddf05936b8b5d6b6d02af97909b4c3ed955158b24640ca2a3247ebf9c26617",
+        "older": false,
+        "after": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "journal": "3f4ff2ad368745455e6ec08a37d296a51d584db9b5fe54acc5452698c1d748cf",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 197889
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "missing": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpb1y0yp6i\\archive\\sample.zip.002: Encrypted ZIP requires Safe mode or explicit authenticated AES Max-Space opt-in"
+          }
+        },
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "after": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "wrong": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmptyoz61j2\\archive\\sample.zip.002: Verify first failed for \"c.bin\": A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "after": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "damaged": {
+            "exit": 4,
+            "message": "ArcSafe: <lab>\\tmp17suj40l\\archive\\sample.zip.002: Verify first failed for \"c.bin\": Decoder could not verify the archive payload: Invalid authentication code, this could be due to an invalid password or errors in the data"
+          }
+        },
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "25ba55be5b669383fa31411ba4a86009af441922cbf948c02635e693accf5204",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "after": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "25ba55be5b669383fa31411ba4a86009af441922cbf948c02635e693accf5204",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "right",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "after": {
+          "sample.zip.001": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sample.zip.002": null,
+          "sample.zip.003": null,
+          "sample.zip.004": null
+        },
+        "journal": "90894c3e2bca3cb16c5ea29ca5eeefd323d6005600ce6bc68075a22b720ea27e",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "no_consent",
+        "point": null,
+        "refused": {
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: <lab>\\tmp_0rh7wtk\\archive\\sample.zip.002: Pass --yes to confirm permanent release of source archive data"
+          }
+        },
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "after": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "explicit",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "after": {
+          "sample.zip.001": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sample.zip.002": null,
+          "sample.zip.003": null,
+          "sample.zip.004": null
+        },
+        "journal": "b7d297bed675886c08e71293686adfc4c62d5038b3f189bb4310355057d43b25",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "interrupted",
+        "point": "BeforeTruncate",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "no_consent_resume": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data"
+          }
+        },
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "stopped": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "checkpoint": {
+          "completed": 0,
+          "done": false,
+          "index": 0,
+          "pending": "Published",
+          "recordedLength": 197889
+        },
+        "published_at_stop": {
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "journal_at_stop": "d78f8f8bf899ac9600c6d99f5e79e2dde50d351d01f6856c7e96afb3bbae4bfb",
+        "older": false,
+        "after": {
+          "sample.zip.001": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sample.zip.002": null,
+          "sample.zip.003": null,
+          "sample.zip.004": null
+        },
+        "journal": "b5deb72849ec404c1be76ba880dc0f95565d2db1d0138c9fc6b9dd5c8d090745",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "interrupted",
+        "point": "PartTruncated",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "no_consent_resume": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data"
+          }
+        },
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "stopped": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "checkpoint": {
+          "completed": 0,
+          "done": false,
+          "index": 0,
+          "pending": "Published",
+          "recordedLength": 197889
+        },
+        "published_at_stop": {
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "journal_at_stop": "ef1a114b6e0c382d22df77024ba6cc758d751d925b7bae9d0fa1ae3a977bf8dd",
+        "older": false,
+        "after": {
+          "sample.zip.001": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sample.zip.002": null,
+          "sample.zip.003": null,
+          "sample.zip.004": null
+        },
+        "journal": "b46a5268f2d1a4e8a073bf42620272badc24fd0a6fa4ed7ba17d9bf02381f7d7",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "interrupted",
+        "point": "CutRecorded",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "no_consent_resume": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data"
+          }
+        },
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "stopped": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "04e85aed5bff879d1a8888076b11e768affea5afac71fffad45aa7a30d82a5f9",
+          "sample.zip.004": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 131718
+        },
+        "published_at_stop": {
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "journal_at_stop": "556c96a82b3aad0e2db2fd9614117dc2ec346d43ff399221773d23601c3124a2",
+        "older": true,
+        "after": {
+          "sample.zip.001": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sample.zip.002": null,
+          "sample.zip.003": null,
+          "sample.zip.004": null
+        },
+        "journal": "2c86b544b3b337a5ebd53f800ae73ddf9c45fdccc8eed82cff9284a11f8c1c61",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "interrupted",
+        "point": "PartDeleted",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "no_consent_resume": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data"
+          }
+        },
+        "before": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "e3690bd8a2263d6cb0afa7e39667570872dff49c11f666878c3aff2c6afd0e67",
+          "sample.zip.004": "f92a48e450a878b178e71c764e2c36804d52db377029e101e0c62801e5973f38"
+        },
+        "stopped": {
+          "sample.zip.001": "e39e67d12c746c278a5445ef315e666715032852f0be432456784efb78fc70db",
+          "sample.zip.002": "86bb0c54e7d70f9831ac516bfbbb03d5fa46cbdc118af46488a977a2dcd3cb3f",
+          "sample.zip.003": "04e85aed5bff879d1a8888076b11e768affea5afac71fffad45aa7a30d82a5f9",
+          "sample.zip.004": null
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 131718
+        },
+        "published_at_stop": {
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "journal_at_stop": "4d20e86bc812973009925d6489bc2af663638723e14458c9225864ca71358fd6",
+        "older": false,
+        "after": {
+          "sample.zip.001": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sample.zip.002": null,
+          "sample.zip.003": null,
+          "sample.zip.004": null
+        },
+        "journal": "363ee28a17acce10d23275ece1c02bfaaaed856174cbfdceb76bcb743678b0ef",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      }
+    ],
+    "zip-crypto-split": [
+      {
+        "mode": "safe",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "missing_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "missing": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmptfif366o\\archive\\sample.zip.002: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "after": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "wrong_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpkzewpo9z\\archive\\sample.zip.002: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "after": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "journal": "66bc35f05a351517bf0495447ccda372d5810423eb31e1ad6c5f59e5ca46d78e",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "damaged_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Encrypted archive could not be verified: ZIP entry 2: Cannot verify payload for \"c.bin\": corrupt deflate stream: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "damaged": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpaluhkked\\archive\\sample.zip.002: Encrypted archive could not be verified: ZIP entry 2: Cannot verify payload for \"c.bin\": corrupt deflate stream: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "10ef703fe7b2af5aec90c150c1c9cda15e7cd298daaf787eeee4982230d92147",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "after": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "10ef703fe7b2af5aec90c150c1c9cda15e7cd298daaf787eeee4982230d92147",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "journal": "7c9ec3c05c721bc5a62b6c133304207070222edd46a12fced8ada1befae8ebd3",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "right",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "after": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "journal": "ab2b7bdaf925af7d0f98eea017af91bb17ed0666f8b3de8d7f88096182510367",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 197775
+        }
+      },
+      {
+        "mode": "safe",
+        "case": "interrupted",
+        "point": "second-file",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "stopped": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 197775
+        },
+        "published_at_stop": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ]
+        },
+        "journal_at_stop": "a6aacc442ec4bcf17216811c9019793bd86eb14be3fcc26768e543b372d5896e",
+        "older": false,
+        "after": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "journal": "c0b14c2845485125567d02f209a5909216a434d97a62fc2e3fa200346edc05a8",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 197775
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmp14ke6z8m\\archive\\sample.zip.002: Encrypted ZIP requires Safe mode: ZIP central and local header fields disagree or use unsupported flags"
+          }
+        },
+        "before": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "after": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpels0erba\\archive\\sample.zip.002: Encrypted ZIP requires Safe mode: ZIP central and local header fields disagree or use unsupported flags"
+          }
+        },
+        "before": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "after": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpc21y4uhi\\archive\\sample.zip.002: Encrypted ZIP requires Safe mode: ZIP central and local header fields disagree or use unsupported flags"
+          }
+        },
+        "before": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "10ef703fe7b2af5aec90c150c1c9cda15e7cd298daaf787eeee4982230d92147",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "after": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "10ef703fe7b2af5aec90c150c1c9cda15e7cd298daaf787eeee4982230d92147",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "right",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmp8tc8rpvr\\archive\\sample.zip.002: Encrypted ZIP requires Safe mode: ZIP central and local header fields disagree or use unsupported flags"
+          }
+        },
+        "before": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "after": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "explicit",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmp67q15b46\\archive\\sample.zip.002: Encrypted ZIP requires Safe mode: ZIP central and local header fields disagree or use unsupported flags"
+          }
+        },
+        "before": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "after": {
+          "sample.zip.001": "6c3a526db156fa6a7f7f2ad44551380dd35473ee102b361c522b44917c5d939e",
+          "sample.zip.002": "f155d451ac07dc0756edc7ae0827d98b523fa76d4652f712cff1fed9b62259ce",
+          "sample.zip.003": "77dcccb0cf24abf9a2a7d257911cfd60e29b85bea614c5d92b4cb1e955423d2e",
+          "sample.zip.004": "9d2f0e4fd6b1883760193df176ef1297753344385a9ae0a3510e1847bb70aaf5"
+        },
+        "journal": null,
+        "published": {}
+      }
+    ],
+    "7z-aes": [
+      {
+        "mode": "safe",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "missing_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "missing": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmp3i44y8_x\\archive\\sample.7z: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "after": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "wrong_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Cannot verify payload for \"a.bin\": A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpuuczfewo\\archive\\sample.7z: Cannot verify payload for \"a.bin\": A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "after": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "journal": "f81ec803f9e33d2cfd2de6fd8f8d4252898b77e006b96a3dad0fa421b7756b66",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "damaged_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Encrypted archive could not be verified: Cannot verify payload for \"b.bin\": ChecksumVerificationFailed: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "damaged": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpv4ng6l2k\\archive\\sample.7z: Encrypted archive could not be verified: Cannot verify payload for \"b.bin\": ChecksumVerificationFailed: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.7z": "f526499002e21e5c56e82b1b1cf44e399192778c6aab9f7f3eb7eff068ce4ca2"
+        },
+        "after": {
+          "sample.7z": "f526499002e21e5c56e82b1b1cf44e399192778c6aab9f7f3eb7eff068ce4ca2"
+        },
+        "journal": "bec8e3a3c784a2ce3636b108183b967bb57b73c6c5dfc89b6fa7b301100f55b5",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "right",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "after": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "journal": "156efd79571b7e72f78e18b398ad96adaf575823b31012e6f5174959533b4e09",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 198986
+        }
+      },
+      {
+        "mode": "safe",
+        "case": "interrupted",
+        "point": "second-file",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: Cannot verify payload for \"a.bin\": A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "stopped": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 198986
+        },
+        "published_at_stop": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ]
+        },
+        "journal_at_stop": "135c724fa7cf04c1a227a66b345ee8ca1ebc0f00f22fd57a029931e598b6872a",
+        "older": false,
+        "after": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "journal": "c5e9ef1f6528b74cc3b159ab295675eea756ba222001bd605daa2c2b54bf25b0",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 198986
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmp36cfdgj2\\archive\\sample.7z: Encrypted 7z requires Safe mode until authenticated independent release is verified"
+          }
+        },
+        "before": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "after": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpx5ti8lec\\archive\\sample.7z: Encrypted 7z requires Safe mode until authenticated independent release is verified"
+          }
+        },
+        "before": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "after": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpvv4i3bd7\\archive\\sample.7z: Encrypted 7z requires Safe mode until authenticated independent release is verified"
+          }
+        },
+        "before": {
+          "sample.7z": "f526499002e21e5c56e82b1b1cf44e399192778c6aab9f7f3eb7eff068ce4ca2"
+        },
+        "after": {
+          "sample.7z": "f526499002e21e5c56e82b1b1cf44e399192778c6aab9f7f3eb7eff068ce4ca2"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "right",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpbsm2v50x\\archive\\sample.7z: Encrypted 7z requires Safe mode until authenticated independent release is verified"
+          }
+        },
+        "before": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "after": {
+          "sample.7z": "0da74a8b196ffd58cac67edf383f2e91b515e9420eb22910d2af1e241fc0e522"
+        },
+        "journal": null,
+        "published": {}
+      }
+    ],
+    "7z-headers": [
+      {
+        "mode": "safe",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "missing_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "missing": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmplmibd5b9\\archive\\sample.7z: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "after": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "wrong_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: A valid archive password is required, or the encrypted data is damaged: MaybeBadPassword(Custom { kind: InvalidInput, error: \"range decoder first byte is not zero\" })"
+          },
+          "wrong": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpxw_dpl19\\archive\\sample.7z: A valid archive password is required, or the encrypted data is damaged: MaybeBadPassword(Custom { kind: InvalidInput, error: \"range decoder first byte is not zero\" })"
+          }
+        },
+        "before": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "after": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "damaged_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Encrypted archive could not be verified: Cannot verify payload for \"b.bin\": ChecksumVerificationFailed: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "damaged": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmplzgdf9yc\\archive\\sample.7z: Encrypted archive could not be verified: Cannot verify payload for \"b.bin\": ChecksumVerificationFailed: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.7z": "315486213c2e9c34c76085867ded56a3288aea45258d2d901491d013e433ebea"
+        },
+        "after": {
+          "sample.7z": "315486213c2e9c34c76085867ded56a3288aea45258d2d901491d013e433ebea"
+        },
+        "journal": "7d335c203581d8b102c9a86779ebe522f941244e9752536cdc98698fb9a961ec",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "right",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "after": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "journal": "30092562f7788a6b2431ce4b18b7ffeb81b1053e0d2b3a59ce5ea551d6375f1a",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 199024
+        }
+      },
+      {
+        "mode": "safe",
+        "case": "interrupted",
+        "point": "second-file",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged: MaybeBadPassword(Custom { kind: InvalidInput, error: \"range decoder first byte is not zero\" })"
+          }
+        },
+        "before": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "stopped": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 199024
+        },
+        "published_at_stop": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ]
+        },
+        "journal_at_stop": "4b8d192b58b0753103d31de091d0d30bd2e83cf24b4f906c9415aff3a1364963",
+        "older": false,
+        "after": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "journal": "c767fc5aeee7a7fa3fc5a6f315f5057acbcce76be6e59474550d3ddb824fdd9e",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 199024
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpwwrdw9ui\\archive\\sample.7z: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "after": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpwhoynp9m\\archive\\sample.7z: A valid archive password is required, or the encrypted data is damaged: MaybeBadPassword(Custom { kind: InvalidInput, error: \"range decoder first byte is not zero\" })"
+          }
+        },
+        "before": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "after": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpjl4l5e9m\\archive\\sample.7z: Encrypted 7z requires Safe mode until authenticated independent release is verified"
+          }
+        },
+        "before": {
+          "sample.7z": "315486213c2e9c34c76085867ded56a3288aea45258d2d901491d013e433ebea"
+        },
+        "after": {
+          "sample.7z": "315486213c2e9c34c76085867ded56a3288aea45258d2d901491d013e433ebea"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "right",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpbndx95xe\\archive\\sample.7z: Encrypted 7z requires Safe mode until authenticated independent release is verified"
+          }
+        },
+        "before": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "after": {
+          "sample.7z": "d42faf47239a909f3ace07b23e0e0a7f460c125baa95f632754a9123263f2a93"
+        },
+        "journal": null,
+        "published": {}
+      }
+    ],
+    "7z-split": [
+      {
+        "mode": "safe",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "missing_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Cannot read the complete volume set. A final part may be missing or damaged: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "missing": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpebujwr1n\\archive\\sample.7z.002: Cannot read the complete volume set. A final part may be missing or damaged: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "after": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "wrong_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Cannot read the complete volume set. A final part may be missing or damaged: A valid archive password is required, or the encrypted data is damaged: MaybeBadPassword(Custom { kind: InvalidInput, error: \"range decoder first byte is not zero\" })"
+          },
+          "wrong": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpcq9dfsad\\archive\\sample.7z.002: Cannot read the complete volume set. A final part may be missing or damaged: A valid archive password is required, or the encrypted data is damaged: MaybeBadPassword(Custom { kind: InvalidInput, error: \"range decoder first byte is not zero\" })"
+          }
+        },
+        "before": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "after": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "damaged_verify": {
+            "exit": 1,
+            "message": "ArcSafe: Could not verify the archive: Cannot verify payload for \"c.bin\": dist overflow"
+          },
+          "damaged": {
+            "exit": 1,
+            "message": "ArcSafe: <lab>\\tmpcm2rzzk2\\archive\\sample.7z.002: Cannot verify payload for \"c.bin\": dist overflow"
+          }
+        },
+        "before": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "c59e6e5a4bdb443b728f0778b10e70b72a301d307c715ef767616dfd07b77ee5",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "after": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "c59e6e5a4bdb443b728f0778b10e70b72a301d307c715ef767616dfd07b77ee5",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "journal": "944eea5d9cf8d53ae462d6d83e6636fe3647b825a362171e4cb9438d51708d85",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "right",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "after": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "journal": "998f757c2651e79227d3e7a12b4cd94eb248930b285e2631463f6d1846cc62c6",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 199024
+        }
+      },
+      {
+        "mode": "safe",
+        "case": "interrupted",
+        "point": "second-file",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: Cannot read the complete volume set. A final part may be missing or damaged: A valid archive password is required, or the encrypted data is damaged: MaybeBadPassword(Custom { kind: InvalidInput, error: \"range decoder first byte is not zero\" })"
+          }
+        },
+        "before": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "stopped": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 199024
+        },
+        "published_at_stop": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ]
+        },
+        "journal_at_stop": "f60daa057520e2d24e62d79a415a8b2afc9ac3a10322ea51f3c964df51f8440b",
+        "older": false,
+        "after": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "journal": "b69e29a1613cb6649c5fe1adc0b8a03a4933cb321e2a6d3d35dfb099274114bf",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 199024
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpgophklsi\\archive\\sample.7z.002: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "after": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmp2dz3_wp9\\archive\\sample.7z.002: Cannot read the complete volume set. A final part may be missing or damaged: A valid archive password is required, or the encrypted data is damaged: MaybeBadPassword(Custom { kind: InvalidInput, error: \"range decoder first byte is not zero\" })"
+          }
+        },
+        "before": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "after": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmp5e0bzpps\\archive\\sample.7z.002: Max-Space is unavailable for this split layout or build"
+          }
+        },
+        "before": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "c59e6e5a4bdb443b728f0778b10e70b72a301d307c715ef767616dfd07b77ee5",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "after": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "c59e6e5a4bdb443b728f0778b10e70b72a301d307c715ef767616dfd07b77ee5",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "right",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpgirhhlkr\\archive\\sample.7z.002: Max-Space is unavailable for this split layout or build"
+          }
+        },
+        "before": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "after": {
+          "sample.7z.001": "0fe7daf8a35142ed81712261b615e71aafa8cea1afa7489f5d9530045cbb2a85",
+          "sample.7z.002": "99a03ca429b0d6c41b7da2fbf65e1393496a79117b4587673a968c7f6997223e",
+          "sample.7z.003": "b47ed7bdfcdff71408f1d7e03b8295846af100ed45b44bf4c1073b4f84380528",
+          "sample.7z.004": "792669faae8ee56152ef57eaf9775d4353525908263d073938cf84247eff565b"
+        },
+        "journal": null,
+        "published": {}
+      }
+    ],
+    "rar-aes": [
+      {
+        "mode": "safe",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "missing_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "missing": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpvcge30e3\\archive\\sample.rar: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "after": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "wrong_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Cannot index RAR headers: at archive offset 0x19: wrong password or corrupt encrypted data: wrong password or corrupt encrypted data"
+          },
+          "wrong": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmp4arzws_x\\archive\\sample.rar: Cannot index RAR headers: at archive offset 0x19: wrong password or corrupt encrypted data: wrong password or corrupt encrypted data"
+          }
+        },
+        "before": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "after": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "damaged_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Encrypted archive could not be verified: Cannot verify payload for \"b.bin\": while verifying entry 'b.bin': checksum mismatch: expected 0xa43eac64, got 0xb156f47c: checksum mismatch: expected 0xa43eac64, got 0xb156f47c: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "damaged": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpanxl5bff\\archive\\sample.rar: Encrypted archive could not be verified: Cannot verify payload for \"b.bin\": while verifying entry 'b.bin': checksum mismatch: expected 0xa43eac64, got 0xb156f47c: checksum mismatch: expected 0xa43eac64, got 0xb156f47c: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.rar": "9bd6d491c276d60b39e683a5bf8161efb68404258671c1506f50392468e6d208"
+        },
+        "after": {
+          "sample.rar": "9bd6d491c276d60b39e683a5bf8161efb68404258671c1506f50392468e6d208"
+        },
+        "journal": "5984a90080eb6dbf94ca78293a4aa2d163b83e5d2e5e4d47632816000c2a138b",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "right",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "after": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "journal": "9164bd84fbf3a543d02dd3967f140023a61b73fa0e9b4e26b8719d8aea4fc1d6",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 246382
+        }
+      },
+      {
+        "mode": "safe",
+        "case": "interrupted",
+        "point": "second-file",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: Cannot index RAR headers: at archive offset 0x19: wrong password or corrupt encrypted data: wrong password or corrupt encrypted data"
+          }
+        },
+        "before": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "stopped": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 246382
+        },
+        "published_at_stop": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ]
+        },
+        "journal_at_stop": "0a7add2ca25e8aa7577c493544b162cd249b77efa92d5192f9a35f68856e6d1e",
+        "older": false,
+        "after": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "journal": "0dfec365c1224c0624110443de795dcc4e3f72b54e71826782ce1f360085e1b8",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 246382
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpr1i94r_8\\archive\\sample.rar: Encrypted RAR requires Safe mode until authenticated independent release is verified"
+          }
+        },
+        "before": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "after": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpelsvaeum\\archive\\sample.rar: Cannot index RAR headers: at archive offset 0x19: wrong password or corrupt encrypted data: wrong password or corrupt encrypted data"
+          }
+        },
+        "before": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "after": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpy4x3cshi\\archive\\sample.rar: Encrypted RAR requires Safe mode until authenticated independent release is verified"
+          }
+        },
+        "before": {
+          "sample.rar": "9bd6d491c276d60b39e683a5bf8161efb68404258671c1506f50392468e6d208"
+        },
+        "after": {
+          "sample.rar": "9bd6d491c276d60b39e683a5bf8161efb68404258671c1506f50392468e6d208"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "right",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmp9f62j__o\\archive\\sample.rar: Encrypted RAR requires Safe mode until authenticated independent release is verified"
+          }
+        },
+        "before": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "after": {
+          "sample.rar": "42a872b3094a3f0b2d192d9a3e71266c02596219578b6d98a30fd0613076cd70"
+        },
+        "journal": null,
+        "published": {}
+      }
+    ],
+    "rar-headers": [
+      {
+        "mode": "safe",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "missing_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Cannot index RAR headers: a password is required"
+          },
+          "missing": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmp22vp9ukt\\archive\\sample.rar: Cannot index RAR headers: a password is required"
+          }
+        },
+        "before": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "after": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "wrong_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Cannot index RAR headers: wrong password or corrupt encrypted data"
+          },
+          "wrong": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpujw_vvan\\archive\\sample.rar: Cannot index RAR headers: wrong password or corrupt encrypted data"
+          }
+        },
+        "before": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "after": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "damaged_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Encrypted archive could not be verified: Cannot verify payload for \"b.bin\": while verifying entry 'b.bin': checksum mismatch: expected 0x90d5899d, got 0xedaaefc0: checksum mismatch: expected 0x90d5899d, got 0xedaaefc0: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "damaged": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpiy74qmb8\\archive\\sample.rar: Encrypted archive could not be verified: Cannot verify payload for \"b.bin\": while verifying entry 'b.bin': checksum mismatch: expected 0x90d5899d, got 0xedaaefc0: checksum mismatch: expected 0x90d5899d, got 0xedaaefc0: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.rar": "677312a0c67f93e32a8912cb4c0490d06636175d92e0acb3345e0e8e7d2361aa"
+        },
+        "after": {
+          "sample.rar": "677312a0c67f93e32a8912cb4c0490d06636175d92e0acb3345e0e8e7d2361aa"
+        },
+        "journal": "36e53e135f0d7a85b7f74ebf1668b8fe9bce4c7c69e7ad6c30444a94ac0639c8",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "right",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "after": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "journal": "36d9e02e0f39cf84399ec0fb2aacdcecbc9de94cd555dae49400ccd331e91d3d",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 246686
+        }
+      },
+      {
+        "mode": "safe",
+        "case": "interrupted",
+        "point": "second-file",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: Cannot index RAR headers: wrong password or corrupt encrypted data"
+          }
+        },
+        "before": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "stopped": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 246686
+        },
+        "published_at_stop": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ]
+        },
+        "journal_at_stop": "8f52b95e6875622dcbfb4585a5c91a3a6cb40c3e023dc26fcb38a8d497fe2347",
+        "older": false,
+        "after": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "journal": "46444d18fb1abd39e12c7b1bee03b6438cc189972d01b82475d385eae5594866",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 246686
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmp23m79798\\archive\\sample.rar: Cannot index RAR headers: a password is required"
+          }
+        },
+        "before": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "after": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpi194qi0d\\archive\\sample.rar: Cannot index RAR headers: wrong password or corrupt encrypted data"
+          }
+        },
+        "before": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "after": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmp0k7o24vj\\archive\\sample.rar: Encrypted RAR requires Safe mode until authenticated independent release is verified"
+          }
+        },
+        "before": {
+          "sample.rar": "677312a0c67f93e32a8912cb4c0490d06636175d92e0acb3345e0e8e7d2361aa"
+        },
+        "after": {
+          "sample.rar": "677312a0c67f93e32a8912cb4c0490d06636175d92e0acb3345e0e8e7d2361aa"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "right",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpl_a75k1b\\archive\\sample.rar: Encrypted RAR requires Safe mode until authenticated independent release is verified"
+          }
+        },
+        "before": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "after": {
+          "sample.rar": "92052eef74b04891a5992ba6a3f34c56a021f64bd69a65e086b546729c0c5d5f"
+        },
+        "journal": null,
+        "published": {}
+      }
+    ],
+    "rar-split": [
+      {
+        "mode": "safe",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "missing_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Cannot read the complete volume set. A final part may be missing or damaged: Cannot read RAR volume 1: a password is required"
+          },
+          "missing": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpjxzeckhz\\other folder\\sample.part2.rar: Cannot read the complete volume set. A final part may be missing or damaged: Cannot read RAR volume 1: a password is required"
+          }
+        },
+        "before": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "after": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "wrong_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Cannot read the complete volume set. A final part may be missing or damaged: Cannot read RAR volume 1: wrong password or corrupt encrypted data"
+          },
+          "wrong": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpb3894nxi\\other folder\\sample.part2.rar: Cannot read the complete volume set. A final part may be missing or damaged: Cannot read RAR volume 1: wrong password or corrupt encrypted data"
+          }
+        },
+        "before": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "after": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "damaged_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Encrypted archive could not be verified: while extracting entry 'b.bin': checksum mismatch: expected 0x90d5899d, got 0x66ccaf35: checksum mismatch: expected 0x90d5899d, got 0x66ccaf35: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "damaged": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpllnjw_yf\\other folder\\sample.part2.rar: Encrypted archive could not be verified: while extracting entry 'b.bin': checksum mismatch: expected 0x90d5899d, got 0x66ccaf35: checksum mismatch: expected 0x90d5899d, got 0x66ccaf35: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "395896de98ccc259e0fcc54e98da093af65c9819458d35d957f491f3e32de563",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "after": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "395896de98ccc259e0fcc54e98da093af65c9819458d35d957f491f3e32de563",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "journal": "5b1249c7905d4a729d77bd711e61f5980c74c7f5cb8d5b9deaf47c655fd252b9",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "right",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "after": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "journal": "83f35ba61097dc0a195f2b9f4f2c70205a1f19ebb1d0898e27128f3968ff7aa6",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 248014
+        }
+      },
+      {
+        "mode": "safe",
+        "case": "interrupted",
+        "point": "second-file",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: Cannot read the complete volume set. A final part may be missing or damaged: Cannot read RAR volume 1: wrong password or corrupt encrypted data"
+          }
+        },
+        "before": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "stopped": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 248014
+        },
+        "published_at_stop": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ]
+        },
+        "journal_at_stop": "ebb590ddecf2ac17a2db2aa2c02ce66e16b30d8c3bf69ae878836ad2b2c3faf3",
+        "older": false,
+        "after": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "journal": "a4d474aaac1c915b80d7dcb1118ab2de1212b06d1a77f9f38deea9942ab8447b",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 248014
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpj5eky2x1\\other folder\\sample.part2.rar: Cannot read the complete volume set. A final part may be missing or damaged: Cannot read RAR volume 1: a password is required"
+          }
+        },
+        "before": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "after": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmp8vvblx4w\\other folder\\sample.part2.rar: Cannot read the complete volume set. A final part may be missing or damaged: Cannot read RAR volume 1: wrong password or corrupt encrypted data"
+          }
+        },
+        "before": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "after": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpijwrwp8r\\other folder\\sample.part2.rar: Max-Space is unavailable for this split layout or build"
+          }
+        },
+        "before": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "395896de98ccc259e0fcc54e98da093af65c9819458d35d957f491f3e32de563",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "after": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "395896de98ccc259e0fcc54e98da093af65c9819458d35d957f491f3e32de563",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "right",
+        "point": null,
+        "refused": {
+          "unsupported": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpm6mz8kse\\other folder\\sample.part2.rar: Max-Space is unavailable for this split layout or build"
+          }
+        },
+        "before": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "after": {
+          "sample.part1.rar": "a12b08790901fc3e642049a9467e9ed40549a68ab3efe4cc5e358926f5fd21ff",
+          "sample.part2.rar": "42f94e1902af1f741a636a6f511776f8b0380a91d42776f09d9fde87fa54ff1a",
+          "sample.part3.rar": "62a1c36503382512d06600e6debfbffac45395b1cba71adaf82779315fce764a",
+          "sample.part4.rar": "360278a970b76c1488fa34c91188f558a9c76af6c15a612c3c1cb0d445a7130e"
+        },
+        "journal": null,
+        "published": {}
+      }
+    ],
+    "zip-aes-stored": [
+      {
+        "mode": "safe",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "missing_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "missing": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmprekeja6t\\archive\\sample.zip: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "after": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "wrong_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmp597kncy7\\archive\\sample.zip: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "after": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "journal": "81b6cc3fd009cfdd480dfa6838a624c1c5f5e0d11341f186f0d4f7cef974a988",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "damaged_verify": {
+            "exit": 5,
+            "message": "ArcSafe: Could not verify the archive: Encrypted archive could not be verified: ZIP entry 1: Cannot verify payload for \"b.bin\": Invalid authentication code, this could be due to an invalid password or errors in the data: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "damaged": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmpbyj2go53\\archive\\sample.zip: Encrypted archive could not be verified: ZIP entry 1: Cannot verify payload for \"b.bin\": Invalid authentication code, this could be due to an invalid password or errors in the data: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip": "c04fa504cdd1c6b882859589a1fb9fa6e433905db255c782908fb4248fad7bc6"
+        },
+        "after": {
+          "sample.zip": "c04fa504cdd1c6b882859589a1fb9fa6e433905db255c782908fb4248fad7bc6"
+        },
+        "journal": "bc85de0ebf4b858c97f078a22d98893da4f41febccf9f9fcb3a19a4254ac09c9",
+        "published": {}
+      },
+      {
+        "mode": "safe",
+        "case": "right",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "after": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "journal": "7389adc99f9dc901893398f0a532c22db5acfebda93828dbf81b37bf311b699d",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 246298
+        }
+      },
+      {
+        "mode": "safe",
+        "case": "interrupted",
+        "point": "second-file",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "stopped": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 246298
+        },
+        "published_at_stop": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ]
+        },
+        "journal_at_stop": "b95278d591f6d28e03e46e0dc20330018d555025af20e54d7ede5f84f5567281",
+        "older": false,
+        "after": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "journal": "4911ebaed503f90f53274ad1884b200dcb1461d4c5fe9618cf7fa0481fc1bed1",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 246298
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "missing",
+        "point": null,
+        "refused": {
+          "missing": {
+            "exit": 6,
+            "message": "ArcSafe: <lab>\\tmpgtxis3y_\\archive\\sample.zip: Encrypted ZIP requires Safe mode or explicit authenticated AES Max-Space opt-in"
+          }
+        },
+        "before": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "after": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "wrong",
+        "point": null,
+        "refused": {
+          "wrong": {
+            "exit": 5,
+            "message": "ArcSafe: <lab>\\tmp7cnp65h2\\archive\\sample.zip: Verify first failed for \"c.bin\": A valid archive password is required, or the encrypted data is damaged"
+          }
+        },
+        "before": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "after": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "damaged",
+        "point": null,
+        "refused": {
+          "damaged": {
+            "exit": 4,
+            "message": "ArcSafe: <lab>\\tmpbgex8l7i\\archive\\sample.zip: Verify first failed for \"b.bin\": Decoder could not verify the archive payload: Invalid authentication code, this could be due to an invalid password or errors in the data"
+          }
+        },
+        "before": {
+          "sample.zip": "c04fa504cdd1c6b882859589a1fb9fa6e433905db255c782908fb4248fad7bc6"
+        },
+        "after": {
+          "sample.zip": "c04fa504cdd1c6b882859589a1fb9fa6e433905db255c782908fb4248fad7bc6"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "right",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "after": {
+          "sample.zip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "journal": "139f7adab9daaf33693e13de8ff4b7e7bfeec85b278d8f087a15cd5aa31c284d",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "no_consent",
+        "point": null,
+        "refused": {
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: <lab>\\tmp5yj8eui6\\archive\\sample.zip: Pass --yes to confirm permanent release of source archive data"
+          }
+        },
+        "before": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "after": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "journal": null,
+        "published": {}
+      },
+      {
+        "mode": "max-space",
+        "case": "explicit",
+        "point": null,
+        "refused": {},
+        "before": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "after": {
+          "sample.zip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "journal": "aa5c1e3991d8751b803fa62bb84941e5cf558518c8ca39bd4fa5454c8c64f8ae",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "interrupted",
+        "point": "BeforeTruncate",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "no_consent_resume": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data"
+          }
+        },
+        "before": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "stopped": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "checkpoint": {
+          "completed": 0,
+          "done": false,
+          "index": 0,
+          "pending": "Published",
+          "recordedLength": 246298
+        },
+        "published_at_stop": {
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "journal_at_stop": "d3c09149354249e3209bbd3e4c8a4d34acffb0f403205ba3dff52a6a981784db",
+        "older": false,
+        "after": {
+          "sample.zip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "journal": "ca404082ab1253f28b1073325b67330af4c47b7165c58ded0ec6006d88c2cefb",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "interrupted",
+        "point": "Truncated",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "no_consent_resume": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data"
+          }
+        },
+        "before": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "stopped": {
+          "sample.zip": "4ee5b0b5ab85d58372b8dd2d0e89858570f5896c3fe526ada8618348701980a0"
+        },
+        "checkpoint": {
+          "completed": 0,
+          "done": false,
+          "index": 0,
+          "pending": "Published",
+          "recordedLength": 246298
+        },
+        "published_at_stop": {
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "journal_at_stop": "6701785066fc6f88836fd24b80c6be23b882d667f4033e1a852e546e350ce8d5",
+        "older": false,
+        "after": {
+          "sample.zip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "journal": "cd4f414a5f19f3dbc1302e8194ef70f3a8a1df757e24bb218eeaed47f63ef35a",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      },
+      {
+        "mode": "max-space",
+        "case": "interrupted",
+        "point": "CutRecorded",
+        "refused": {
+          "missing_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "wrong_resume": {
+            "exit": 5,
+            "message": "ArcSafe: A valid archive password is required, or the encrypted data is damaged"
+          },
+          "no_consent_resume": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data"
+          }
+        },
+        "before": {
+          "sample.zip": "fd3feb6548ba2b59dc89f9c9445fa7ce63b2cc673d51643f05b51023bd574b22"
+        },
+        "stopped": {
+          "sample.zip": "4ee5b0b5ab85d58372b8dd2d0e89858570f5896c3fe526ada8618348701980a0"
+        },
+        "checkpoint": {
+          "completed": 1,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 163988
+        },
+        "published_at_stop": {
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "journal_at_stop": "e3167f869a3c83b5b6fe6a31f59637e67cb40b258892d7956af642310601592b",
+        "older": true,
+        "after": {
+          "sample.zip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "journal": "46af58ed3609c0b2fdf188c8c3468e58aabadc210ea0ec664b5af54a6ca035cc",
+        "published": {
+          "a.bin": [
+            65536,
+            "4e61339b7c7db85673968b81c4fbba40a4e60003fb55babc9ad61ed208eeae98"
+          ],
+          "b.bin": [
+            98304,
+            "f38c6c7d2798f4feb98d9461fa4ad87999ae6a98dbea373038dec34106c60819"
+          ],
+          "c.bin": [
+            81920,
+            "ba5a0a148f00bb1c6e4c226f1bd18bad524ee4d3613f143fc1e4d13fc7d45067"
+          ]
+        },
+        "final": {
+          "completed": 3,
+          "done": true,
+          "index": null,
+          "pending": null,
+          "recordedLength": 0
+        }
+      }
+    ]
+  },
+  "scans": {
+    "stdout": 342,
+    "stderr": 342,
+    "timings": 169,
+    "journal": 322,
+    "recovery_json": 59,
+    "process_log": 21,
+    "report": 1
+  }
+}
