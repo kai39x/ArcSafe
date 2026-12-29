@@ -1,3 +1,6 @@
 /target
 *.swp
 .DS_Store
+/crates/*/.tmp*/
+__pycache__/
+/lab/performance/baselines/
