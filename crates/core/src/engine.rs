@@ -1320,17 +1320,20 @@ fn run_measured(
     let baseline = parent
         .as_ref()
         .filter(|_| journal.plan.mode == Mode::MaxSpace)
-        .and_then(|path| fs2::available_space(path).ok());
+        .and_then(|path| space::sample_available(path));
     let sampling = parent.zip(baseline);
     let profiling = profile::enabled();
     if sampling.is_none() && !profiling {
         return run(source, volumes, journal, password, observer, hook);
     }
     let low = Cell::new(sampling.as_ref().map_or(0, |(_, baseline)| *baseline));
-    let sample = || {
+    let sample = |reason| {
         let (parent, baseline) = sampling.as_ref()?;
+        if profiling {
+            profile::count(reason, 1);
+        }
         let _timing = profile::span(Stage::SpaceSample);
-        let available_bytes = fs2::available_space(parent).ok()?;
+        let available_bytes = space::sample_available(parent)?;
         low.set(low.get().min(available_bytes));
         Some(crate::SpaceSample {
             available_bytes,
@@ -1348,7 +1351,12 @@ fn run_measured(
                 && (last.elapsed() >= Duration::from_millis(250)
                     || matches!(event, Event::Finished))
             {
-                if let Some(sample) = sample() {
+                let reason = if matches!(event, Event::Finished) {
+                    "sample_finished"
+                } else {
+                    "sample_periodic"
+                };
+                if let Some(sample) = sample(reason) {
                     observer(Event::SpaceSample(sample))?;
                 }
                 last = Instant::now();
@@ -1359,15 +1367,16 @@ fn run_measured(
             observer(event)
         },
         &mut |point| {
-            if matches!(
-                point,
-                Boundary::StageSynced
-                    | Boundary::StreamChunkReady
-                    | Boundary::SolidReady
-                    | Boundary::BeforeTruncate
-                    | Boundary::BeforeHole
-            ) {
-                sample();
+            let reason = match point {
+                Boundary::StageSynced => Some("sample_stage_synced"),
+                Boundary::StreamChunkReady => Some("sample_stream_ready"),
+                Boundary::SolidReady => Some("sample_solid_ready"),
+                Boundary::BeforeTruncate => Some("sample_before_truncate"),
+                Boundary::BeforeHole => Some("sample_before_hole"),
+                _ => None,
+            };
+            if let Some(reason) = reason {
+                sample(reason);
             }
             if profiling {
                 profile::checkpoint(point);

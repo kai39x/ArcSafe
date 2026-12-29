@@ -2231,3 +2231,99 @@ fn staged_volume_is_per_handle_and_requires_a_known_output() -> Result<()> {
     options.check_keep_free_with(size, false, || query.query())?;
     Ok(())
 }
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn sampling_cancel_before_release_keeps_source_and_resumes() -> Result<()> {
+    let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    let data = vec![23; 512 * 1024];
+    fixture::zip(&job.archive, &[("payload", &data)], false, false, None)?;
+    let original = fs::read(&job.archive)?;
+    let mut synced = false;
+    let error = extract_checked_with_checkpoints(
+        &job,
+        &plan::plan(&job)?,
+        true,
+        None,
+        |event| {
+            ensure!(!matches!(event, Event::SpaceSample(_)), "Cancel on sample");
+            Ok(())
+        },
+        |point| {
+            if point == Boundary::StageWriting {
+                std::thread::sleep(std::time::Duration::from_millis(260));
+            }
+            synced |= point == Boundary::StageSynced;
+            Ok(())
+        },
+    )
+    .unwrap_err();
+    assert!(format!("{error:#}").contains("Cancel on sample"));
+    assert!(!synced && !job.output.join("payload").exists());
+    assert_eq!(fs::read(&job.archive)?, original);
+    let journal = job.journal.as_deref().unwrap();
+    assert!(resume(journal, false, None, |_| Ok(())).is_err());
+    assert_eq!(fs::read(&job.archive)?, original);
+    resume(journal, true, None, |_| Ok(()))?;
+    assert_eq!(fs::read(job.output.join("payload"))?, data);
+    assert!(journal_status(journal)?.done);
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn sampling_restarts_after_wait_and_preserves_event_order() -> Result<()> {
+    let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    fixture::zip(&job.archive, ITEMS, false, false, None)?;
+    let options = plan::ExtractionOptions {
+        wait_for_space: true,
+        ..Default::default()
+    };
+    let mut injected = false;
+    let mut events = Vec::new();
+    let mut sampled = false;
+    extract_checked_with_checkpoints(
+        &job,
+        &plan::plan_with_options(&job, options)?,
+        true,
+        None,
+        |event| {
+            match event {
+                Event::Journal(_) => {
+                    sampled = false;
+                    events.push("open");
+                }
+                Event::WaitingForSpace { required, .. } => {
+                    assert_eq!(required, Some(1));
+                    events.push("wait");
+                }
+                Event::SpaceAvailable => events.push("available"),
+                Event::SpaceSample(_) => sampled = true,
+                Event::Finished => {
+                    assert!(sampled);
+                    events.push("done");
+                }
+                _ => {}
+            }
+            Ok(())
+        },
+        |point| {
+            if point == Boundary::StageSynced && !injected {
+                injected = true;
+                return Err(Refusal::new(
+                    RefusalKind::OutputSpace {
+                        available: 0,
+                        required: 1,
+                    },
+                    "Injected space failure",
+                )
+                .into());
+            }
+            Ok(())
+        },
+    )?;
+    assert_eq!(events, ["open", "wait", "available", "open", "done"]);
+    verify_two(&job)
+}

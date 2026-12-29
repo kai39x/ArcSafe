@@ -1,0 +1,358 @@
+{
+  "recoveries": [
+    {
+      "writer": "baseline",
+      "point": "pressure",
+      "stop": {
+        "exit": 3,
+        "free": 223357378560,
+        "reserve": 223398809600,
+        "written": 131072
+      },
+      "retained": {
+        "bytes": 4194506,
+        "sha256": "691e435daa14553ccb2dd616541c5e4a824821a557a005e4def4816104f7ba38"
+      },
+      "verified": 2,
+      "final": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "writer": "baseline",
+      "point": "StageWriting",
+      "stop": {
+        "exit": 1,
+        "checkpoints": [
+          "CHECKPOINT 1 JournalCreated",
+          "CHECKPOINT 1 StageWriting"
+        ]
+      },
+      "retained": {
+        "bytes": 4194506,
+        "sha256": "691e435daa14553ccb2dd616541c5e4a824821a557a005e4def4816104f7ba38"
+      },
+      "verified": 2,
+      "final": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "writer": "baseline",
+      "point": "StageSynced",
+      "stop": {
+        "exit": 1,
+        "checkpoints": [
+          "CHECKPOINT 1 JournalCreated",
+          "CHECKPOINT 1 StageWriting",
+          "CHECKPOINT 1 StageSynced"
+        ]
+      },
+      "retained": {
+        "bytes": 4194506,
+        "sha256": "691e435daa14553ccb2dd616541c5e4a824821a557a005e4def4816104f7ba38"
+      },
+      "verified": 2,
+      "final": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "writer": "baseline",
+      "point": "BeforeTruncate",
+      "stop": {
+        "exit": 1,
+        "checkpoints": [
+          "CHECKPOINT 1 JournalCreated",
+          "CHECKPOINT 1 StageWriting",
+          "CHECKPOINT 1 StageSynced",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 Staged",
+          "CHECKPOINT 1 Renamed",
+          "CHECKPOINT 1 DirectoriesSynced",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 Published",
+          "CHECKPOINT 1 BeforeTruncate"
+        ]
+      },
+      "retained": {
+        "bytes": 4194506,
+        "sha256": "691e435daa14553ccb2dd616541c5e4a824821a557a005e4def4816104f7ba38"
+      },
+      "verified": 2,
+      "final": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "writer": "baseline",
+      "point": "Truncated",
+      "stop": {
+        "exit": 1,
+        "checkpoints": [
+          "CHECKPOINT 1 JournalCreated",
+          "CHECKPOINT 1 StageWriting",
+          "CHECKPOINT 1 StageSynced",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 Staged",
+          "CHECKPOINT 1 Renamed",
+          "CHECKPOINT 1 DirectoriesSynced",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 Published",
+          "CHECKPOINT 1 BeforeTruncate",
+          "CHECKPOINT 1 Truncated"
+        ]
+      },
+      "retained": {
+        "bytes": 2097189,
+        "sha256": "4d976c2fd0d84ec2513de582429c87946c77d740bd4fd9f80f640393c676d491"
+      },
+      "verified": 2,
+      "final": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "writer": "candidate",
+      "point": "pressure",
+      "stop": {
+        "exit": 3,
+        "free": 223361933312,
+        "reserve": 223398776832,
+        "written": 131072
+      },
+      "retained": {
+        "bytes": 4194506,
+        "sha256": "691e435daa14553ccb2dd616541c5e4a824821a557a005e4def4816104f7ba38"
+      },
+      "verified": 2,
+      "final": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "writer": "candidate",
+      "point": "StageWriting",
+      "stop": {
+        "exit": 1,
+        "checkpoints": [
+          "CHECKPOINT 1 JournalCreated",
+          "CHECKPOINT 1 StageWriting"
+        ]
+      },
+      "retained": {
+        "bytes": 4194506,
+        "sha256": "691e435daa14553ccb2dd616541c5e4a824821a557a005e4def4816104f7ba38"
+      },
+      "verified": 2,
+      "final": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "writer": "candidate",
+      "point": "StageSynced",
+      "stop": {
+        "exit": 1,
+        "checkpoints": [
+          "CHECKPOINT 1 JournalCreated",
+          "CHECKPOINT 1 StageWriting",
+          "CHECKPOINT 1 StageSynced"
+        ]
+      },
+      "retained": {
+        "bytes": 4194506,
+        "sha256": "691e435daa14553ccb2dd616541c5e4a824821a557a005e4def4816104f7ba38"
+      },
+      "verified": 2,
+      "final": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "writer": "candidate",
+      "point": "BeforeTruncate",
+      "stop": {
+        "exit": 1,
+        "checkpoints": [
+          "CHECKPOINT 1 JournalCreated",
+          "CHECKPOINT 1 StageWriting",
+          "CHECKPOINT 1 StageSynced",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 Staged",
+          "CHECKPOINT 1 Renamed",
+          "CHECKPOINT 1 DirectoriesSynced",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 Published",
+          "CHECKPOINT 1 BeforeTruncate"
+        ]
+      },
+      "retained": {
+        "bytes": 4194506,
+        "sha256": "691e435daa14553ccb2dd616541c5e4a824821a557a005e4def4816104f7ba38"
+      },
+      "verified": 2,
+      "final": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "writer": "candidate",
+      "point": "Truncated",
+      "stop": {
+        "exit": 1,
+        "checkpoints": [
+          "CHECKPOINT 1 JournalCreated",
+          "CHECKPOINT 1 StageWriting",
+          "CHECKPOINT 1 StageSynced",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 Staged",
+          "CHECKPOINT 1 Renamed",
+          "CHECKPOINT 1 DirectoriesSynced",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 Published",
+          "CHECKPOINT 1 BeforeTruncate",
+          "CHECKPOINT 1 Truncated"
+        ]
+      },
+      "retained": {
+        "bytes": 2097189,
+        "sha256": "4d976c2fd0d84ec2513de582429c87946c77d740bd4fd9f80f640393c676d491"
+      },
+      "verified": 2,
+      "final": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "limits": {
+    "baseline": [
+      {
+        "case": "stored",
+        "mode": "safe",
+        "above": 75526144,
+        "trials": [
+          {
+            "budget": 71331840,
+            "exit": 3
+          },
+          {
+            "budget": 79720448,
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "case": "deflate",
+        "mode": "safe",
+        "above": 59002880,
+        "trials": [
+          {
+            "budget": 54808576,
+            "exit": 3
+          },
+          {
+            "budget": 63197184,
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "case": "deflate",
+        "mode": "max-space",
+        "above": 35864576,
+        "trials": [
+          {
+            "budget": 31670272,
+            "exit": 3
+          },
+          {
+            "budget": 40058880,
+            "exit": 0
+          }
+        ]
+      }
+    ],
+    "candidate": [
+      {
+        "case": "stored",
+        "mode": "safe",
+        "above": 75526144,
+        "trials": [
+          {
+            "budget": 71331840,
+            "exit": 3
+          },
+          {
+            "budget": 79720448,
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "case": "deflate",
+        "mode": "safe",
+        "above": 59002880,
+        "trials": [
+          {
+            "budget": 54808576,
+            "exit": 3
+          },
+          {
+            "budget": 63197184,
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "case": "deflate",
+        "mode": "max-space",
+        "above": 35864576,
+        "trials": [
+          {
+            "budget": 31670272,
+            "exit": 3
+          },
+          {
+            "budget": 40058880,
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  }
+}
