@@ -1,0 +1,11 @@
+{"cli": {"bytes": 14220288, "sha256": "49e9f8213227255d895aae0643e085907146fe167e9572b0475f52908798e0be"}, "helper": {"bytes": 9082880, "sha256": "e2df15c5f5c09f998cd8d61bd37c3e73b8a8d402cddea2dfc9f64da135ccfabd"}, "old": {"bytes": 14203392, "sha256": "9111a52f5cf4cfd22f9f5ca135aef7b63d250003636e4106e127c39978cc9d71"}}
+{"test": "max-space", "index": 23, "point": "CutRecorded", "prefix": 4133, "checked": 1, "refused_change": "source", "verified": 2}
+{"test": "max-space", "index": 23, "point": "CutRecorded", "prefix": 4133, "checked": 1, "refused_change": "output", "verified": 2}
+{"test": "max-space", "index": 15, "point": "BeforeTruncate", "prefix": 266442, "checked": 0, "refused_change": "output", "verified": 2}
+{"test": "journal", "journal": "corrupt", "restored_by_lab": true, "verified": 2}
+{"test": "journal", "journal": "header", "restored_by_lab": true, "verified": 2}
+{"test": "journal", "journal": "tail", "restored_by_lab": false, "verified": 2}
+{"test": "selection", "mode": "safe", "selection": "keep", "missing_refused": true, "verified": 2, "preserved": true}
+{"test": "selection", "mode": "smart", "selection": "keep", "missing_refused": true, "verified": 2, "preserved": true}
+{"test": "selection", "mode": "max-space", "selection": "rejected", "preserved": true}
+{"test": "legacy-safe", "interrupted": {"completed": 1, "done": false, "index": null, "pending": null, "recordedLength": 270742}, "refusal": 1, "verified": 64, "archive": {"bytes": 270742, "sha256": "f2c63c9dfa15b3b68b229494c7f18b60c4124cf9e6fbe142e74873cdefe47a51"}}

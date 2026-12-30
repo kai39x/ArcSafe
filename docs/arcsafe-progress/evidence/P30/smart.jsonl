@@ -1,0 +1,2 @@
+{"cli": {"bytes": 14220288, "sha256": "49e9f8213227255d895aae0643e085907146fe167e9572b0475f52908798e0be"}, "helper": {"bytes": 9082880, "sha256": "e2df15c5f5c09f998cd8d61bd37c3e73b8a8d402cddea2dfc9f64da135ccfabd"}, "old": {"bytes": 14203392, "sha256": "9111a52f5cf4cfd22f9f5ca135aef7b63d250003636e4106e127c39978cc9d71"}}
+{"test": "smart_release", "mode": "smart", "concrete": "max-space", "consent_checks": 2, "prefix": 88080629, "point": "CutRecorded", "verified": 8, "reserve": 211856384000}

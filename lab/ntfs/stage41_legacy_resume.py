@@ -9,6 +9,7 @@ import tempfile
 import zipfile
 
 from adaptive import execute, hash_file, status
+from hole_punch import check_output_sizes
 
 
 def main():
@@ -38,6 +39,7 @@ def main():
         magic = journal.read_bytes()[:9].hex()
         subprocess.run([new, 'resume', journal, '--yes'], check=True)
         final = status(new, journal)
+        check_output_sizes(output, {name: len(data) for name, data in expected.items()})
         hashes = {p.name: hash_file(p) for p in output.iterdir()}
         assert final['done'] and hashes == {name: hashlib.sha256(data).hexdigest() for name, data in expected.items()}
         result = {'result': 'PASS', 'oldBinarySha256': hash_file(old), 'newBinarySha256': hash_file(new),

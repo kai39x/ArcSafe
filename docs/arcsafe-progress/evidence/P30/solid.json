@@ -1,0 +1,2260 @@
+{
+  "os": "Windows-11-10.0.26300-SP0",
+  "cli_sha256": "49e9f8213227255d895aae0643e085907146fe167e9572b0475f52908798e0be",
+  "fixture_tool": "7-Zip 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06",
+  "method": "killed process; NTFS remained mounted",
+  "cases": [
+    {
+      "split": false,
+      "restart": true,
+      "point": "BlockMemberPublished",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 1,
+          "start": 32,
+          "end": 3193981,
+          "hashes": [
+            "b82d8c5b8128cbdafc1a3d01dd0f4c3892ce5fd0febb201ec2fe1d38275c4276"
+          ],
+          "holes": [
+            [
+              1048576,
+              3145728
+            ]
+          ]
+        },
+        {
+          "first": 1,
+          "last": 2,
+          "start": 3193981,
+          "end": 6387741,
+          "hashes": [
+            "08288edcb988ebeaebcbac591123c707b80fd9a34c9f4e756ac9fc0583a6f5c3"
+          ],
+          "holes": [
+            [
+              4194304,
+              6291456
+            ]
+          ]
+        },
+        {
+          "first": 2,
+          "last": 3,
+          "start": 6387741,
+          "end": 9581604,
+          "hashes": [
+            "b331fe50b5be990307a2674bd23e2d964874b5e055e6fa9a655e8121fa433e7c"
+          ],
+          "holes": [
+            [
+              7340032,
+              9437184
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225,
+        225,
+        225
+      ],
+      "source_original_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "source_after_kill_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "volume_lengths": [
+        9581750
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327"
+      },
+      "journal_after_kill_sha256": "31d0bf1126387ed89f35fc91c2ebc3852bfa2d645dbf4888cf3f772b48399f36",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581750,
+        "solidNextPackedOffset": 32,
+        "solidPending": false,
+        "solidSegments": 0,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9584640,
+      "allocation_after": 9584640,
+      "allocation_released": 0,
+      "volume_free_delta": null,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 6242304,
+        "recordedHoleBytes": 6291456,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 3,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "724ffb3b7225370606487e1edfc29268063265e7821f79d54ea6b443fc17340f"
+    },
+    {
+      "split": false,
+      "restart": true,
+      "point": "SolidReady",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 1,
+          "start": 32,
+          "end": 3193981,
+          "hashes": [
+            "b82d8c5b8128cbdafc1a3d01dd0f4c3892ce5fd0febb201ec2fe1d38275c4276"
+          ],
+          "holes": [
+            [
+              1048576,
+              3145728
+            ]
+          ]
+        },
+        {
+          "first": 1,
+          "last": 2,
+          "start": 3193981,
+          "end": 6387741,
+          "hashes": [
+            "08288edcb988ebeaebcbac591123c707b80fd9a34c9f4e756ac9fc0583a6f5c3"
+          ],
+          "holes": [
+            [
+              4194304,
+              6291456
+            ]
+          ]
+        },
+        {
+          "first": 2,
+          "last": 3,
+          "start": 6387741,
+          "end": 9581604,
+          "hashes": [
+            "b331fe50b5be990307a2674bd23e2d964874b5e055e6fa9a655e8121fa433e7c"
+          ],
+          "holes": [
+            [
+              7340032,
+              9437184
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225,
+        225,
+        225
+      ],
+      "source_original_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "source_after_kill_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "volume_lengths": [
+        9581750
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327"
+      },
+      "journal_after_kill_sha256": "2b82f11c777e4e183d763a714c84f863237182e028b8e6220c5e747505341e65",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581750,
+        "solidNextPackedOffset": 3193981,
+        "solidPending": true,
+        "solidSegments": 0,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9584640,
+      "allocation_after": 9584640,
+      "allocation_released": 0,
+      "volume_free_delta": 0,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 6242304,
+        "recordedHoleBytes": 6291456,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 3,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "724ffb3b7225370606487e1edfc29268063265e7821f79d54ea6b443fc17340f"
+    },
+    {
+      "split": false,
+      "restart": true,
+      "point": "SolidSparseMarked",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 1,
+          "start": 32,
+          "end": 3193981,
+          "hashes": [
+            "b82d8c5b8128cbdafc1a3d01dd0f4c3892ce5fd0febb201ec2fe1d38275c4276"
+          ],
+          "holes": [
+            [
+              1048576,
+              3145728
+            ]
+          ]
+        },
+        {
+          "first": 1,
+          "last": 2,
+          "start": 3193981,
+          "end": 6387741,
+          "hashes": [
+            "08288edcb988ebeaebcbac591123c707b80fd9a34c9f4e756ac9fc0583a6f5c3"
+          ],
+          "holes": [
+            [
+              4194304,
+              6291456
+            ]
+          ]
+        },
+        {
+          "first": 2,
+          "last": 3,
+          "start": 6387741,
+          "end": 9581604,
+          "hashes": [
+            "b331fe50b5be990307a2674bd23e2d964874b5e055e6fa9a655e8121fa433e7c"
+          ],
+          "holes": [
+            [
+              7340032,
+              9437184
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225,
+        225,
+        225
+      ],
+      "source_original_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "source_after_kill_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "volume_lengths": [
+        9581750
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327"
+      },
+      "journal_after_kill_sha256": "fafeb34add366ea2b795dc4aa89f48a119f870cee5d5cfaeec66bf69ee15a53c",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581750,
+        "solidNextPackedOffset": 3193981,
+        "solidPending": true,
+        "solidSegments": 0,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9584640,
+      "allocation_after": 9633792,
+      "allocation_released": -49152,
+      "volume_free_delta": -49152,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 6242304,
+        "recordedHoleBytes": 6291456,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 3,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "724ffb3b7225370606487e1edfc29268063265e7821f79d54ea6b443fc17340f"
+    },
+    {
+      "split": false,
+      "restart": true,
+      "point": "SolidPartZeroed",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 1,
+          "start": 32,
+          "end": 3193981,
+          "hashes": [
+            "b82d8c5b8128cbdafc1a3d01dd0f4c3892ce5fd0febb201ec2fe1d38275c4276"
+          ],
+          "holes": [
+            [
+              1048576,
+              3145728
+            ]
+          ]
+        },
+        {
+          "first": 1,
+          "last": 2,
+          "start": 3193981,
+          "end": 6387741,
+          "hashes": [
+            "08288edcb988ebeaebcbac591123c707b80fd9a34c9f4e756ac9fc0583a6f5c3"
+          ],
+          "holes": [
+            [
+              4194304,
+              6291456
+            ]
+          ]
+        },
+        {
+          "first": 2,
+          "last": 3,
+          "start": 6387741,
+          "end": 9581604,
+          "hashes": [
+            "b331fe50b5be990307a2674bd23e2d964874b5e055e6fa9a655e8121fa433e7c"
+          ],
+          "holes": [
+            [
+              7340032,
+              9437184
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225,
+        225,
+        225
+      ],
+      "source_original_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "source_after_kill_sha256": "d3ef696addef43a21b61a517c131a4e8e082b14b0924eeaabcdaff1646e2f2bc",
+      "volume_lengths": [
+        9581750
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327"
+      },
+      "journal_after_kill_sha256": "f04fc9ee47670ab5ab15550f87fd0fb4fd3fa4d0abc13524ce417d8a97a74c50",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581750,
+        "solidNextPackedOffset": 3193981,
+        "solidPending": true,
+        "solidSegments": 0,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9584640,
+      "allocation_after": 7536640,
+      "allocation_released": 2048000,
+      "volume_free_delta": 4149248,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 6242304,
+        "recordedHoleBytes": 6291456,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 3,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "724ffb3b7225370606487e1edfc29268063265e7821f79d54ea6b443fc17340f"
+    },
+    {
+      "split": false,
+      "restart": true,
+      "point": "SolidSynced",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 1,
+          "start": 32,
+          "end": 3193981,
+          "hashes": [
+            "b82d8c5b8128cbdafc1a3d01dd0f4c3892ce5fd0febb201ec2fe1d38275c4276"
+          ],
+          "holes": [
+            [
+              1048576,
+              3145728
+            ]
+          ]
+        },
+        {
+          "first": 1,
+          "last": 2,
+          "start": 3193981,
+          "end": 6387741,
+          "hashes": [
+            "08288edcb988ebeaebcbac591123c707b80fd9a34c9f4e756ac9fc0583a6f5c3"
+          ],
+          "holes": [
+            [
+              4194304,
+              6291456
+            ]
+          ]
+        },
+        {
+          "first": 2,
+          "last": 3,
+          "start": 6387741,
+          "end": 9581604,
+          "hashes": [
+            "b331fe50b5be990307a2674bd23e2d964874b5e055e6fa9a655e8121fa433e7c"
+          ],
+          "holes": [
+            [
+              7340032,
+              9437184
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225,
+        225,
+        225
+      ],
+      "source_original_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "source_after_kill_sha256": "d3ef696addef43a21b61a517c131a4e8e082b14b0924eeaabcdaff1646e2f2bc",
+      "volume_lengths": [
+        9581750
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327"
+      },
+      "journal_after_kill_sha256": "cacbdcb42e6cc43feb54915d29ed1eb59f75e502ef5a11c3b8895ab3efa1870b",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581750,
+        "solidNextPackedOffset": 3193981,
+        "solidPending": true,
+        "solidSegments": 0,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9584640,
+      "allocation_after": 7536640,
+      "allocation_released": 2048000,
+      "volume_free_delta": 4145152,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 6242304,
+        "recordedHoleBytes": 6291456,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 3,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "724ffb3b7225370606487e1edfc29268063265e7821f79d54ea6b443fc17340f"
+    },
+    {
+      "split": false,
+      "restart": true,
+      "point": "SolidRecorded",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 1,
+          "start": 32,
+          "end": 3193981,
+          "hashes": [
+            "b82d8c5b8128cbdafc1a3d01dd0f4c3892ce5fd0febb201ec2fe1d38275c4276"
+          ],
+          "holes": [
+            [
+              1048576,
+              3145728
+            ]
+          ]
+        },
+        {
+          "first": 1,
+          "last": 2,
+          "start": 3193981,
+          "end": 6387741,
+          "hashes": [
+            "08288edcb988ebeaebcbac591123c707b80fd9a34c9f4e756ac9fc0583a6f5c3"
+          ],
+          "holes": [
+            [
+              4194304,
+              6291456
+            ]
+          ]
+        },
+        {
+          "first": 2,
+          "last": 3,
+          "start": 6387741,
+          "end": 9581604,
+          "hashes": [
+            "b331fe50b5be990307a2674bd23e2d964874b5e055e6fa9a655e8121fa433e7c"
+          ],
+          "holes": [
+            [
+              7340032,
+              9437184
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225,
+        225,
+        225
+      ],
+      "source_original_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "source_after_kill_sha256": "d3ef696addef43a21b61a517c131a4e8e082b14b0924eeaabcdaff1646e2f2bc",
+      "volume_lengths": [
+        9581750
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327"
+      },
+      "journal_after_kill_sha256": "31f8c17899d9f4bcd9b28c38f534a8fdfcc93fc00f5cf22b5ebdaf5fe33c771a",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 2048000,
+        "recordedHoleBytes": 2097152,
+        "recordedLength": 32,
+        "solidNextPackedOffset": 3193981,
+        "solidPending": false,
+        "solidSegments": 1,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9584640,
+      "allocation_after": 7536640,
+      "allocation_released": 2048000,
+      "volume_free_delta": 4149248,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 6242304,
+        "recordedHoleBytes": 6291456,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 3,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "724ffb3b7225370606487e1edfc29268063265e7821f79d54ea6b443fc17340f"
+    },
+    {
+      "split": true,
+      "restart": true,
+      "point": "BlockMemberPublished",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 1,
+          "start": 32,
+          "end": 3193981,
+          "hashes": [
+            "b82d8c5b8128cbdafc1a3d01dd0f4c3892ce5fd0febb201ec2fe1d38275c4276"
+          ],
+          "holes": [
+            [
+              1048576,
+              2097152
+            ],
+            [
+              2097183,
+              3145759
+            ]
+          ]
+        },
+        {
+          "first": 1,
+          "last": 2,
+          "start": 3193981,
+          "end": 6387741,
+          "hashes": [
+            "08288edcb988ebeaebcbac591123c707b80fd9a34c9f4e756ac9fc0583a6f5c3"
+          ],
+          "holes": [
+            [
+              4194366,
+              6291518
+            ]
+          ]
+        },
+        {
+          "first": 2,
+          "last": 3,
+          "start": 6387741,
+          "end": 9581604,
+          "hashes": [
+            "b331fe50b5be990307a2674bd23e2d964874b5e055e6fa9a655e8121fa433e7c"
+          ],
+          "holes": [
+            [
+              7340125,
+              8388701
+            ],
+            [
+              8388732,
+              9437308
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225,
+        225,
+        225
+      ],
+      "source_original_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "source_after_kill_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "volume_lengths": [
+        2097183,
+        2097183,
+        2097183,
+        2097183,
+        1193018
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327"
+      },
+      "journal_after_kill_sha256": "9b1534939abe4e7cd1400f2656fe32b5e488857329ec5956b243d9a1521af881",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581750,
+        "solidNextPackedOffset": 32,
+        "solidPending": false,
+        "solidSegments": 0,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9601024,
+      "allocation_after": 9601024,
+      "allocation_released": 0,
+      "volume_free_delta": null,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 5996544,
+        "recordedHoleBytes": 6291456,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 3,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "96945877ad4c35531db1baf3dd406a52e43ca576eaac34ae6c547dfa8e30b111"
+    },
+    {
+      "split": true,
+      "restart": true,
+      "point": "SolidReady",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 1,
+          "start": 32,
+          "end": 3193981,
+          "hashes": [
+            "b82d8c5b8128cbdafc1a3d01dd0f4c3892ce5fd0febb201ec2fe1d38275c4276"
+          ],
+          "holes": [
+            [
+              1048576,
+              2097152
+            ],
+            [
+              2097183,
+              3145759
+            ]
+          ]
+        },
+        {
+          "first": 1,
+          "last": 2,
+          "start": 3193981,
+          "end": 6387741,
+          "hashes": [
+            "08288edcb988ebeaebcbac591123c707b80fd9a34c9f4e756ac9fc0583a6f5c3"
+          ],
+          "holes": [
+            [
+              4194366,
+              6291518
+            ]
+          ]
+        },
+        {
+          "first": 2,
+          "last": 3,
+          "start": 6387741,
+          "end": 9581604,
+          "hashes": [
+            "b331fe50b5be990307a2674bd23e2d964874b5e055e6fa9a655e8121fa433e7c"
+          ],
+          "holes": [
+            [
+              7340125,
+              8388701
+            ],
+            [
+              8388732,
+              9437308
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225,
+        225,
+        225
+      ],
+      "source_original_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "source_after_kill_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "volume_lengths": [
+        2097183,
+        2097183,
+        2097183,
+        2097183,
+        1193018
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327"
+      },
+      "journal_after_kill_sha256": "d96aa255dd73f42826efb7157fdb570bc66135346224ed46fd2f26aa9d151b2b",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581750,
+        "solidNextPackedOffset": 3193981,
+        "solidPending": true,
+        "solidSegments": 0,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9601024,
+      "allocation_after": 9601024,
+      "allocation_released": 0,
+      "volume_free_delta": 0,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 5996544,
+        "recordedHoleBytes": 6291456,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 3,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "96945877ad4c35531db1baf3dd406a52e43ca576eaac34ae6c547dfa8e30b111"
+    },
+    {
+      "split": true,
+      "restart": true,
+      "point": "SolidSparseMarked",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 1,
+          "start": 32,
+          "end": 3193981,
+          "hashes": [
+            "b82d8c5b8128cbdafc1a3d01dd0f4c3892ce5fd0febb201ec2fe1d38275c4276"
+          ],
+          "holes": [
+            [
+              1048576,
+              2097152
+            ],
+            [
+              2097183,
+              3145759
+            ]
+          ]
+        },
+        {
+          "first": 1,
+          "last": 2,
+          "start": 3193981,
+          "end": 6387741,
+          "hashes": [
+            "08288edcb988ebeaebcbac591123c707b80fd9a34c9f4e756ac9fc0583a6f5c3"
+          ],
+          "holes": [
+            [
+              4194366,
+              6291518
+            ]
+          ]
+        },
+        {
+          "first": 2,
+          "last": 3,
+          "start": 6387741,
+          "end": 9581604,
+          "hashes": [
+            "b331fe50b5be990307a2674bd23e2d964874b5e055e6fa9a655e8121fa433e7c"
+          ],
+          "holes": [
+            [
+              7340125,
+              8388701
+            ],
+            [
+              8388732,
+              9437308
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225,
+        225,
+        225
+      ],
+      "source_original_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "source_after_kill_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "volume_lengths": [
+        2097183,
+        2097183,
+        2097183,
+        2097183,
+        1193018
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327"
+      },
+      "journal_after_kill_sha256": "674f3c4e08c5902c1db36ced431005b8459b189efc1e16620add468628ca6b3d",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581750,
+        "solidNextPackedOffset": 3193981,
+        "solidPending": true,
+        "solidSegments": 0,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9601024,
+      "allocation_after": 9662464,
+      "allocation_released": -61440,
+      "volume_free_delta": -61440,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 5996544,
+        "recordedHoleBytes": 6291456,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 3,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "96945877ad4c35531db1baf3dd406a52e43ca576eaac34ae6c547dfa8e30b111"
+    },
+    {
+      "split": true,
+      "restart": true,
+      "point": "SolidPartZeroed",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 1,
+          "start": 32,
+          "end": 3193981,
+          "hashes": [
+            "b82d8c5b8128cbdafc1a3d01dd0f4c3892ce5fd0febb201ec2fe1d38275c4276"
+          ],
+          "holes": [
+            [
+              1048576,
+              2097152
+            ],
+            [
+              2097183,
+              3145759
+            ]
+          ]
+        },
+        {
+          "first": 1,
+          "last": 2,
+          "start": 3193981,
+          "end": 6387741,
+          "hashes": [
+            "08288edcb988ebeaebcbac591123c707b80fd9a34c9f4e756ac9fc0583a6f5c3"
+          ],
+          "holes": [
+            [
+              4194366,
+              6291518
+            ]
+          ]
+        },
+        {
+          "first": 2,
+          "last": 3,
+          "start": 6387741,
+          "end": 9581604,
+          "hashes": [
+            "b331fe50b5be990307a2674bd23e2d964874b5e055e6fa9a655e8121fa433e7c"
+          ],
+          "holes": [
+            [
+              7340125,
+              8388701
+            ],
+            [
+              8388732,
+              9437308
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225,
+        225,
+        225
+      ],
+      "source_original_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "source_after_kill_sha256": "2397b707b186e9c9dfc99b6aceaabd224e5b5647a68272069d3e0293b259291e",
+      "volume_lengths": [
+        2097183,
+        2097183,
+        2097183,
+        2097183,
+        1193018
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327"
+      },
+      "journal_after_kill_sha256": "bbe7a3e7214d1db7ff79ad55bfa54fa38c1cbe1c798cb53372b5325b48ec2ac3",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581750,
+        "solidNextPackedOffset": 3193981,
+        "solidPending": true,
+        "solidSegments": 0,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9601024,
+      "allocation_after": 8613888,
+      "allocation_released": 987136,
+      "volume_free_delta": 1019904,
+      "missing_part_and_tamper_refused": true,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 5996544,
+        "recordedHoleBytes": 6291456,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 3,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "96945877ad4c35531db1baf3dd406a52e43ca576eaac34ae6c547dfa8e30b111"
+    },
+    {
+      "split": true,
+      "restart": true,
+      "point": "SolidSynced",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 1,
+          "start": 32,
+          "end": 3193981,
+          "hashes": [
+            "b82d8c5b8128cbdafc1a3d01dd0f4c3892ce5fd0febb201ec2fe1d38275c4276"
+          ],
+          "holes": [
+            [
+              1048576,
+              2097152
+            ],
+            [
+              2097183,
+              3145759
+            ]
+          ]
+        },
+        {
+          "first": 1,
+          "last": 2,
+          "start": 3193981,
+          "end": 6387741,
+          "hashes": [
+            "08288edcb988ebeaebcbac591123c707b80fd9a34c9f4e756ac9fc0583a6f5c3"
+          ],
+          "holes": [
+            [
+              4194366,
+              6291518
+            ]
+          ]
+        },
+        {
+          "first": 2,
+          "last": 3,
+          "start": 6387741,
+          "end": 9581604,
+          "hashes": [
+            "b331fe50b5be990307a2674bd23e2d964874b5e055e6fa9a655e8121fa433e7c"
+          ],
+          "holes": [
+            [
+              7340125,
+              8388701
+            ],
+            [
+              8388732,
+              9437308
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225,
+        225,
+        225
+      ],
+      "source_original_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "source_after_kill_sha256": "494819c939d4d6f20812323bcfecc119359f6664fdf4ee63b15c5134ced31bb8",
+      "volume_lengths": [
+        2097183,
+        2097183,
+        2097183,
+        2097183,
+        1193018
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327"
+      },
+      "journal_after_kill_sha256": "febeede31416151bae6f2edeea8b6d21eaef163753798693e0a527800acfaaf0",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581750,
+        "solidNextPackedOffset": 3193981,
+        "solidPending": true,
+        "solidSegments": 0,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9601024,
+      "allocation_after": 7626752,
+      "allocation_released": 1974272,
+      "volume_free_delta": -2224128,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 5996544,
+        "recordedHoleBytes": 6291456,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 3,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "96945877ad4c35531db1baf3dd406a52e43ca576eaac34ae6c547dfa8e30b111"
+    },
+    {
+      "split": true,
+      "restart": true,
+      "point": "SolidRecorded",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 1,
+          "start": 32,
+          "end": 3193981,
+          "hashes": [
+            "b82d8c5b8128cbdafc1a3d01dd0f4c3892ce5fd0febb201ec2fe1d38275c4276"
+          ],
+          "holes": [
+            [
+              1048576,
+              2097152
+            ],
+            [
+              2097183,
+              3145759
+            ]
+          ]
+        },
+        {
+          "first": 1,
+          "last": 2,
+          "start": 3193981,
+          "end": 6387741,
+          "hashes": [
+            "08288edcb988ebeaebcbac591123c707b80fd9a34c9f4e756ac9fc0583a6f5c3"
+          ],
+          "holes": [
+            [
+              4194366,
+              6291518
+            ]
+          ]
+        },
+        {
+          "first": 2,
+          "last": 3,
+          "start": 6387741,
+          "end": 9581604,
+          "hashes": [
+            "b331fe50b5be990307a2674bd23e2d964874b5e055e6fa9a655e8121fa433e7c"
+          ],
+          "holes": [
+            [
+              7340125,
+              8388701
+            ],
+            [
+              8388732,
+              9437308
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225,
+        225,
+        225
+      ],
+      "source_original_sha256": "d5714f6941dfbb8ef321252f5e408a47e4ae7d1bc145a618c59eeb8957cf2826",
+      "source_after_kill_sha256": "494819c939d4d6f20812323bcfecc119359f6664fdf4ee63b15c5134ced31bb8",
+      "volume_lengths": [
+        2097183,
+        2097183,
+        2097183,
+        2097183,
+        1193018
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327"
+      },
+      "journal_after_kill_sha256": "57d38730f984593e90ef583db43230fb5c17f9212d4a58ec5e2a17b169f48fe5",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 1974272,
+        "recordedHoleBytes": 2097152,
+        "recordedLength": 32,
+        "solidNextPackedOffset": 3193981,
+        "solidPending": false,
+        "solidSegments": 1,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9601024,
+      "allocation_after": 7626752,
+      "allocation_released": 1974272,
+      "volume_free_delta": 1974272,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 5996544,
+        "recordedHoleBytes": 6291456,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 3,
+        "solidTotalSegments": 3,
+        "sourceLength": 9581750,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "96945877ad4c35531db1baf3dd406a52e43ca576eaac34ae6c547dfa8e30b111"
+    },
+    {
+      "split": false,
+      "restart": false,
+      "point": "BlockMemberPublished",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 3,
+          "start": 32,
+          "end": 9581343,
+          "hashes": [],
+          "holes": [
+            [
+              1048576,
+              9437184
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225
+      ],
+      "source_original_sha256": "e8cab79df79ca96296e74855297be95c0f8e9751f360a042a9b24f3517239c37",
+      "source_after_kill_sha256": "e8cab79df79ca96296e74855297be95c0f8e9751f360a042a9b24f3517239c37",
+      "volume_lengths": [
+        9581489
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327"
+      },
+      "journal_after_kill_sha256": "b18d5ec3000c77b5216d3554fd830424d3d032170e125e6be41e57332eeaccdb",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581489,
+        "solidNextPackedOffset": 32,
+        "solidPending": false,
+        "solidSegments": 0,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9584640,
+      "allocation_after": 9584640,
+      "allocation_released": 0,
+      "volume_free_delta": null,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 8339456,
+        "recordedHoleBytes": 8388608,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 1,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "d8d925e88683f8b18d7825bc8b35daf389a4f07054d75569222a9c5371c21126"
+    },
+    {
+      "split": false,
+      "restart": false,
+      "point": "SolidPartZeroed",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 3,
+          "start": 32,
+          "end": 9581343,
+          "hashes": [],
+          "holes": [
+            [
+              1048576,
+              9437184
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225
+      ],
+      "source_original_sha256": "e8cab79df79ca96296e74855297be95c0f8e9751f360a042a9b24f3517239c37",
+      "source_after_kill_sha256": "d8d925e88683f8b18d7825bc8b35daf389a4f07054d75569222a9c5371c21126",
+      "volume_lengths": [
+        9581489
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "journal_after_kill_sha256": "d31810c57ad3c96d1d4fa9958481eab453b06cec576a60a9e6c8dd33393e794d",
+      "checkpoint": {
+        "completed": 3,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581489,
+        "solidNextPackedOffset": null,
+        "solidPending": true,
+        "solidSegments": 0,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9584640,
+      "allocation_after": 1245184,
+      "allocation_released": 8339456,
+      "volume_free_delta": 8339456,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 8339456,
+        "recordedHoleBytes": 8388608,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 1,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "d8d925e88683f8b18d7825bc8b35daf389a4f07054d75569222a9c5371c21126"
+    },
+    {
+      "split": false,
+      "restart": false,
+      "point": "SolidSynced",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 3,
+          "start": 32,
+          "end": 9581343,
+          "hashes": [],
+          "holes": [
+            [
+              1048576,
+              9437184
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225
+      ],
+      "source_original_sha256": "e8cab79df79ca96296e74855297be95c0f8e9751f360a042a9b24f3517239c37",
+      "source_after_kill_sha256": "d8d925e88683f8b18d7825bc8b35daf389a4f07054d75569222a9c5371c21126",
+      "volume_lengths": [
+        9581489
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "journal_after_kill_sha256": "3d1c99e9934caf6fe01b0140beb09e78aaffae298f56f4a910cd1773fc85a93d",
+      "checkpoint": {
+        "completed": 3,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581489,
+        "solidNextPackedOffset": null,
+        "solidPending": true,
+        "solidSegments": 0,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9584640,
+      "allocation_after": 1245184,
+      "allocation_released": 8339456,
+      "volume_free_delta": 8339456,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 8339456,
+        "recordedHoleBytes": 8388608,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 1,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "d8d925e88683f8b18d7825bc8b35daf389a4f07054d75569222a9c5371c21126"
+    },
+    {
+      "split": false,
+      "restart": false,
+      "point": "SolidRecorded",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 3,
+          "start": 32,
+          "end": 9581343,
+          "hashes": [],
+          "holes": [
+            [
+              1048576,
+              9437184
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225
+      ],
+      "source_original_sha256": "e8cab79df79ca96296e74855297be95c0f8e9751f360a042a9b24f3517239c37",
+      "source_after_kill_sha256": "d8d925e88683f8b18d7825bc8b35daf389a4f07054d75569222a9c5371c21126",
+      "volume_lengths": [
+        9581489
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "journal_after_kill_sha256": "ec0c9c8f47131e995f267084fa0228ce1791ee33c7582c00109193ec44cdf818",
+      "checkpoint": {
+        "completed": 3,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 8339456,
+        "recordedHoleBytes": 8388608,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 1,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9584640,
+      "allocation_after": 1245184,
+      "allocation_released": 8339456,
+      "volume_free_delta": 8323072,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 8339456,
+        "recordedHoleBytes": 8388608,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 1,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "d8d925e88683f8b18d7825bc8b35daf389a4f07054d75569222a9c5371c21126"
+    },
+    {
+      "split": true,
+      "restart": false,
+      "point": "BlockMemberPublished",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 3,
+          "start": 32,
+          "end": 9581343,
+          "hashes": [],
+          "holes": [
+            [
+              1048576,
+              2097152
+            ],
+            [
+              2097183,
+              4194335
+            ],
+            [
+              4194366,
+              6291518
+            ],
+            [
+              6291549,
+              8388701
+            ],
+            [
+              8388732,
+              9437308
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225
+      ],
+      "source_original_sha256": "e8cab79df79ca96296e74855297be95c0f8e9751f360a042a9b24f3517239c37",
+      "source_after_kill_sha256": "e8cab79df79ca96296e74855297be95c0f8e9751f360a042a9b24f3517239c37",
+      "volume_lengths": [
+        2097183,
+        2097183,
+        2097183,
+        2097183,
+        1192757
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327"
+      },
+      "journal_after_kill_sha256": "b722e0b7a5a818ecc8d17eed6b91bd37b6c098c22236607e1cdc2a9ab54e3ac4",
+      "checkpoint": {
+        "completed": 1,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581489,
+        "solidNextPackedOffset": 32,
+        "solidPending": false,
+        "solidSegments": 0,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9601024,
+      "allocation_after": 9601024,
+      "allocation_released": 0,
+      "volume_free_delta": null,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 8093696,
+        "recordedHoleBytes": 8388608,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 1,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "dc59bd82c42729ff4591a1084dabb63386456a85f1055005c688574529804e8b"
+    },
+    {
+      "split": true,
+      "restart": false,
+      "point": "SolidPartZeroed",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 3,
+          "start": 32,
+          "end": 9581343,
+          "hashes": [],
+          "holes": [
+            [
+              1048576,
+              2097152
+            ],
+            [
+              2097183,
+              4194335
+            ],
+            [
+              4194366,
+              6291518
+            ],
+            [
+              6291549,
+              8388701
+            ],
+            [
+              8388732,
+              9437308
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225
+      ],
+      "source_original_sha256": "e8cab79df79ca96296e74855297be95c0f8e9751f360a042a9b24f3517239c37",
+      "source_after_kill_sha256": "114f0ae033041cb6a2469677c7817eb09c341d9566adc8c8507bf9df51eec3e7",
+      "volume_lengths": [
+        2097183,
+        2097183,
+        2097183,
+        2097183,
+        1192757
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "journal_after_kill_sha256": "141b44d6ad92383f3f191c20503151a5e8691c8d6e52c0eeb1ea56b1030a07ce",
+      "checkpoint": {
+        "completed": 3,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581489,
+        "solidNextPackedOffset": null,
+        "solidPending": true,
+        "solidSegments": 0,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9601024,
+      "allocation_after": 8613888,
+      "allocation_released": 987136,
+      "volume_free_delta": 987136,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 8093696,
+        "recordedHoleBytes": 8388608,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 1,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "dc59bd82c42729ff4591a1084dabb63386456a85f1055005c688574529804e8b"
+    },
+    {
+      "split": true,
+      "restart": false,
+      "point": "SolidSynced",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 3,
+          "start": 32,
+          "end": 9581343,
+          "hashes": [],
+          "holes": [
+            [
+              1048576,
+              2097152
+            ],
+            [
+              2097183,
+              4194335
+            ],
+            [
+              4194366,
+              6291518
+            ],
+            [
+              6291549,
+              8388701
+            ],
+            [
+              8388732,
+              9437308
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225
+      ],
+      "source_original_sha256": "e8cab79df79ca96296e74855297be95c0f8e9751f360a042a9b24f3517239c37",
+      "source_after_kill_sha256": "dc59bd82c42729ff4591a1084dabb63386456a85f1055005c688574529804e8b",
+      "volume_lengths": [
+        2097183,
+        2097183,
+        2097183,
+        2097183,
+        1192757
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "journal_after_kill_sha256": "15a5aa3b77e46985c009dcc18022b16cbeebe5ae3ebe66e30ed77ba499e251f8",
+      "checkpoint": {
+        "completed": 3,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 0,
+        "recordedHoleBytes": 0,
+        "recordedLength": 9581489,
+        "solidNextPackedOffset": null,
+        "solidPending": true,
+        "solidSegments": 0,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9601024,
+      "allocation_after": 1507328,
+      "allocation_released": 8093696,
+      "volume_free_delta": 8093696,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 8093696,
+        "recordedHoleBytes": 8388608,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 1,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "dc59bd82c42729ff4591a1084dabb63386456a85f1055005c688574529804e8b"
+    },
+    {
+      "split": true,
+      "restart": false,
+      "point": "SolidRecorded",
+      "plan_segments": [
+        {
+          "first": 0,
+          "last": 3,
+          "start": 32,
+          "end": 9581343,
+          "hashes": [],
+          "holes": [
+            [
+              1048576,
+              2097152
+            ],
+            [
+              2097183,
+              4194335
+            ],
+            [
+              4194366,
+              6291518
+            ],
+            [
+              6291549,
+              8388701
+            ],
+            [
+              8388732,
+              9437308
+            ]
+          ]
+        }
+      ],
+      "restart_control_bytes": [
+        225
+      ],
+      "source_original_sha256": "e8cab79df79ca96296e74855297be95c0f8e9751f360a042a9b24f3517239c37",
+      "source_after_kill_sha256": "dc59bd82c42729ff4591a1084dabb63386456a85f1055005c688574529804e8b",
+      "volume_lengths": [
+        2097183,
+        2097183,
+        2097183,
+        2097183,
+        1192757
+      ],
+      "published_sha256": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "journal_after_kill_sha256": "86ac8ac6c82101bc0c05a76e76379ce9ef2fe4fe900a6c67ab12e50a2aa04f69",
+      "checkpoint": {
+        "completed": 3,
+        "done": false,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 8093696,
+        "recordedHoleBytes": 8388608,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 1,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "allocation_before": 9601024,
+      "allocation_after": 1507328,
+      "allocation_released": 8093696,
+      "volume_free_delta": 8077312,
+      "missing_part_and_tamper_refused": false,
+      "final_checkpoint": {
+        "completed": 3,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 8093696,
+        "recordedHoleBytes": 8388608,
+        "recordedLength": 32,
+        "solidNextPackedOffset": null,
+        "solidPending": false,
+        "solidSegments": 1,
+        "solidTotalSegments": 1,
+        "sourceLength": 9581489,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      },
+      "final_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "expected_hashes": {
+        "a.bin": "7f6a1113ad308c0e3c5fbb1682bc6d335551e8856981472ea555212d8efbf327",
+        "b.bin": "ff1213ea49a0effa71f8239e1fceb8315de10d8ce2b83c9587de2b46500bf4fa",
+        "c.bin": "bcebc3b750329122c17507fab93b228d38d89516f1210e577e7c38d6a522d826"
+      },
+      "final_source_sha256": "dc59bd82c42729ff4591a1084dabb63386456a85f1055005c688574529804e8b"
+    }
+  ]
+}

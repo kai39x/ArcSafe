@@ -46,6 +46,12 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def check_output_sizes(output, expected):
+    actual = {p.relative_to(output).as_posix(): p.stat().st_size
+              for p in output.rglob("*") if p.is_file()}
+    assert actual == expected, (actual, expected)
+
+
 def run(cli, *args):
     result = subprocess.run([cli, *args], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
@@ -129,6 +135,7 @@ def exercise(cli, root, kind, checkpoint):
     run(cli, "resume", journal, "--yes")
     final_status = json.loads(run(cli, "status", journal, "--verify-json"))
     assert final_status["done"] and archive.stat().st_size == len(original)
+    check_output_sizes(output, {name: len(data) for name, data in PAYLOADS.items()})
     final_hashes = {name: digest((output / name).read_bytes()) for name in PAYLOADS}
     assert final_hashes == {name: digest(payload) for name, payload in PAYLOADS.items()}
     assert final_status["recordedAllocatedRelease"] == before - allocation(archive)

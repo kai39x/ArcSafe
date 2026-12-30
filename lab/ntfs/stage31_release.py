@@ -9,6 +9,7 @@ import zlib
 from collections import Counter
 from pathlib import Path
 
+from hole_punch import check_output_sizes
 from stage31_verify import ar, sha
 from verification import start_case, JOURNAL_POINTS, digest
 
@@ -61,6 +62,7 @@ def main():
                 journal_evidence = None if args.journal_dir is None else args.journal_dir / profile / f'{point or "complete"}-{occurrence}{"-corrupt" if corrupt else ""}'
                 with tempfile.TemporaryDirectory(prefix='ArcSafe-stage31-case-') as work:
                     result = start_case(binary, Path(work), [archive], expected, [], point, occurrence, corrupt, journal_evidence=journal_evidence)
+                    check_output_sizes(Path(work) / 'out', {n: len(data) for n, data in entries.items()})
                 result['profile'] = profile
                 assert set(result['source_at_stop'].values()) <= retained_hashes
                 assert set(result['final_source'].values()) == {digest(original[:8] if profile == 'ar' else b'')}
