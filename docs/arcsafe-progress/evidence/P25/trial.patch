@@ -1,0 +1,82 @@
+diff --git a/crates/core/src/engine/stream.rs b/crates/core/src/engine/stream.rs
+index 4fb8463..438019c 100644
+--- a/crates/core/src/engine/stream.rs
++++ b/crates/core/src/engine/stream.rs
+@@ -382,21 +382,64 @@ fn release_chunk(
+         }
+     };
+     journal.check_record_space(&record(u64::MAX))?;
+-    if !recovering {
+-        for &(start, end) in &ranges {
+-            if let Some(parts) = volumes.as_deref_mut() {
+-                plan.verify_sparse_range(&mut parts.reader()?, start, end)?;
+-            } else {
+-                plan.verify_sparse_range(source, start, end)?;
++    let overlap = !recovering
++        && volumes.is_none()
++        && plan.format == arcsafe_formats::Format::Zip
++        && plan.entries[index]
++            .extent
++            .as_ref()
++            .is_some_and(|e| e.method == 0)
++        && ranges.iter().any(|&(start, end)| end > start);
++    let mut check_source = || -> Result<()> {
++        if !recovering {
++            for &(start, end) in &ranges {
++                if let Some(parts) = volumes.as_deref_mut() {
++                    plan.verify_sparse_range(&mut parts.reader()?, start, end)?;
++                } else {
++                    plan.verify_sparse_range(source, start, end)?;
++                }
+             }
+         }
+-    }
+-    ensure!(
+-        staged.metadata()?.len() == chunks[through - 1].output,
+-        "Unexpected streamed staging size"
+-    );
+-    for i in chunk..through {
+-        verify_chunk(staged, chunks, i)?;
++        Ok(())
++    };
++    let mut check_stage = || -> Result<()> {
++        ensure!(
++            staged.metadata()?.len() == chunks[through - 1].output,
++            "Unexpected streamed staging size"
++        );
++        for i in chunk..through {
++            verify_chunk(staged, chunks, i)?;
++        }
++        Ok(())
++    };
++    if overlap {
++        // Both handles remain writer-exclusive. Join even on a source error,
++        // before any callback, publication barrier or change to the source.
++        std::thread::scope(|scope| -> Result<()> {
++            let traced = profile::enabled();
++            let worker = std::thread::Builder::new().spawn_scoped(scope, move || {
++                let start = traced.then(std::time::Instant::now);
++                check_stage()?;
++                Ok::<_, anyhow::Error>(start.map(|t| t.elapsed()))
++            })?;
++            let source_result = check_source();
++            let result = worker
++                .join()
++                .map_err(|_| anyhow::anyhow!("Staging verification panicked"))?;
++            source_result?;
++            if let Some(time) = result? {
++                let start = chunk.checked_sub(1).map_or(0, |i| chunks[i].output);
++                profile::count(
++                    "parallel_verify_output_bytes",
++                    chunks[through - 1].output - start,
++                );
++                profile::count("parallel_verify_output_ns", time.as_nanos() as u64);
++            }
++            Ok(())
++        })?;
++    } else {
++        check_source()?;
++        check_stage()?;
+     }
+     sync_publication(source, plan, &stage_file(plan), false)?;
+     fsops::identity_matches(source, &plan.archive)?;
