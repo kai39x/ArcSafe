@@ -1861,9 +1861,8 @@ fn check_space_for<'a>(
     entries: impl IntoIterator<Item = &'a Entry>,
     subject: &str,
 ) -> Result<()> {
-    let (available, unit) = profile::measure(Stage::SpaceCheck, || {
-        space::entry_capacity(&plan.output, plan.mode)
-    })?;
+    let (available, unit) =
+        profile::measure(Stage::SpaceCheck, || space::entry_capacity(&plan.output))?;
     let needed = plan::allocation_for(entries, unit.max(512), plan.options.reserve())?;
     ensure!(
         available >= needed,
@@ -1878,9 +1877,7 @@ fn check_space_for<'a>(
         )
     );
     let parent = plan.journal.parent().context("Missing journal parent")?;
-    let (available, _) = profile::measure(Stage::SpaceCheck, || {
-        space::entry_capacity(parent, plan.mode)
-    })?;
+    let (available, _) = profile::measure(Stage::SpaceCheck, || space::entry_capacity(parent))?;
     let required = 4096 + plan.options.extra_reserve_bytes;
     ensure!(
         available >= required,

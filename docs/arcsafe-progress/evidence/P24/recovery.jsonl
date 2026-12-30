@@ -1,0 +1,64 @@
+{"builds": [{"bytes": 14203392, "sha256": "9111a52f5cf4cfd22f9f5ca135aef7b63d250003636e4106e127c39978cc9d71"}, {"bytes": 14218752, "sha256": "a713e7382f35a278c35585344a7e2a7c04fb6fdb02c427e62a135024641d9228"}, {"bytes": 14220288, "sha256": "67329ebb615af74ff0ed78abc7ac2918799aaae8ab32e42c0b34d47a91f5062a"}]}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 0, "point": "JournalCreated", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 1, "point": "StageWriting", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 2, "point": "StageSynced", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 3, "point": "JournalBeforeWrite", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 4, "point": "JournalMidWrite", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 5, "point": "JournalBeforeSync", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 6, "point": "JournalAfterSync", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 7, "point": "Staged", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 8, "point": "Renamed", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 9, "point": "DirectoriesSynced", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 10, "point": "JournalBeforeWrite", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 11, "point": "JournalMidWrite", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 12, "point": "JournalBeforeSync", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 13, "point": "JournalAfterSync", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 14, "point": "Published", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 15, "point": "BeforeTruncate", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 16, "point": "Truncated", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 17, "point": "BeforeAllocation", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 18, "point": "CutSynced", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 19, "point": "JournalBeforeWrite", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 20, "point": "JournalMidWrite", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 21, "point": "JournalBeforeSync", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 22, "point": "JournalAfterSync", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 23, "point": "CutRecorded", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 24, "point": "StageSynced", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 25, "point": "JournalBeforeWrite", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 26, "point": "JournalMidWrite", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 27, "point": "JournalBeforeSync", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 28, "point": "JournalAfterSync", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 29, "point": "Staged", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 30, "point": "Renamed", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 31, "point": "DirectoriesSynced", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 32, "point": "JournalBeforeWrite", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 33, "point": "JournalMidWrite", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 34, "point": "JournalBeforeSync", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 35, "point": "JournalAfterSync", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 36, "point": "Published", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 37, "point": "BeforeTruncate", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 38, "point": "Truncated", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 39, "point": "BeforeAllocation", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 40, "point": "CutSynced", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 41, "point": "JournalBeforeWrite", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 42, "point": "JournalMidWrite", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 43, "point": "JournalBeforeSync", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 44, "point": "JournalAfterSync", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 45, "point": "CutRecorded", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 46, "point": "JournalBeforeWrite", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 47, "point": "JournalMidWrite", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 48, "point": "JournalBeforeSync", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 49, "point": "JournalAfterSync", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 50, "point": "Done", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 23, "point": "CutRecorded", "prefix": 4133, "checked": 1, "refused_change": "source", "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 23, "point": "CutRecorded", "prefix": 4133, "checked": 1, "refused_change": "output", "verified": 2}
+{"writer": "p24.exe", "reader": "p24.exe", "index": 15, "point": "BeforeTruncate", "prefix": 266442, "checked": 0, "refused_change": "output", "verified": 2}
+{"writer": "arcsafe.exe", "reader": "p24.exe", "index": 23, "point": "CutRecorded", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p22.exe", "reader": "p24.exe", "index": 23, "point": "CutRecorded", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"writer": "p24.exe", "reader": "p22.exe", "index": 23, "point": "CutRecorded", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"build": "p22.exe", "between": {"exit": 3, "reserve": 221989154816, "available": 221939859456, "prefix": 4131, "verified": 2}}
+{"build": "p22.exe", "pressure": {"point": "pressure", "stop": {"exit": 3, "free": 221935546368, "reserve": 221984903168, "written": 131072}, "retained": {"bytes": 4194506, "sha256": "691e435daa14553ccb2dd616541c5e4a824821a557a005e4def4816104f7ba38"}, "verified": 2, "final": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}}
+{"build": "p22.exe", "headroom": {"case": "small-files", "mode": "max-space", "above": 19648512, "trials": [{"budget": 15454208, "exit": 3}, {"budget": 23842816, "exit": 0}]}}
+{"build": "p24.exe", "between": {"exit": 3, "reserve": 221988679680, "available": 221954981888, "prefix": 4131, "verified": 2}}
+{"build": "p24.exe", "pressure": {"point": "pressure", "stop": {"exit": 3, "free": 221947387904, "reserve": 221984493568, "written": 131072}, "retained": {"bytes": 4194506, "sha256": "691e435daa14553ccb2dd616541c5e4a824821a557a005e4def4816104f7ba38"}, "verified": 2, "final": {"bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}}
+{"build": "p24.exe", "headroom": {"case": "small-files", "mode": "max-space", "above": 19648512, "trials": [{"budget": 15454208, "exit": 3}, {"budget": 23842816, "exit": 0}]}}

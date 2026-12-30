@@ -48,9 +48,12 @@ def probe(binary, root, source, expected, command):
 
 def main():
     root = Path('target/p21').resolve()
+    compare(root, [root.parent / 'p20/candidate.exe', root / 'p21.exe'])
+
+
+def compare(root, builds):
     if storage(root) != dict(filesystem='NTFS', fixed=True) or shutil.disk_usage(root).free < 4096 * MIB:
         raise RuntimeError('Need fixed NTFS and 4 GiB headroom')
-    builds = [root.parent / 'p20/candidate.exe', root / 'p21.exe']
     with (root / 'boundaries.jsonl').open('x', encoding='utf-8') as output:
         print(json.dumps(dict(builds=[file_record(b) for b in builds])), file=output, flush=True)
         for case, pairs in [('deflate', 3), ('small-files', 1)]:
