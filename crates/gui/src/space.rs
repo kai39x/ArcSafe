@@ -563,7 +563,7 @@ pub(crate) fn shortfall(ui: &mut egui::Ui, lang: Language, available: u64, requi
     }
 }
 
-fn amount(ui: &mut egui::Ui, lang: Language, en: &str, ar: &str, value: Option<u64>) {
+fn amount(ui: &mut egui::Ui, lang: Language, en: &str, ar: &'static str, value: Option<u64>) {
     ui.horizontal_wrapped(|ui| {
         ui.label(lang.text(en, ar));
         if let Some(value) = value {

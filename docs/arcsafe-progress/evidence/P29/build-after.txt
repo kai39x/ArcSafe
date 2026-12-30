@@ -1,0 +1,23 @@
+   Compiling p29-after v1.0.0 (<repo>\target\p29\after\crates\gui)
+warning: variant `LoadedRecent` is never constructed
+   --> crates\gui\src\main.rs:153:5
+    |
+136 | enum Message {
+    |      ------- variant in this enum
+...
+153 |     LoadedRecent(Result<Vec<recent::Operation>, String>),
+    |     ^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `load_recent` is never used
+    --> crates\gui\src\main.rs:1543:8
+     |
+ 413 | impl App {
+     | -------- method in this implementation
+...
+1543 |     fn load_recent(&mut self, ctx: &egui::Context) {
+     |        ^^^^^^^^^^^
+
+warning: `p29-after` (bin "p29-after") generated 2 warnings
+    Finished `release` profile [optimized] target(s) in 12.97s

@@ -319,11 +319,16 @@ fn speed_preference_and_resume_require_explicit_consent_on_generated_ntfs_zip() 
     );
     assert!(fast.can_start());
     assert!(!app.checked);
-    let confirm = "I agree to free disk space during extraction and permanently delete the archive and any remaining parts after verification";
     let renders_consent = |app: &mut App| {
-        render(&ctx, Language::English, |ui| app.confirmation(ui, &ctx))
-            .iter()
-            .any(|(text, _)| text == confirm)
+        [Language::Arabic, Language::English].into_iter().all(|lang| {
+            app.language = lang;
+            let confirm = lang.text(
+                "I agree to free disk space during extraction and permanently delete the archive and any remaining parts after verification",
+                "أوافق على تحرير مساحة القرص أثناء الاستخراج، وحذف الأرشيف وأي أجزاء متبقية نهائيًا\nبعد التحقق من الملفات المستخرجة",
+            );
+            let labels = render(&ctx, lang, |ui| app.confirmation(ui, &ctx));
+            !app.checked && labels.iter().any(|(s, _)| s == &confirm)
+        })
     };
     assert!(renders_consent(&mut app));
     app.start(&ctx, false);
@@ -360,4 +365,60 @@ fn speed_preference_and_resume_require_explicit_consent_on_generated_ntfs_zip() 
     assert_eq!(fs::read(request.output.join("data.bin"))?, data);
     assert!(!request.archive.exists());
     Ok(())
+}
+
+#[test]
+fn progress_burst_keeps_the_terminal_result_in_both_languages() {
+    use crate::{JobFailure, Message};
+
+    let ctx = Context::default();
+    let _logo = appearance::setup(&ctx, crate::Theme::Obsidian);
+    for lang in [Language::Arabic, Language::English] {
+        for success in [true, false] {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let mut app = App {
+                language: lang,
+                messages: Some(rx),
+                ..App::default()
+            };
+            let at = Instant::now();
+            let send = |message| assert!(tx.send(message).is_ok());
+            send(Message::Progress(
+                Event::File {
+                    path: "ملف.bin".into(),
+                    index: 1,
+                    total: 1,
+                    bytes: 2048,
+                },
+                at,
+            ));
+            for _ in 0..2048 {
+                send(Message::Progress(Event::Written(1), at));
+            }
+            let detail = "Source checksum mismatch";
+            let expected = if success {
+                send(Message::Progress(Event::Published("ملف.bin".into()), at));
+                send(Message::Progress(Event::Finished, at));
+                send(Message::Stopped(Ok("output".into())));
+                "Extraction complete"
+            } else {
+                send(Message::Stopped(Err(JobFailure {
+                    detail: detail.into(),
+                    kind: None,
+                })));
+                detail
+            };
+            drop(tx);
+            app.receive(&ctx);
+            assert!(app.messages.is_none());
+            assert_eq!(app.status, expected);
+            assert_eq!(app.completed_output.is_some(), success);
+            assert_eq!(app.bytes, (2048, 2048));
+            assert_eq!(app.files, (usize::from(success), 1));
+            let rows = render(&ctx, lang, |ui| app.progress(ui));
+            assert!(rows.iter().any(|(s, _)| *s == lang.status(expected)));
+            let open = lang.text("Open output folder", "افتح مجلد الإخراج");
+            assert_eq!(rows.iter().any(|(s, _)| *s == open), success);
+        }
+    }
 }

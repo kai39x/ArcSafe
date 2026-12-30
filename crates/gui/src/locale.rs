@@ -11,6 +11,27 @@ pub enum Language {
     French,
 }
 
+// Only translated literals enter this cache. File names, user input and
+// diagnostics still go through the uncached shaping functions below.
+fn arabic_label(label: &'static str) -> String {
+    thread_local! {
+        static LABELS: std::cell::RefCell<std::collections::HashMap<&'static str, String>> =
+            std::cell::RefCell::default();
+    }
+    LABELS.with_borrow_mut(|labels| {
+        labels
+            .entry(label)
+            .or_insert_with(|| {
+                label
+                    .lines()
+                    .map(visual_arabic)
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            })
+            .clone()
+    })
+}
+
 impl Language {
     pub const ALL: [Self; 4] = [Self::English, Self::Arabic, Self::Spanish, Self::French];
 
@@ -36,9 +57,9 @@ impl Language {
         }
     }
 
-    pub fn text<'a>(self, en: &'a str, ar: &str) -> Cow<'a, str> {
+    pub fn text<'a>(self, en: &'a str, ar: &'static str) -> Cow<'a, str> {
         if self.arabic() {
-            Cow::Owned(ar.lines().map(visual_arabic).collect::<Vec<_>>().join("\n"))
+            Cow::Owned(arabic_label(ar))
         } else {
             Cow::Borrowed(crate::translations::translate(self, en))
         }
@@ -183,7 +204,7 @@ pub fn technical_details(ui: &mut eframe::egui::Ui, lang: Language, details: &st
     }
 }
 
-pub fn error(ui: &mut eframe::egui::Ui, lang: Language, en: &str, ar: &str, details: &str) {
+pub fn error(ui: &mut eframe::egui::Ui, lang: Language, en: &str, ar: &'static str, details: &str) {
     ui.colored_label(ui.visuals().error_fg_color, lang.text(en, ar));
     technical_details(ui, lang, details);
 }
@@ -349,6 +370,21 @@ pub(crate) fn forms(ch: char) -> [char; 4] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cached_labels_preserve_lines_and_distinguish_translations() {
+        for _ in 0..2 {
+            for label in ["ملف ZIP (2)\n\nتَمّ", "ملف ZIP (3)", "ملف ZIP (2)\n", ""] {
+                let expected = label
+                    .lines()
+                    .map(visual_arabic)
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                assert_eq!(Language::Arabic.text("File", label), expected);
+                assert_eq!(Language::English.text("File", label), "File");
+            }
+        }
+    }
 
     #[test]
     fn mirrors_only_rtl_brackets_in_display_labels() {

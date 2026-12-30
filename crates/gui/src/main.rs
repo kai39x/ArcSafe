@@ -2482,7 +2482,7 @@ fn path_available(path: &Path) -> std::io::Result<bool> {
     }
 }
 
-fn heading(ui: &mut egui::Ui, lang: Language, en: &str, ar: &str) {
+fn heading(ui: &mut egui::Ui, lang: Language, en: &str, ar: &'static str) {
     let align = if lang.arabic() {
         egui::Align::Max
     } else {
