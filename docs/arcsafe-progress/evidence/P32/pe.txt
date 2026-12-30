@@ -1,0 +1,26 @@
+target/p30/arcsafe.exe
+NotSigned
+8664 machine (x64)
+VCRUNTIME140.dll
+api-ms-win-crt-math-l1-1-0.dll
+api-ms-win-crt-string-l1-1-0.dll
+api-ms-win-crt-heap-l1-1-0.dll
+api-ms-win-crt-stdio-l1-1-0.dll
+api-ms-win-crt-runtime-l1-1-0.dll
+api-ms-win-crt-locale-l1-1-0.dll
+target/p30/arcsafe-gui.exe
+NotSigned
+8664 machine (x64)
+VCRUNTIME140.dll
+api-ms-win-crt-math-l1-1-0.dll
+api-ms-win-crt-string-l1-1-0.dll
+api-ms-win-crt-heap-l1-1-0.dll
+api-ms-win-crt-stdio-l1-1-0.dll
+api-ms-win-crt-runtime-l1-1-0.dll
+api-ms-win-crt-locale-l1-1-0.dll
+target/p32/unpacked/arcsafe.exe
+NotSigned
+8664 machine (x64)
+target/p32/unpacked/arcsafe-gui.exe
+NotSigned
+8664 machine (x64)

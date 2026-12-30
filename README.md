@@ -42,6 +42,8 @@ These measurements used a pre-release build of ArcSafe. Timings varied between r
 
 In a separate Windows NTFS test with a 64 MiB Stored ZIP and a 256 MiB reserve, the post-P10 candidate's median Max-Space extraction time fell from 0.663 to 0.513 seconds against the P01 baseline. HatchZip 0.2.0 took 0.142 seconds in-place. The candidate's median sampled peak extra file allocation was 17.88 MiB, compared with 64.00 MiB for HatchZip. Each result comes from five runs with verified outputs. [Candidate results and reproduction commands](docs/RESULTS-P11.md)
 
+[Windows 1.0.1 candidate results and release decision](docs/arcsafe-progress/P32.md#english-summary) · Local tests on NTFS. These results apply only to the unsigned candidate identified in the report.
+
 ## Your first extraction
 
 1. **Open ArcSafe.** The MSI adds a Start menu shortcut and Explorer commands for your account. For the portable version, unzip the download and open `arcsafe-gui.exe`.

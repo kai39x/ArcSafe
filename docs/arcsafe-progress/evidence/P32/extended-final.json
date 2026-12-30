@@ -1,0 +1,233 @@
+[
+  {
+    "fixture": "plain.iso",
+    "source_sha256": "96b49ed896d92f789c83801bd21aabb1a5523b266c810e9fe3f63ebd922c3f7d",
+    "output_sha256": {
+      "FILE.TXT": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "journal_sha256": "43a5a746201f7f25303da2a460019b8351fffb2aeb2b633d1ad589fd5aa5728d",
+    "status": "Archive: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\plain.iso\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\plain.iso.out\nMode: safe\nCompleted: 1/1\nRecorded logical bytes released: 0\nFinished: true\n",
+    "completed_safe_journal_reopened": true,
+    "selected_sha256": {
+      "FILE.TXT": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "max_space_plan": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nFormat: ISO 9660\nMode: max-space\nArchive bytes: 75776\nOutput bytes: 26624\nFree bytes: 204809256960\nExpected source allocation release: unavailable\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused\nJournal: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nWarning: This container has no independently verified payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight may not be detected.\nRefused: ISO 9660 requires Safe mode: durable independent release boundaries have not been qualified\nTry --mode safe with enough free space.\n",
+    "listing": "{\"encrypted\":false,\"entries\":[{\"bytes\":26624,\"directory\":false,\"path\":\"FILE.TXT\"}],\"format\":\"ISO 9660\"}\n",
+    "integrity": "ArcSafe: Could not verify the archive: Independent checksums could not cover all archive payload data\n"
+  },
+  {
+    "fixture": "sample.iso",
+    "source_sha256": "3d4c8f76202ca78a838e25b27d7356ba5007ef39f526e41396fc1b66b61fe580",
+    "output_sha256": {
+      "目录/中文.txt": "7133c1ae494b0ade9631f00dee6ca972c906aef41d5726e5792676c35c3e03f0",
+      "目录/日本語.txt": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "journal_sha256": "c8d046291e4f7057f45ac7fe36611c246a9bc4b0e740ff720b77cdda38117140",
+    "status": "Archive: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\sample.iso\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\sample.iso.out\nMode: safe\nCompleted: 3/3\nRecorded logical bytes released: 0\nFinished: true\n",
+    "completed_safe_journal_reopened": true,
+    "selected_sha256": {
+      "目录/日本語.txt": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "max_space_plan": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nFormat: ISO 9660\nMode: max-space\nArchive bytes: 118784\nOutput bytes: 53248\nFree bytes: 204809039872\nExpected source allocation release: unavailable\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused\nJournal: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nWarning: This container has no independently verified payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight may not be detected.\nRefused: ISO 9660 requires Safe mode: durable independent release boundaries have not been qualified\nTry --mode safe with enough free space.\n",
+    "listing": "{\"encrypted\":false,\"entries\":[{\"bytes\":0,\"directory\":true,\"path\":\"目录\"},{\"bytes\":26624,\"directory\":false,\"path\":\"目录/中文.txt\"},{\"bytes\":26624,\"directory\":false,\"path\":\"目录/日本語.txt\"}],\"format\":\"ISO 9660\"}\n",
+    "integrity": "ArcSafe: Could not verify the archive: Independent checksums could not cover all archive payload data\n"
+  },
+  {
+    "fixture": "sample.udf",
+    "source_sha256": "32a9ee44e24504a60dbf097f5b3b524bdeb1e050491664eb56bc2edf24f86852",
+    "output_sha256": {
+      "目录/中文.txt": "7133c1ae494b0ade9631f00dee6ca972c906aef41d5726e5792676c35c3e03f0",
+      "目录/日本語.txt": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "journal_sha256": "556ef0511fb0922985a3cef352c648068b8ca8c3a5b5af2d952cf12c70973e44",
+    "status": "Archive: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\sample.udf\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\sample.udf.out\nMode: safe\nCompleted: 3/3\nRecorded logical bytes released: 0\nFinished: true\n",
+    "completed_safe_journal_reopened": true,
+    "selected_sha256": {
+      "目录/日本語.txt": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "max_space_plan": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nFormat: UDF\nMode: max-space\nArchive bytes: 622592\nOutput bytes: 53248\nFree bytes: 204808318976\nExpected source allocation release: unavailable\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused\nJournal: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nWarning: This container has no independently verified payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight may not be detected.\nRefused: UDF requires Safe mode: durable independent release boundaries have not been qualified\nTry --mode safe with enough free space.\n",
+    "listing": "{\"encrypted\":false,\"entries\":[{\"bytes\":0,\"directory\":true,\"path\":\"目录\"},{\"bytes\":26624,\"directory\":false,\"path\":\"目录/日本語.txt\"},{\"bytes\":26624,\"directory\":false,\"path\":\"目录/中文.txt\"}],\"format\":\"UDF\"}\n",
+    "integrity": "ArcSafe: Could not verify the archive: Independent checksums could not cover all archive payload data\n"
+  },
+  {
+    "fixture": "sample.ar",
+    "source_sha256": "214e437992ccb2d528f7cb23ec96fd0a8ff9e4c2f40cfcc998183d8232418895",
+    "output_sha256": {
+      "first.txt": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926",
+      "second.txt": "7133c1ae494b0ade9631f00dee6ca972c906aef41d5726e5792676c35c3e03f0"
+    },
+    "journal_sha256": "9c5310cd4f92aa1c492349255aeab3d43d52ba9bf579a767805aaf05c21b82d4",
+    "status": "Archive: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\sample.ar\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\sample.ar.out\nMode: safe\nCompleted: 2/2\nRecorded logical bytes released: 0\nFinished: true\n",
+    "completed_safe_journal_reopened": true,
+    "selected_sha256": {
+      "first.txt": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "max_space_plan": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nFormat: AR\nMode: max-space\nArchive bytes: 53376\nOutput bytes: 53248\nFree bytes: 204808163328\nEstimated peak additional bytes: 8466432\nLogical source bytes eligible for release: 53368\nRelease strategy: Reverse truncation\nSource allocation: 57344 bytes\nConventional output allocation: 98304 bytes\nLargest indivisible write: 26624 bytes\nJournal budget: 8192 bytes\nExpected source allocation release: 53248 bytes\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused\nJournal: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nWarning: This container has no independently verified payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight may not be detected.\nAccepted: independent extents, supported publication protocol and enough estimated space.\n",
+    "listing": "{\"encrypted\":false,\"entries\":[{\"bytes\":26624,\"directory\":false,\"path\":\"first.txt\"},{\"bytes\":26624,\"directory\":false,\"path\":\"second.txt\"}],\"format\":\"AR\"}\n",
+    "integrity": "ArcSafe: Could not verify the archive: Independent checksums could not cover all archive payload data\n"
+  },
+  {
+    "fixture": "gnu-long.ar",
+    "source_sha256": "2a27d1309c408a43fa8c0128f59a30b2b817ed88b00433ab8d2e5d88135e5b38",
+    "output_sha256": {
+      "日本語のファイル名.txt": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "journal_sha256": "f0313becc4840dd44a7e216d81463db77e6ef5d6da68ad19a36160525f93c1ca",
+    "status": "Archive: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\gnu-long.ar\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\gnu-long.ar.out\nMode: safe\nCompleted: 1/1\nRecorded logical bytes released: 0\nFinished: true\n",
+    "completed_safe_journal_reopened": true,
+    "selected_sha256": {
+      "日本語のファイル名.txt": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "max_space_plan": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nFormat: AR\nMode: max-space\nArchive bytes: 26786\nOutput bytes: 26624\nFree bytes: 204808032256\nExpected source allocation release: unavailable\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused\nJournal: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nWarning: This container has no independently verified payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight may not be detected.\nRefused: AR requires Safe mode: durable independent release boundaries have not been qualified\nTry --mode safe with enough free space.\n",
+    "listing": "{\"encrypted\":false,\"entries\":[{\"bytes\":26624,\"directory\":false,\"path\":\"日本語のファイル名.txt\"}],\"format\":\"AR\"}\n",
+    "integrity": "ArcSafe: Could not verify the archive: Independent checksums could not cover all archive payload data\n"
+  },
+  {
+    "fixture": "bsd-long.ar",
+    "source_sha256": "7db665dd8407314fd6c688b45e6fab1133516691f7dbecc68dcedafe14f5aaee",
+    "output_sha256": {
+      "非常长的中文文件名字.txt": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "journal_sha256": "7dd72980e25471c90ad13ac8b2fc2f4f50f61ff120f75cffa28ace45d5860916",
+    "status": "Archive: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\bsd-long.ar\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\bsd-long.ar.out\nMode: safe\nCompleted: 1/1\nRecorded logical bytes released: 0\nFinished: true\n",
+    "completed_safe_journal_reopened": true,
+    "selected_sha256": {
+      "非常长的中文文件名字.txt": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "max_space_plan": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nFormat: AR\nMode: max-space\nArchive bytes: 26726\nOutput bytes: 26624\nFree bytes: 204807966720\nExpected source allocation release: unavailable\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused\nJournal: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nWarning: This container has no independently verified payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight may not be detected.\nRefused: AR requires Safe mode: durable independent release boundaries have not been qualified\nTry --mode safe with enough free space.\n",
+    "listing": "{\"encrypted\":false,\"entries\":[{\"bytes\":26624,\"directory\":false,\"path\":\"非常长的中文文件名字.txt\"}],\"format\":\"AR\"}\n",
+    "integrity": "ArcSafe: Could not verify the archive: Independent checksums could not cover all archive payload data\n"
+  },
+  {
+    "fixture": "sample.deb",
+    "source_sha256": "d6ab1ea675697098695f2cbd9bc320f112188698161ac02f245314583f640ed6",
+    "output_sha256": {
+      "control.tar.gz": "be89cd576b7e30e2d029b6d09b6500245abcdefe3addd38eb7b8189e5f3c359a",
+      "data.tar.gz": "d75ef9e9cfad490db7766551e56bcb0ab82bf5359d6b3e14b1406d2296d05a0e",
+      "debian-binary": "d526eb4e878a23ef26ae190031b4efd2d58ed66789ac049ea3dbaf74c9df7402"
+    },
+    "journal_sha256": "26203cf38564c7f7c40aefdb8f1df32df876d3ead616e370acfcbac7311ba3c0",
+    "status": "Archive: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\sample.deb\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\sample.deb.out\nMode: safe\nCompleted: 3/3\nRecorded logical bytes released: 0\nFinished: true\n",
+    "completed_safe_journal_reopened": true,
+    "selected_sha256": {
+      "debian-binary": "d526eb4e878a23ef26ae190031b4efd2d58ed66789ac049ea3dbaf74c9df7402"
+    },
+    "max_space_plan": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nFormat: DEB\nMode: max-space\nArchive bytes: 568\nOutput bytes: 379\nFree bytes: 204807950336\nExpected source allocation release: unavailable\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused\nJournal: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nWarning: This container has no independently verified payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight may not be detected.\nRefused: DEB requires Safe mode: durable independent release boundaries have not been qualified\nTry --mode safe with enough free space.\n",
+    "listing": "{\"encrypted\":false,\"entries\":[{\"bytes\":4,\"directory\":false,\"path\":\"debian-binary\"},{\"bytes\":122,\"directory\":false,\"path\":\"control.tar.gz\"},{\"bytes\":253,\"directory\":false,\"path\":\"data.tar.gz\"}],\"format\":\"DEB\"}\n",
+    "integrity": "ArcSafe: Could not verify the archive: Independent checksums could not cover all archive payload data\n"
+  },
+  {
+    "fixture": "sample.rpm",
+    "source_sha256": "339b363343c5a0c30f5e47e38b6a1c221f88c1edb86fac70b2695f8cf5335d70",
+    "output_sha256": {
+      "中文.txt": "7133c1ae494b0ade9631f00dee6ca972c906aef41d5726e5792676c35c3e03f0",
+      "日本語.txt": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "journal_sha256": "f648f865def1deccafe3bc9b91e44d682b297f78a8d7896916a3d3f3d52363aa",
+    "status": "Archive: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\sample.rpm\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\sample.rpm.out\nMode: safe\nCompleted: 2/2\nRecorded logical bytes released: 0\nFinished: true\n",
+    "completed_safe_journal_reopened": true,
+    "selected_sha256": {
+      "日本語.txt": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "max_space_plan": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nFormat: RPM\nMode: max-space\nArchive bytes: 501\nOutput bytes: 53248\nFree bytes: 204807852032\nExpected source allocation release: unavailable\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused\nJournal: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nWarning: This container has no independently verified payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight may not be detected.\nRefused: RPM requires Safe mode: durable independent release boundaries have not been qualified\nTry --mode safe with enough free space.\n",
+    "listing": "{\"encrypted\":false,\"entries\":[{\"bytes\":26624,\"directory\":false,\"path\":\"日本語.txt\"},{\"bytes\":26624,\"directory\":false,\"path\":\"中文.txt\"}],\"format\":\"RPM\"}\n",
+    "integrity": "ArcSafe: Could not verify the archive: Independent checksums could not cover all archive payload data\n"
+  },
+  {
+    "fixture": "中文.img.lz4",
+    "source_sha256": "1b70c10769cd08d84388116097477ab789024377793d30b5f0ee54741cfd6a34",
+    "output_sha256": {
+      "中文.img": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "journal_sha256": "1ca24677aee2c4507ab0e5712c5b09b5058c95aed21d02502cf4f5909fce89f0",
+    "status": "Archive: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\中文.img.lz4\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\中文.img.lz4.out\nMode: safe\nCompleted: 1/1\nRecorded logical bytes released: 0\nFinished: true\n",
+    "completed_safe_journal_reopened": true,
+    "selected_sha256": {
+      "中文.img": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "max_space_plan": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nFormat: LZ4\nMode: max-space\nArchive bytes: 172\nOutput bytes: 26624\nFree bytes: 204807782400\nExpected source allocation release: unavailable\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused\nJournal: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nWarning: This container has no independently verified payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight may not be detected.\nRefused: LZ4 requires Safe mode: durable independent release boundaries have not been qualified\nTry --mode safe with enough free space.\n",
+    "listing": "{\"encrypted\":false,\"entries\":[{\"bytes\":26624,\"directory\":false,\"path\":\"中文.img\"}],\"format\":\"LZ4\"}\n",
+    "integrity": "ArcSafe: Could not verify the archive: Independent checksums could not cover all archive payload data\n"
+  },
+  {
+    "fixture": "中文.img.br",
+    "source_sha256": "158d3172b8722ac099e1fbc0921e243f4eaebeca29ec303ed75d2774c9abde1b",
+    "output_sha256": {
+      "中文.img": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "journal_sha256": "951122c2dbd30c2dd987ab114cf183a53c04444bd8fac85b67375cd47fb34152",
+    "status": "Archive: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\中文.img.br\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\中文.img.br.out\nMode: safe\nCompleted: 1/1\nRecorded logical bytes released: 0\nFinished: true\n",
+    "completed_safe_journal_reopened": true,
+    "selected_sha256": {
+      "中文.img": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "max_space_plan": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nFormat: Brotli\nMode: max-space\nArchive bytes: 42\nOutput bytes: 26624\nFree bytes: 204807712768\nExpected source allocation release: unavailable\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused\nJournal: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nWarning: This container has no independently verified payload checksum. ArcSafe compares against a BLAKE3 baseline from preflight; damage already present at preflight may not be detected.\nRefused: Brotli requires Safe mode: durable independent release boundaries have not been qualified\nTry --mode safe with enough free space.\n",
+    "listing": "{\"encrypted\":false,\"entries\":[{\"bytes\":26624,\"directory\":false,\"path\":\"中文.img\"}],\"format\":\"Brotli\"}\n",
+    "integrity": "ArcSafe: Could not verify the archive: Independent checksums could not cover all archive payload data\n"
+  },
+  {
+    "fixture": "sample.exe",
+    "source_sha256": "3ca82905847fe91554878c5330f5c0da25384ba8bfd719dcf89f9ac9c14f45ee",
+    "output_sha256": {
+      "中文.txt": "7133c1ae494b0ade9631f00dee6ca972c906aef41d5726e5792676c35c3e03f0",
+      "日本語.txt": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "journal_sha256": "c2a8787242140f29ba4fa597edee3453976abc28e42680b8ba1f34e07452a45f",
+    "status": "Archive: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\sample.exe\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\sample.exe.out\nMode: safe\nCompleted: 2/2\nRecorded logical bytes released: 0\nFinished: true\n",
+    "completed_safe_journal_reopened": true,
+    "selected_sha256": {
+      "日本語.txt": "c86b573a3d05e1450f3dc4539e5412c94ee11b5ef136e894dacc408325025926"
+    },
+    "max_space_plan": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nFormat: ZIP\nMode: max-space\nArchive bytes: 14363068\nOutput bytes: 53248\nFree bytes: 204793180160\nExpected source allocation release: unavailable\nOutput: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused\nJournal: \\\\?\\<repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\refused.arcsafe-journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nRefused: ZIP has a leading region outside the indexed entries\nTry --mode safe with enough free space.\n",
+    "listing": "{\"encrypted\":false,\"entries\":[{\"bytes\":26624,\"directory\":false,\"path\":\"日本語.txt\"},{\"bytes\":26624,\"directory\":false,\"path\":\"中文.txt\"}],\"format\":\"ZIP\"}\n",
+    "integrity": "Healthy (2 entries checked)\n"
+  },
+  {
+    "fixture": "truncated.ar",
+    "malformed_refused": true,
+    "source_sha256": "5786c2af51c62a9195b13823f3528e856ca5b3bc2ab75b69e6eeacecaf000cb7",
+    "error": "ArcSafe: <repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\truncated.ar: Truncated AR member\n"
+  },
+  {
+    "fixture": "traversal.ar",
+    "malformed_refused": true,
+    "source_sha256": "98bcd6f77a5fe83cba6122b854d0c7e7d013f8492c12147828845f6dc2575851",
+    "error": "ArcSafe: <repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\traversal.ar: Unsafe archive path \"../escape\"\n"
+  },
+  {
+    "fixture": "thin.ar",
+    "malformed_refused": true,
+    "source_sha256": "0a65ccde55367e8e46b05a05832863123bb32fd25be68eb45c6523b2e54dc0f6",
+    "error": "ArcSafe: <repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\thin.ar: Unrecognized archive signature\n"
+  },
+  {
+    "fixture": "corrupt.rpm",
+    "malformed_refused": true,
+    "source_sha256": "e733ff2d1f9312b4ddca8d5df7ce81dd397f6e30201329b2a812870bf498a510",
+    "error": "ArcSafe: <repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\corrupt.rpm: unexpected end of file\n"
+  },
+  {
+    "fixture": "truncated.lz4",
+    "malformed_refused": true,
+    "source_sha256": "75e84d80fd53b5bcd965530378c444700ebe1962880a1eaa7954f328b34e6fc7",
+    "error": "ArcSafe: <repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\truncated.lz4: LZ4 frame is incomplete or has trailing data\n"
+  },
+  {
+    "fixture": "trailing.br",
+    "malformed_refused": true,
+    "source_sha256": "ddad6b73a050c1a65b26305e97755b0234e447447fe8e8b2db3349c35408d273",
+    "error": "ArcSafe: <repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\trailing.br: Invalid Data\n"
+  },
+  {
+    "fixture": "corrupt.iso",
+    "malformed_refused": true,
+    "source_sha256": "9fb93704fa60ed0eb3aa9cf76aca1586a641f14df934398b995816096d4f3037",
+    "error": "ArcSafe: <repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\corrupt.iso: Inconsistent ISO extent\n"
+  },
+  {
+    "fixture": "corrupt.udf",
+    "malformed_refused": true,
+    "source_sha256": "9857b7c3b1020a7d52739af4a6b5773dcdad01746935d78c01c73735fe2a049d",
+    "error": "ArcSafe: <repo>\\target\\p32\\ArcSafe-stage31-elmijhrp\\corrupt.udf: UDF descriptor CRC mismatch\n"
+  }
+]

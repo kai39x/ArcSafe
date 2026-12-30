@@ -1,0 +1,220 @@
+{
+  "worker_sha256": "25925e2b5aff0e032290dd71e4d1de11dc10c02dc32fdafa7cae165ad54644cc",
+  "older_sha256": "9111a52f5cf4cfd22f9f5ca135aef7b63d250003636e4106e127c39978cc9d71",
+  "cases": {
+    "pause": {
+      "result": "PASS",
+      "original_sha256": "67641e8569211cb51a99ddb2549b964297ff38621a385b9f231bbcc18fcbd33f"
+    },
+    "EOF": {
+      "result": "PASS",
+      "original_sha256": "67641e8569211cb51a99ddb2549b964297ff38621a385b9f231bbcc18fcbd33f"
+    },
+    "reject_previous_job": {
+      "result": "PASS",
+      "members": {
+        "item-0.bin": [
+          4194304,
+          "a58789e910e5f939afc433a00fef5930702927dc192cb237fd9e7449bd6ffe1d"
+        ],
+        "item-1.bin": [
+          4194304,
+          "5947c00ce4da5eac3e8b3731df34e42a2d7b7e88bdb7bd93b8152afcedaa2f92"
+        ],
+        "item-2.bin": [
+          4194304,
+          "95089da17de75fb26a2ce27e1ed429b42d29c42917d69ad329b17e21f3351492"
+        ]
+      }
+    },
+    "reject_safe_only_bandwidth": {
+      "result": "PASS"
+    },
+    "legacy_safe": {
+      "result": "PASS"
+    },
+    "reject_safe_journal": {
+      "result": "PASS"
+    },
+    "replace_identical": {
+      "result": "PASS"
+    },
+    "changed_part": {
+      "result": "PASS"
+    },
+    "split_complete": {
+      "result": "PASS",
+      "members": {
+        "item-0.bin": [
+          4194304,
+          "a58789e910e5f939afc433a00fef5930702927dc192cb237fd9e7449bd6ffe1d"
+        ],
+        "item-1.bin": [
+          4194304,
+          "5947c00ce4da5eac3e8b3731df34e42a2d7b7e88bdb7bd93b8152afcedaa2f92"
+        ],
+        "item-2.bin": [
+          4194304,
+          "95089da17de75fb26a2ce27e1ed429b42d29c42917d69ad329b17e21f3351492"
+        ]
+      }
+    },
+    "destination": {
+      "result": "PASS"
+    },
+    "capacity": {
+      "result": "PASS"
+    },
+    "split_resume_missing_consumed_tail": {
+      "result": "PASS",
+      "retained": {
+        ".arcsafe-lock-c9065eda06a19e7b461dd0e523a66091210b427a909c4073cee4df26d2c18d0d": [
+          0,
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "out.arcsafe-journal": [
+          3381,
+          "04d1a2a1ad6e75ad3d83b488a2b3e892fd36ab8736dda3568f6cba75cfe8f63c"
+        ],
+        "source.zip.001": [
+          8388688,
+          "b0362a11250a07e799ed054755d51a0f3ec10292fa0b7f412805c3409be787b0"
+        ],
+        "out/item-2.bin": [
+          4194304,
+          "95089da17de75fb26a2ce27e1ed429b42d29c42917d69ad329b17e21f3351492"
+        ],
+        "out/.arcsafe-f2c34d80-250c-46b4-b4d4-5eab41db89ad/payload.part": [
+          131072,
+          "97eb39e6f0fb754d60677c47fc58038027025b6351fdc5887e54aea232a5e07b"
+        ]
+      },
+      "members": {
+        "item-0.bin": [
+          4194304,
+          "a58789e910e5f939afc433a00fef5930702927dc192cb237fd9e7449bd6ffe1d"
+        ],
+        "item-1.bin": [
+          4194304,
+          "5947c00ce4da5eac3e8b3731df34e42a2d7b7e88bdb7bd93b8152afcedaa2f92"
+        ],
+        "item-2.bin": [
+          4194304,
+          "95089da17de75fb26a2ce27e1ed429b42d29c42917d69ad329b17e21f3351492"
+        ]
+      }
+    },
+    "kill_at_file_1_resume": {
+      "result": "PASS",
+      "retained": {
+        ".arcsafe-lock-51ef563495dbceeaac85c10d830dc7d0567b916cd2bebcc47860b79031c92e24": [
+          0,
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "out.arcsafe-journal": [
+          2075,
+          "dd1407b5aff7d75c728ac300c7fee70c77741e66a4240642b9c9de08a3d52711"
+        ],
+        "source.zip": [
+          12583222,
+          "67641e8569211cb51a99ddb2549b964297ff38621a385b9f231bbcc18fcbd33f"
+        ],
+        "out/.arcsafe-2fd81152-464f-49b5-8e34-ea2bc27f00f2/payload.part": [
+          0,
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ]
+      },
+      "members": {
+        "item-0.bin": [
+          4194304,
+          "a58789e910e5f939afc433a00fef5930702927dc192cb237fd9e7449bd6ffe1d"
+        ],
+        "item-1.bin": [
+          4194304,
+          "5947c00ce4da5eac3e8b3731df34e42a2d7b7e88bdb7bd93b8152afcedaa2f92"
+        ],
+        "item-2.bin": [
+          4194304,
+          "95089da17de75fb26a2ce27e1ed429b42d29c42917d69ad329b17e21f3351492"
+        ]
+      }
+    },
+    "reject_modified_output_after_resume_review": {
+      "result": "PASS"
+    },
+    "kill_at_file_2_resume": {
+      "result": "PASS",
+      "retained": {
+        ".arcsafe-lock-51ef563495dbceeaac85c10d830dc7d0567b916cd2bebcc47860b79031c92e24": [
+          0,
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "out.arcsafe-journal": [
+          2357,
+          "c167d0e29d5f32b9c7d0c37e6a85508ed72de02971cf7b635a4c305b10a1c4bb"
+        ],
+        "source.zip": [
+          8388688,
+          "b0362a11250a07e799ed054755d51a0f3ec10292fa0b7f412805c3409be787b0"
+        ],
+        "out/item-2.bin": [
+          4194304,
+          "95089da17de75fb26a2ce27e1ed429b42d29c42917d69ad329b17e21f3351492"
+        ],
+        "out/.arcsafe-2711e32a-6a94-4fd3-b75a-9c03ab5d2960/payload.part": [
+          0,
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ]
+      },
+      "members": {
+        "item-0.bin": [
+          4194304,
+          "a58789e910e5f939afc433a00fef5930702927dc192cb237fd9e7449bd6ffe1d"
+        ],
+        "item-1.bin": [
+          4194304,
+          "5947c00ce4da5eac3e8b3731df34e42a2d7b7e88bdb7bd93b8152afcedaa2f92"
+        ],
+        "item-2.bin": [
+          4194304,
+          "95089da17de75fb26a2ce27e1ed429b42d29c42917d69ad329b17e21f3351492"
+        ]
+      }
+    },
+    "older_journal_after_cut": {
+      "result": "PASS",
+      "retained": {
+        ".arcsafe-lock-51ef563495dbceeaac85c10d830dc7d0567b916cd2bebcc47860b79031c92e24": [
+          0,
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "out.arcsafe-journal": [
+          2259,
+          "ce2555e91f84c8116f5f73c30c320a4ae0b24dea98fe9b0daa710b162d4c2acb"
+        ],
+        "source.zip": [
+          8388688,
+          "b0362a11250a07e799ed054755d51a0f3ec10292fa0b7f412805c3409be787b0"
+        ],
+        "out/item-2.bin": [
+          4194304,
+          "95089da17de75fb26a2ce27e1ed429b42d29c42917d69ad329b17e21f3351492"
+        ]
+      },
+      "members": {
+        "item-0.bin": [
+          4194304,
+          "a58789e910e5f939afc433a00fef5930702927dc192cb237fd9e7449bd6ffe1d"
+        ],
+        "item-1.bin": [
+          4194304,
+          "5947c00ce4da5eac3e8b3731df34e42a2d7b7e88bdb7bd93b8152afcedaa2f92"
+        ],
+        "item-2.bin": [
+          4194304,
+          "95089da17de75fb26a2ce27e1ed429b42d29c42917d69ad329b17e21f3351492"
+        ]
+      }
+    }
+  }
+}

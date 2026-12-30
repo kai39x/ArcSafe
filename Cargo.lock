@@ -186,7 +186,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-cli"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "arcsafe-core",
@@ -198,7 +198,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "arcsafe-deflate",
@@ -226,14 +226,14 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-deflate"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "zlib-rs",
 ]
 
 [[package]]
 name = "arcsafe-formats"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "blake3",
@@ -255,7 +255,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-gui"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "arcsafe-core",
@@ -275,7 +275,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-ntfs"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "windows-sys 0.61.2",
  "zeroize",
@@ -283,7 +283,7 @@ dependencies = [
 
 [[package]]
 name = "arcsafe-testsupport"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "bzip2",

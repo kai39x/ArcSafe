@@ -1,0 +1,21 @@
+{
+  "builds": {
+    "arcsafe.exe": "49e9f8213227255d895aae0643e085907146fe167e9572b0475f52908798e0be",
+    "arcsafe-gui.exe": "d72f221cebe4b6579bd96f7cf4a5d7b12df504393efc44949fae382c63e817d0"
+  },
+  "workspace": {
+    "passed": 172,
+    "failed": 0,
+    "ignored": 3
+  },
+  "zip_matrix": 117,
+  "encrypted_cases": 117,
+  "queue": 16,
+  "rar_recoveries": 36,
+  "extended_safe": 19,
+  "streaming-final": 11,
+  "sparse": 18,
+  "solid": 20,
+  "adaptive": 5,
+  "extended_release-final": 162
+}

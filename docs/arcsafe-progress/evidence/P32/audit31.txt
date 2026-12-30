@@ -1,0 +1,2 @@
+Time only Counter({'hatchzip': 24, 'p30': 2, 'open': 2}) vs pre20 17
+Verified 864 timings, 42 bounds, 32 rechecks

@@ -136,10 +136,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('report', type=Path)
     parser.add_argument('groups', nargs='+', choices=['matrix', 'negative', 'smart', 'reserve'])
+    parser.add_argument('--binary-dir', type=Path, default=Path('target/p30'))
+    parser.add_argument('--helper', type=Path, default=Path('target/release/examples/p30_safe.exe'))
     args = parser.parse_args()
-    root = Path('target/p30').resolve(strict=True)
+    root = args.binary_dir.resolve(strict=True)
     cli = root / 'arcsafe.exe'
-    helper = root.parent / 'release/examples/p30_safe.exe'
+    helper = args.helper.resolve(strict=True)
     old = Path('lab/performance/baselines/p20/arcsafe.exe').resolve(strict=True)
     if not __debug__ or storage(root) != dict(filesystem='NTFS', fixed=True):
         parser.error('Requires fixed NTFS with assertions enabled')
