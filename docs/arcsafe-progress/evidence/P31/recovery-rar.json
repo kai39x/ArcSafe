@@ -1,0 +1,14 @@
+{
+  "sample.part1.rar": {
+    "bytes": 8388608,
+    "sha256": "a43e80dbac3b5dc8963bf345860a2910cecea378b134d402cf16fd90cbdf4440"
+  },
+  "sample.part2.rar": {
+    "bytes": 8388608,
+    "sha256": "ae0a8bc18736c944517452b160348203d034eff0afe15a78cde3b97cbf040e62"
+  },
+  "sample.part3.rar": {
+    "bytes": 5243406,
+    "sha256": "c6f1b5f4e8376bdb520c4602460ca05c2437b9f9f067cd218fd2d568b889a5a4"
+  }
+}
