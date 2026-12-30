@@ -1,0 +1,48 @@
+{
+  "binary": {
+    "bytes": 14220288,
+    "sha256": "96ed478f5bfb0d6832639591371fe57e5fab6565571292e1b80f99bd336f9e01"
+  },
+  "reviews": [
+    {
+      "args": [
+        "plan",
+        "sample.zip",
+        "-o",
+        "out",
+        "--journal",
+        "job.journal",
+        "--mode",
+        "max-space",
+        "--workers",
+        "1",
+        "--prefer-speed"
+      ],
+      "strategy": "Reverse truncation",
+      "reason": "Truncation avoids intermediate readbacks and syncs during extraction"
+    },
+    {
+      "args": [
+        "plan",
+        "sample.zip",
+        "-o",
+        "out",
+        "--journal",
+        "job.journal",
+        "--mode",
+        "max-space",
+        "--workers",
+        "1",
+        "--keep-free",
+        "268435456",
+        "--prefer-speed"
+      ],
+      "strategy": "Member streaming",
+      "reason": "Streaming groups writes to reduce keep-free checks. Fewer checks may still take longer overall"
+    }
+  ],
+  "source": {
+    "bytes": 67108984,
+    "sha256": "9016f266a4d77fa1a32db7a6298c062a2b678702f532f628f19771f9ec839dea"
+  }
+}

@@ -69,10 +69,10 @@ pub(crate) fn speed_preference_available(eof: &Preflight, sparse: &Preflight) ->
 fn zip_speed_preference(eof: &Preflight, sparse: &Preflight) -> Option<ReleaseRecommendation> {
     use crate::streaming::MIB;
 
-    // P03 and P07 measured the serial, single-member ZIP path on NTFS. An
-    // explicit keep-free floor adds path-based checks to each EOF write.
-    // Streaming groups its writes and uses the open file's volume for those
-    // checks. Without that cost, EOF avoids an extra pass and interior syncs.
+    // P28: EOF can be faster even with a reserve now that writes can query
+    // the open file's volume directly. Keep streaming with a reserve: it
+    // groups checks and switching to EOF raised peak allocation in our tests.
+    // Without a reserve, EOF avoids intermediate readbacks and syncs.
     let [entry] = eof.inspection.entries.as_slice() else {
         return None;
     };

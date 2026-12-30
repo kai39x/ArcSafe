@@ -1,0 +1,1472 @@
+{
+  "calibrate-0-0": {
+    "estimates": [
+      109080576,
+      26576896
+    ],
+    "eof_vs_stream": {
+      "wins": 5,
+      "median_gain_percent": 37.99
+    },
+    "preference_vs_alternative": {
+      "wins": 5,
+      "median_gain_percent": 30.1
+    },
+    "preference_vs_pre20": {
+      "wins": 3,
+      "median_gain_percent": 0.36
+    },
+    "median_job_peaks": {
+      "p24/eof": 101453824,
+      "p24/least-space": 18939904,
+      "p24/prefer-speed": 101191680,
+      "pre20/prefer-speed": 101388288
+    },
+    "p24/eof": {
+      "decoder_read": [
+        769,
+        100663296,
+        18.678
+      ],
+      "directory_sync": [
+        15,
+        0,
+        8.876
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        1.699
+      ],
+      "journal_sync": [
+        6,
+        0,
+        6.932
+      ],
+      "source_read": [
+        769,
+        100663296,
+        18.586
+      ],
+      "source_sync": [
+        2,
+        0,
+        54.117
+      ],
+      "space_check": [
+        2,
+        0,
+        0.359
+      ],
+      "stage_sync": [
+        1,
+        0,
+        48.431
+      ],
+      "verify_output": [
+        2,
+        201326592,
+        77.804
+      ]
+    },
+    "p24/least-space": {
+      "directory_sync": [
+        65,
+        0,
+        35.209
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        39.702
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        42.662
+      ],
+      "journal_sync": [
+        16,
+        0,
+        17.397
+      ],
+      "restart_index": [
+        2,
+        201326592,
+        75.777
+      ],
+      "source_read": [
+        2312,
+        301989888,
+        49.163
+      ],
+      "source_sync": [
+        13,
+        0,
+        55.34
+      ],
+      "space_check": [
+        6,
+        0,
+        6.693
+      ],
+      "stage_sync": [
+        7,
+        0,
+        61.233
+      ],
+      "verify_output": [
+        12,
+        285212672,
+        135.137
+      ]
+    },
+    "p24/prefer-speed": {
+      "decoder_read": [
+        769,
+        100663296,
+        19.663
+      ],
+      "directory_sync": [
+        15,
+        0,
+        9.221
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        1.755
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        42.458
+      ],
+      "journal_sync": [
+        6,
+        0,
+        7.081
+      ],
+      "restart_index": [
+        1,
+        100663296,
+        37.599
+      ],
+      "source_read": [
+        1538,
+        201326592,
+        34.381
+      ],
+      "source_sync": [
+        2,
+        0,
+        46.846
+      ],
+      "space_check": [
+        2,
+        0,
+        0.243
+      ],
+      "stage_sync": [
+        1,
+        0,
+        53.864
+      ],
+      "verify_output": [
+        2,
+        201326592,
+        76.458
+      ]
+    }
+  },
+  "calibrate-0-256": {
+    "estimates": [
+      377516032,
+      295012352
+    ],
+    "eof_vs_stream": {
+      "wins": 5,
+      "median_gain_percent": 34.76
+    },
+    "preference_vs_alternative": {
+      "wins": 0,
+      "median_gain_percent": -52.27
+    },
+    "preference_vs_pre20": {
+      "wins": 3,
+      "median_gain_percent": 1.19
+    },
+    "median_job_peaks": {
+      "p24/eof": 100929536,
+      "p24/least-space": 18747392,
+      "p24/prefer-speed": 19599360,
+      "pre20/prefer-speed": 19857408
+    },
+    "p24/eof": {
+      "decoder_read": [
+        769,
+        100663296,
+        18.279
+      ],
+      "directory_sync": [
+        15,
+        0,
+        9.309
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        1.614
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        2.478
+      ],
+      "journal_sync": [
+        6,
+        0,
+        6.726
+      ],
+      "source_read": [
+        769,
+        100663296,
+        18.198
+      ],
+      "source_sync": [
+        2,
+        0,
+        48.259
+      ],
+      "space_check": [
+        782,
+        0,
+        27.191
+      ],
+      "stage_sync": [
+        1,
+        0,
+        46.723
+      ],
+      "verify_output": [
+        2,
+        201326592,
+        82.247
+      ]
+    },
+    "p24/least-space": {
+      "directory_sync": [
+        65,
+        0,
+        33.306
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        39.407
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        42.421
+      ],
+      "journal_sync": [
+        16,
+        0,
+        17.309
+      ],
+      "restart_index": [
+        2,
+        201326592,
+        76.188
+      ],
+      "source_read": [
+        2312,
+        301989888,
+        49.5
+      ],
+      "source_sync": [
+        13,
+        0,
+        55.837
+      ],
+      "space_check": [
+        128,
+        0,
+        32.437
+      ],
+      "stage_sync": [
+        7,
+        0,
+        62.813
+      ],
+      "verify_output": [
+        12,
+        285212672,
+        131.474
+      ]
+    },
+    "p24/prefer-speed": {
+      "directory_sync": [
+        65,
+        0,
+        35.07
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        38.909
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        44.249
+      ],
+      "journal_sync": [
+        16,
+        0,
+        17.229
+      ],
+      "restart_index": [
+        2,
+        201326592,
+        75.901
+      ],
+      "source_read": [
+        2312,
+        301989888,
+        49.623
+      ],
+      "source_sync": [
+        13,
+        0,
+        62.429
+      ],
+      "space_check": [
+        128,
+        0,
+        35.16
+      ],
+      "stage_sync": [
+        7,
+        0,
+        54.976
+      ],
+      "verify_output": [
+        12,
+        285212672,
+        134.143
+      ]
+    }
+  },
+  "calibrate-8-0": {
+    "estimates": [
+      109080576,
+      68519936
+    ],
+    "eof_vs_stream": {
+      "wins": 5,
+      "median_gain_percent": 30.82
+    },
+    "preference_vs_alternative": {
+      "wins": 5,
+      "median_gain_percent": 21.48
+    },
+    "preference_vs_pre20": {
+      "wins": 3,
+      "median_gain_percent": -1.23
+    },
+    "median_job_peaks": {
+      "p24/eof": 101126144,
+      "p24/least-space": 68489216,
+      "p24/prefer-speed": 101126144,
+      "pre20/prefer-speed": 101257216
+    },
+    "p24/eof": {
+      "decoder_read": [
+        6535,
+        100663296,
+        27.079
+      ],
+      "directory_sync": [
+        15,
+        0,
+        9.499
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        1.706
+      ],
+      "journal_sync": [
+        6,
+        0,
+        6.444
+      ],
+      "source_read": [
+        6165,
+        50489186,
+        19.32
+      ],
+      "source_sync": [
+        2,
+        0,
+        24.564
+      ],
+      "space_check": [
+        2,
+        0,
+        0.281
+      ],
+      "stage_sync": [
+        1,
+        0,
+        52.797
+      ],
+      "verify_output": [
+        2,
+        201326592,
+        76.631
+      ]
+    },
+    "p24/least-space": {
+      "decoder_read": [
+        7686,
+        0,
+        14.65
+      ],
+      "directory_sync": [
+        35,
+        0,
+        21.536
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        19.274
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        72.231
+      ],
+      "journal_sync": [
+        10,
+        0,
+        11.048
+      ],
+      "restart_index": [
+        1,
+        50489186,
+        66.994
+      ],
+      "source_read": [
+        984,
+        151467561,
+        24.653
+      ],
+      "source_sync": [
+        7,
+        0,
+        30.94
+      ],
+      "space_check": [
+        3,
+        0,
+        3.136
+      ],
+      "stage_sync": [
+        4,
+        0,
+        83.39
+      ],
+      "verify_output": [
+        18,
+        285396528,
+        129.65
+      ]
+    },
+    "p24/prefer-speed": {
+      "decoder_read": [
+        10379,
+        100663296,
+        35.171
+      ],
+      "directory_sync": [
+        15,
+        0,
+        10.878
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        1.631
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        71.927
+      ],
+      "journal_sync": [
+        6,
+        0,
+        7.772
+      ],
+      "restart_index": [
+        1,
+        50489186,
+        67.853
+      ],
+      "source_read": [
+        6552,
+        100978372,
+        28.472
+      ],
+      "source_sync": [
+        2,
+        0,
+        24.984
+      ],
+      "space_check": [
+        2,
+        0,
+        0.182
+      ],
+      "stage_sync": [
+        1,
+        0,
+        49.273
+      ],
+      "verify_output": [
+        2,
+        201326592,
+        77.549
+      ]
+    }
+  },
+  "calibrate-8-256": {
+    "estimates": [
+      377516032,
+      336955392
+    ],
+    "eof_vs_stream": {
+      "wins": 5,
+      "median_gain_percent": 9.8
+    },
+    "preference_vs_alternative": {
+      "wins": 0,
+      "median_gain_percent": -9.17
+    },
+    "preference_vs_pre20": {
+      "wins": 4,
+      "median_gain_percent": 2.3
+    },
+    "median_job_peaks": {
+      "p24/eof": 101519360,
+      "p24/least-space": 67637248,
+      "p24/prefer-speed": 67637248,
+      "pre20/prefer-speed": 67506176
+    },
+    "p24/eof": {
+      "decoder_read": [
+        6535,
+        100663296,
+        30.398
+      ],
+      "directory_sync": [
+        15,
+        0,
+        9.056
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        2.333
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        2.476
+      ],
+      "journal_sync": [
+        6,
+        0,
+        7.309
+      ],
+      "source_read": [
+        6165,
+        50489186,
+        21.523
+      ],
+      "source_sync": [
+        2,
+        0,
+        25.611
+      ],
+      "space_check": [
+        6548,
+        0,
+        138.6
+      ],
+      "stage_sync": [
+        1,
+        0,
+        48.769
+      ],
+      "verify_output": [
+        2,
+        201326592,
+        77.773
+      ]
+    },
+    "p24/least-space": {
+      "decoder_read": [
+        7686,
+        0,
+        14.833
+      ],
+      "directory_sync": [
+        35,
+        0,
+        18.592
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        20.647
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        70.609
+      ],
+      "journal_sync": [
+        10,
+        0,
+        10.74
+      ],
+      "restart_index": [
+        1,
+        50489186,
+        65.378
+      ],
+      "source_read": [
+        984,
+        151467561,
+        25.409
+      ],
+      "source_sync": [
+        7,
+        0,
+        30.508
+      ],
+      "space_check": [
+        119,
+        0,
+        23.811
+      ],
+      "stage_sync": [
+        4,
+        0,
+        54.363
+      ],
+      "verify_output": [
+        18,
+        285396528,
+        140.048
+      ]
+    },
+    "p24/prefer-speed": {
+      "decoder_read": [
+        7686,
+        0,
+        14.851
+      ],
+      "directory_sync": [
+        35,
+        0,
+        18.679
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        20.269
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        70.363
+      ],
+      "journal_sync": [
+        10,
+        0,
+        11.445
+      ],
+      "restart_index": [
+        1,
+        50489186,
+        66.087
+      ],
+      "source_read": [
+        984,
+        151467561,
+        25.391
+      ],
+      "source_sync": [
+        7,
+        0,
+        35.681
+      ],
+      "space_check": [
+        119,
+        0,
+        22.783
+      ],
+      "stage_sync": [
+        4,
+        0,
+        50.36
+      ],
+      "verify_output": [
+        18,
+        285396528,
+        135.631
+      ]
+    }
+  },
+  "holdout-0-0": {
+    "estimates": [
+      125857792,
+      26643456
+    ],
+    "eof_vs_stream": {
+      "wins": 5,
+      "median_gain_percent": 37.88
+    },
+    "preference_vs_alternative": {
+      "wins": 5,
+      "median_gain_percent": 28.04
+    },
+    "preference_vs_pre20": {
+      "wins": 2,
+      "median_gain_percent": -1.34
+    },
+    "median_job_peaks": {
+      "p24/eof": 118493184,
+      "p24/least-space": 19861504,
+      "p24/prefer-speed": 118099968,
+      "pre20/prefer-speed": 118624256
+    },
+    "p24/eof": {
+      "decoder_read": [
+        897,
+        117440512,
+        21.135
+      ],
+      "directory_sync": [
+        15,
+        0,
+        9.682
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        1.678
+      ],
+      "journal_sync": [
+        6,
+        0,
+        7.316
+      ],
+      "source_read": [
+        897,
+        117440512,
+        21.025
+      ],
+      "source_sync": [
+        2,
+        0,
+        55.511
+      ],
+      "space_check": [
+        2,
+        0,
+        0.253
+      ],
+      "stage_sync": [
+        1,
+        0,
+        54.374
+      ],
+      "verify_output": [
+        2,
+        234881024,
+        88.807
+      ]
+    },
+    "p24/least-space": {
+      "directory_sync": [
+        75,
+        0,
+        40.667
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        45.686
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        49.134
+      ],
+      "journal_sync": [
+        18,
+        0,
+        19.57
+      ],
+      "restart_index": [
+        2,
+        234881024,
+        89.094
+      ],
+      "source_read": [
+        2697,
+        352321536,
+        57.319
+      ],
+      "source_sync": [
+        15,
+        0,
+        73.758
+      ],
+      "space_check": [
+        7,
+        0,
+        8.119
+      ],
+      "stage_sync": [
+        8,
+        0,
+        70.485
+      ],
+      "verify_output": [
+        14,
+        335544320,
+        152.387
+      ]
+    },
+    "p24/prefer-speed": {
+      "decoder_read": [
+        897,
+        117440512,
+        20.908
+      ],
+      "directory_sync": [
+        15,
+        0,
+        8.29
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        1.742
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        47.523
+      ],
+      "journal_sync": [
+        6,
+        0,
+        7.13
+      ],
+      "restart_index": [
+        1,
+        117440512,
+        43.525
+      ],
+      "source_read": [
+        1794,
+        234881024,
+        38.028
+      ],
+      "source_sync": [
+        2,
+        0,
+        54.256
+      ],
+      "space_check": [
+        2,
+        0,
+        0.357
+      ],
+      "stage_sync": [
+        1,
+        0,
+        54.24
+      ],
+      "verify_output": [
+        2,
+        234881024,
+        89.31
+      ]
+    }
+  },
+  "holdout-0-256": {
+    "estimates": [
+      394293248,
+      295078912
+    ],
+    "eof_vs_stream": {
+      "wins": 5,
+      "median_gain_percent": 33.31
+    },
+    "preference_vs_alternative": {
+      "wins": 0,
+      "median_gain_percent": -52.51
+    },
+    "preference_vs_pre20": {
+      "wins": 3,
+      "median_gain_percent": -0.57
+    },
+    "median_job_peaks": {
+      "p24/eof": 117706752,
+      "p24/least-space": 19468288,
+      "p24/prefer-speed": 19857408,
+      "pre20/prefer-speed": 19730432
+    },
+    "p24/eof": {
+      "decoder_read": [
+        897,
+        117440512,
+        23.995
+      ],
+      "directory_sync": [
+        15,
+        0,
+        8.43
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        1.687
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        2.257
+      ],
+      "journal_sync": [
+        6,
+        0,
+        6.334
+      ],
+      "source_read": [
+        897,
+        117440512,
+        23.864
+      ],
+      "source_sync": [
+        2,
+        0,
+        68.11
+      ],
+      "space_check": [
+        910,
+        0,
+        34.84
+      ],
+      "stage_sync": [
+        1,
+        0,
+        54.782
+      ],
+      "verify_output": [
+        2,
+        234881024,
+        95.681
+      ]
+    },
+    "p24/least-space": {
+      "directory_sync": [
+        75,
+        0,
+        40.363
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        45.846
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        48.348
+      ],
+      "journal_sync": [
+        18,
+        0,
+        19.556
+      ],
+      "restart_index": [
+        2,
+        234881024,
+        88.656
+      ],
+      "source_read": [
+        2697,
+        352321536,
+        58.559
+      ],
+      "source_sync": [
+        15,
+        0,
+        66.68
+      ],
+      "space_check": [
+        148,
+        0,
+        39.236
+      ],
+      "stage_sync": [
+        8,
+        0,
+        68.021
+      ],
+      "verify_output": [
+        14,
+        335544320,
+        160.041
+      ]
+    },
+    "p24/prefer-speed": {
+      "directory_sync": [
+        75,
+        0,
+        40.219
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        46.406
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        49.02
+      ],
+      "journal_sync": [
+        18,
+        0,
+        19.673
+      ],
+      "restart_index": [
+        2,
+        234881024,
+        88.322
+      ],
+      "source_read": [
+        2697,
+        352321536,
+        56.47
+      ],
+      "source_sync": [
+        15,
+        0,
+        65.394
+      ],
+      "space_check": [
+        148,
+        0,
+        38.532
+      ],
+      "stage_sync": [
+        8,
+        0,
+        65.4
+      ],
+      "verify_output": [
+        14,
+        335544320,
+        155.886
+      ]
+    }
+  },
+  "holdout-8-0": {
+    "estimates": [
+      58748928,
+      43154432
+    ],
+    "eof_vs_stream": {
+      "wins": 5,
+      "median_gain_percent": 29.49
+    },
+    "preference_vs_alternative": {
+      "wins": 4,
+      "median_gain_percent": 11.83
+    },
+    "preference_vs_pre20": {
+      "wins": 2,
+      "median_gain_percent": -6.02
+    },
+    "median_job_peaks": {
+      "p24/eof": 50991104,
+      "p24/least-space": 35311616,
+      "p24/prefer-speed": 50991104,
+      "pre20/prefer-speed": 52039680
+    },
+    "p24/eof": {
+      "decoder_read": [
+        3273,
+        50331648,
+        13.426
+      ],
+      "directory_sync": [
+        15,
+        0,
+        9.469
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        1.67
+      ],
+      "journal_sync": [
+        6,
+        0,
+        7.141
+      ],
+      "source_read": [
+        3083,
+        25244320,
+        9.572
+      ],
+      "source_sync": [
+        2,
+        0,
+        13.99
+      ],
+      "space_check": [
+        2,
+        0,
+        0.18
+      ],
+      "stage_sync": [
+        1,
+        0,
+        23.769
+      ],
+      "verify_output": [
+        2,
+        100663296,
+        38.497
+      ]
+    },
+    "p24/least-space": {
+      "decoder_read": [
+        3846,
+        0,
+        7.308
+      ],
+      "directory_sync": [
+        25,
+        0,
+        16.446
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        11.549
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        38.067
+      ],
+      "journal_sync": [
+        8,
+        0,
+        9.073
+      ],
+      "restart_index": [
+        1,
+        25244320,
+        32.679
+      ],
+      "source_read": [
+        495,
+        75732962,
+        12.527
+      ],
+      "source_sync": [
+        5,
+        0,
+        20.979
+      ],
+      "space_check": [
+        2,
+        0,
+        2.391
+      ],
+      "stage_sync": [
+        3,
+        0,
+        26.212
+      ],
+      "verify_output": [
+        9,
+        134290935,
+        63.53
+      ]
+    },
+    "p24/prefer-speed": {
+      "decoder_read": [
+        5196,
+        50331648,
+        19.142
+      ],
+      "directory_sync": [
+        15,
+        0,
+        8.614
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        1.923
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        38.444
+      ],
+      "journal_sync": [
+        6,
+        0,
+        6.494
+      ],
+      "restart_index": [
+        1,
+        25244320,
+        34.289
+      ],
+      "source_read": [
+        3277,
+        50488640,
+        15.129
+      ],
+      "source_sync": [
+        2,
+        0,
+        14.735
+      ],
+      "space_check": [
+        2,
+        0,
+        0.381
+      ],
+      "stage_sync": [
+        1,
+        0,
+        25.156
+      ],
+      "verify_output": [
+        2,
+        100663296,
+        41.524
+      ]
+    }
+  },
+  "holdout-8-256": {
+    "estimates": [
+      327184384,
+      311589888
+    ],
+    "eof_vs_stream": {
+      "wins": 4,
+      "median_gain_percent": 4.85
+    },
+    "preference_vs_alternative": {
+      "wins": 0,
+      "median_gain_percent": -5.77
+    },
+    "preference_vs_pre20": {
+      "wins": 4,
+      "median_gain_percent": 3.97
+    },
+    "median_job_peaks": {
+      "p24/eof": 50335744,
+      "p24/least-space": 35246080,
+      "p24/prefer-speed": 35065856,
+      "pre20/prefer-speed": 35065856
+    },
+    "p24/eof": {
+      "decoder_read": [
+        3273,
+        50331648,
+        15.165
+      ],
+      "directory_sync": [
+        15,
+        0,
+        13.359
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        2.201
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        2.305
+      ],
+      "journal_sync": [
+        6,
+        0,
+        6.766
+      ],
+      "source_read": [
+        3083,
+        25244320,
+        10.705
+      ],
+      "source_sync": [
+        2,
+        0,
+        14.194
+      ],
+      "space_check": [
+        3286,
+        0,
+        73.374
+      ],
+      "stage_sync": [
+        1,
+        0,
+        30.601
+      ],
+      "verify_output": [
+        2,
+        100663296,
+        37.891
+      ]
+    },
+    "p24/least-space": {
+      "decoder_read": [
+        3846,
+        0,
+        7.108
+      ],
+      "directory_sync": [
+        25,
+        0,
+        14.877
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        10.318
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        36.763
+      ],
+      "journal_sync": [
+        8,
+        0,
+        9.241
+      ],
+      "restart_index": [
+        1,
+        25244320,
+        32.377
+      ],
+      "source_read": [
+        495,
+        75732962,
+        12.064
+      ],
+      "source_sync": [
+        5,
+        0,
+        17.761
+      ],
+      "space_check": [
+        66,
+        0,
+        16.528
+      ],
+      "stage_sync": [
+        3,
+        0,
+        38.019
+      ],
+      "verify_output": [
+        9,
+        134290935,
+        63.389
+      ]
+    },
+    "p24/prefer-speed": {
+      "decoder_read": [
+        3846,
+        0,
+        7.202
+      ],
+      "directory_sync": [
+        25,
+        0,
+        13.924
+      ],
+      "execution_preflight": [
+        1,
+        0,
+        10.425
+      ],
+      "initial_preflight": [
+        1,
+        0,
+        38.259
+      ],
+      "journal_sync": [
+        8,
+        0,
+        8.861
+      ],
+      "restart_index": [
+        1,
+        25244320,
+        32.708
+      ],
+      "source_read": [
+        495,
+        75732962,
+        12.265
+      ],
+      "source_sync": [
+        5,
+        0,
+        16.628
+      ],
+      "space_check": [
+        66,
+        0,
+        15.428
+      ],
+      "stage_sync": [
+        3,
+        0,
+        27.185
+      ],
+      "verify_output": [
+        9,
+        134290935,
+        62.125
+      ]
+    }
+  }
+}

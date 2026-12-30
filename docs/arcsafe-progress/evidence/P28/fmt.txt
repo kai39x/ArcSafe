@@ -1,0 +1,1 @@
+exit 0  cargo +stable fmt --all --check

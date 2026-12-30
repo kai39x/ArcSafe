@@ -1331,11 +1331,11 @@ fn print_preflight(p: &Preflight) {
         use arcsafe_core::ReleaseRecommendation::*;
         let (reason, confidence) = match recommendation {
             LessCheckpointWork => (
-                "The selected plan avoids an index pass and intermediate readbacks and syncs",
+                "Truncation avoids intermediate readbacks and syncs during extraction",
                 "Low (experimental comparison of checkpoint work)",
             ),
             FewerSpaceChecks => (
-                "Streaming groups writes and reduces path-based checks for the keep-free floor",
+                "Streaming groups writes to reduce keep-free checks. Fewer checks may still take longer overall",
                 "Low (experimental comparison of space checks and checkpoint work)",
             ),
             OnlyFittingPlan => ("Only one eligible plan fits", "Space eligibility only"),

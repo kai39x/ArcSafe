@@ -1,0 +1,2554 @@
+{
+  "seed": 2202,
+  "binary": {
+    "bytes": 14220288,
+    "sha256": "67329ebb615af74ff0ed78abc7ac2918799aaae8ab32e42c0b34d47a91f5062a"
+  },
+  "storage": {
+    "filesystem": "NTFS",
+    "fixed": true
+  },
+  "free_bytes": 217383981056,
+  "sample_interval_seconds": 0.05,
+  "cases": {
+    "stored-0MiB-reserve": {
+      "source_before": {
+        "bytes": 100663416,
+        "sha256": "acb10bd9cc8d776d86679a8070fe32eb6ea55de4480c79949a0cdd8064008f73"
+      },
+      "expected": {
+        "payload.bin": {
+          "bytes": 100663296,
+          "sha256": "fd29ac095c00ff44feacfb990799ae437b6c3ff7db112119c47d7405d8884402"
+        }
+      },
+      "commands": {
+        "eof": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--eof-only",
+          "--yes"
+        ],
+        "least-space": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--yes"
+        ]
+      },
+      "rows": [
+        {
+          "profile": "eof",
+          "round": 1,
+          "seconds": 0.3973683000076562,
+          "peakWorkingSetBytes": 7737344,
+          "peakAdditionalJobBytes": 101847040,
+          "peakVolumeUsedDeltaBytes": 101867520,
+          "strategy": "Reverse truncation",
+          "samples": [
+            [
+              0,
+              217182646272,
+              100667392
+            ],
+            [
+              0.06550250004511327,
+              217182646272,
+              100667392
+            ],
+            [
+              0.11662690003868192,
+              217182646272,
+              100667392
+            ],
+            [
+              0.1697520000161603,
+              217134780416,
+              148705280
+            ],
+            [
+              0.22570310003357008,
+              217080778752,
+              202514432
+            ],
+            [
+              0.28070040000602603,
+              217080778752,
+              202514432
+            ],
+            [
+              0.3363933000364341,
+              217081958400,
+              201334784
+            ],
+            [
+              0.39774740004213527,
+              217182617600,
+              100675584
+            ]
+          ],
+          "source_after": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "released_bytes": 100667392,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "durable_appends": 4,
+              "parallel_disabled_worker_limit": 1,
+              "preflight_calls": 1,
+              "published_entries": 1,
+              "released_source_bytes": 100663416,
+              "sample_before_truncate": 1,
+              "sample_finished": 1,
+              "sample_periodic": 1,
+              "sample_stage_synced": 1,
+              "synced_releases": 1
+            },
+            "first_publish_ns": 289740400,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 28,
+                "elapsed_ns": 2600,
+                "exclusive_ns": 2600
+              },
+              "create_directory": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 392900,
+                "exclusive_ns": 392900
+              },
+              "decoder_read": {
+                "bytes": 100663296,
+                "calls": 769,
+                "elapsed_ns": 19381900,
+                "exclusive_ns": 89600
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 15,
+                "elapsed_ns": 8328000,
+                "exclusive_ns": 8328000
+              },
+              "ensure_parents": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 1500,
+                "exclusive_ns": 1500
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 1744700,
+                "exclusive_ns": 1744700
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 3852800,
+                "exclusive_ns": 56500
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2553300,
+                "exclusive_ns": 973800
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 5988200,
+                "exclusive_ns": 5988200
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 5,
+                "elapsed_ns": 243400,
+                "exclusive_ns": 243400
+              },
+              "output_path": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 12400,
+                "exclusive_ns": 12400
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 62007700,
+                "exclusive_ns": 198800
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 776,
+                "elapsed_ns": 111000,
+                "exclusive_ns": 111000
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 5379300,
+                "exclusive_ns": 814700
+              },
+              "publish_move": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 488600,
+                "exclusive_ns": 488600
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 91523800,
+                "exclusive_ns": 1822100
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 262319900,
+                "exclusive_ns": 1101400
+              },
+              "source_fingerprint": {
+                "bytes": 100663416,
+                "calls": 1,
+                "elapsed_ns": 61808900,
+                "exclusive_ns": 61808900
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 9374400,
+                "exclusive_ns": 9374400
+              },
+              "source_read": {
+                "bytes": 100663296,
+                "calls": 769,
+                "elapsed_ns": 19293000,
+                "exclusive_ns": 19293000
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 47658700,
+                "exclusive_ns": 47658700
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 264900,
+                "exclusive_ns": 264900
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 631800,
+                "exclusive_ns": 631800
+              },
+              "stage_open": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 378900,
+                "exclusive_ns": 378900
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 48417400,
+                "exclusive_ns": 48417400
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 768,
+                "elapsed_ns": 30948000,
+                "exclusive_ns": 30948000
+              },
+              "staging": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 161580100,
+                "exclusive_ns": 408700
+              },
+              "verify_output": {
+                "bytes": 201326592,
+                "calls": 2,
+                "elapsed_ns": 75473400,
+                "exclusive_ns": 75473400
+              },
+              "verify_payload": {
+                "bytes": 0,
+                "calls": 768,
+                "elapsed_ns": 24236500,
+                "exclusive_ns": 24236500
+              },
+              "verify_source": {
+                "bytes": 100663416,
+                "calls": 1,
+                "elapsed_ns": 38315100,
+                "exclusive_ns": 38315100
+              }
+            },
+            "wall_ns": 382532900,
+            "worker_decode_ns": 0
+          }
+        },
+        {
+          "profile": "least-space",
+          "round": 1,
+          "seconds": 0.6242059000069275,
+          "peakWorkingSetBytes": 8232960,
+          "peakAdditionalJobBytes": 19599360,
+          "peakVolumeUsedDeltaBytes": 19537920,
+          "strategy": "Member streaming",
+          "samples": [
+            [
+              0,
+              217182629888,
+              100667392
+            ],
+            [
+              0.05818250001175329,
+              217182629888,
+              100667392
+            ],
+            [
+              0.11353169998619705,
+              217182629888,
+              100667392
+            ],
+            [
+              0.16944369999691844,
+              217182629888,
+              100667392
+            ],
+            [
+              0.23256440000841394,
+              217178492928,
+              104865792
+            ],
+            [
+              0.2873293000156991,
+              217181515776,
+              101842944
+            ],
+            [
+              0.34283129998948425,
+              217181118464,
+              102240256
+            ],
+            [
+              0.39971309999236837,
+              217180659712,
+              102699008
+            ],
+            [
+              0.45400919998064637,
+              217163948032,
+              119410688
+            ],
+            [
+              0.5095270000165328,
+              217163091968,
+              120266752
+            ],
+            [
+              0.5655389999737963,
+              217164795904,
+              118562816
+            ],
+            [
+              0.620768999971915,
+              217181573120,
+              101785600
+            ],
+            [
+              0.6244237999781035,
+              217181564928,
+              101793792
+            ]
+          ],
+          "source_after": {
+            "bytes": 100663416,
+            "sha256": "bc47982ff89cf2a39a7f86290c74ad02d483c4cec3f01703c8ef4d1c5a80e24a"
+          },
+          "released_bytes": 99553280,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "adaptive_batch_checkpoints": 6,
+              "durable_appends": 14,
+              "parallel_disabled_worker_limit": 1,
+              "parallel_streaming_members": 1,
+              "preflight_calls": 3,
+              "published_entries": 1,
+              "released_source_bytes": 99614720,
+              "sample_before_hole": 1,
+              "sample_finished": 1,
+              "sample_periodic": 1,
+              "sample_stage_synced": 1,
+              "sample_stream_ready": 5,
+              "synced_releases": 6
+            },
+            "first_publish_ns": 552921000,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 98,
+                "elapsed_ns": 10100,
+                "exclusive_ns": 10100
+              },
+              "create_directory": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 401500,
+                "exclusive_ns": 401500
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 65,
+                "elapsed_ns": 26125300,
+                "exclusive_ns": 26125300
+              },
+              "ensure_parents": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 1000,
+                "exclusive_ns": 1000
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 41746600,
+                "exclusive_ns": 1746500
+              },
+              "initial_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 44387200,
+                "exclusive_ns": 5457000
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 14,
+                "elapsed_ns": 13229900,
+                "exclusive_ns": 264700
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2589200,
+                "exclusive_ns": 1476600
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 16,
+                "elapsed_ns": 14536100,
+                "exclusive_ns": 14536100
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 15,
+                "elapsed_ns": 324500,
+                "exclusive_ns": 324000
+              },
+              "output_path": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 13300,
+                "exclusive_ns": 13300
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 66323800,
+                "exclusive_ns": 202500
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 787,
+                "elapsed_ns": 361800,
+                "exclusive_ns": 361800
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 4591700,
+                "exclusive_ns": 876100
+              },
+              "publish_move": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 411300,
+                "exclusive_ns": 411300
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 177565800,
+                "exclusive_ns": 6462600
+              },
+              "restart_index": {
+                "bytes": 201326592,
+                "calls": 2,
+                "elapsed_ns": 78930300,
+                "exclusive_ns": 47449400
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 394815900,
+                "exclusive_ns": 29211000
+              },
+              "source_fingerprint": {
+                "bytes": 100663416,
+                "calls": 1,
+                "elapsed_ns": 66121300,
+                "exclusive_ns": 66121300
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 12,
+                "elapsed_ns": 7525400,
+                "exclusive_ns": 7525400
+              },
+              "source_read": {
+                "bytes": 301989888,
+                "calls": 2312,
+                "elapsed_ns": 50274600,
+                "exclusive_ns": 50274600
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 13,
+                "elapsed_ns": 63517000,
+                "exclusive_ns": 63517000
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 5841700,
+                "exclusive_ns": 5841700
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 9,
+                "elapsed_ns": 1635100,
+                "exclusive_ns": 1635100
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 7,
+                "elapsed_ns": 54941900,
+                "exclusive_ns": 54941900
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 768,
+                "elapsed_ns": 27215600,
+                "exclusive_ns": 27215600
+              },
+              "verify_output": {
+                "bytes": 285212672,
+                "calls": 12,
+                "elapsed_ns": 128707800,
+                "exclusive_ns": 128707800
+              },
+              "verify_source": {
+                "bytes": 199229440,
+                "calls": 12,
+                "elapsed_ns": 68275800,
+                "exclusive_ns": 68275800
+              }
+            },
+            "wall_ns": 612243100,
+            "worker_decode_ns": 0
+          }
+        }
+      ],
+      "summary": {
+        "eof": {
+          "seconds": {
+            "median": 0.3973683000076562,
+            "minimum": 0.3973683000076562,
+            "maximum": 0.3973683000076562
+          },
+          "peakWorkingSetBytes": {
+            "median": 7737344,
+            "minimum": 7737344,
+            "maximum": 7737344
+          },
+          "peakAdditionalJobBytes": {
+            "median": 101847040,
+            "minimum": 101847040,
+            "maximum": 101847040
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 101867520,
+            "minimum": 101867520,
+            "maximum": 101867520
+          }
+        },
+        "least-space": {
+          "seconds": {
+            "median": 0.6242059000069275,
+            "minimum": 0.6242059000069275,
+            "maximum": 0.6242059000069275
+          },
+          "peakWorkingSetBytes": {
+            "median": 8232960,
+            "minimum": 8232960,
+            "maximum": 8232960
+          },
+          "peakAdditionalJobBytes": {
+            "median": 19599360,
+            "minimum": 19599360,
+            "maximum": 19599360
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 19537920,
+            "minimum": 19537920,
+            "maximum": 19537920
+          }
+        }
+      }
+    },
+    "stored-256MiB-reserve": {
+      "source_before": {
+        "bytes": 100663416,
+        "sha256": "acb10bd9cc8d776d86679a8070fe32eb6ea55de4480c79949a0cdd8064008f73"
+      },
+      "expected": {
+        "payload.bin": {
+          "bytes": 100663296,
+          "sha256": "fd29ac095c00ff44feacfb990799ae437b6c3ff7db112119c47d7405d8884402"
+        }
+      },
+      "commands": {
+        "eof": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--keep-free",
+          "268435456",
+          "--eof-only",
+          "--yes"
+        ],
+        "least-space": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--keep-free",
+          "268435456",
+          "--yes"
+        ]
+      },
+      "rows": [
+        {
+          "profile": "eof",
+          "round": 1,
+          "seconds": 0.4511581000406295,
+          "peakWorkingSetBytes": 7827456,
+          "peakAdditionalJobBytes": 101126144,
+          "peakVolumeUsedDeltaBytes": 101130240,
+          "strategy": "Reverse truncation",
+          "samples": [
+            [
+              0,
+              217182695424,
+              100667392
+            ],
+            [
+              0.058349500002805144,
+              217182695424,
+              100667392
+            ],
+            [
+              0.10955700004706159,
+              217182695424,
+              100667392
+            ],
+            [
+              0.16235180001240224,
+              217182687232,
+              100671488
+            ],
+            [
+              0.21805660001700744,
+              217124098048,
+              159260672
+            ],
+            [
+              0.2733015000121668,
+              217081565184,
+              201793536
+            ],
+            [
+              0.32376110000768676,
+              217081565184,
+              201793536
+            ],
+            [
+              0.3846202000277117,
+              217082023936,
+              201334784
+            ],
+            [
+              0.4469908000319265,
+              217182691328,
+              100667392
+            ],
+            [
+              0.4513767000171356,
+              217182683136,
+              100675584
+            ]
+          ],
+          "source_after": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "released_bytes": 100667392,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "durable_appends": 4,
+              "parallel_disabled_worker_limit": 1,
+              "preflight_calls": 2,
+              "published_entries": 1,
+              "released_source_bytes": 100663416,
+              "sample_before_truncate": 1,
+              "sample_finished": 1,
+              "sample_periodic": 1,
+              "sample_stage_synced": 1,
+              "synced_releases": 1
+            },
+            "first_publish_ns": 342097200,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 28,
+                "elapsed_ns": 3600,
+                "exclusive_ns": 3600
+              },
+              "create_directory": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 369500,
+                "exclusive_ns": 369500
+              },
+              "decoder_read": {
+                "bytes": 100663296,
+                "calls": 769,
+                "elapsed_ns": 18553700,
+                "exclusive_ns": 103900
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 15,
+                "elapsed_ns": 7099900,
+                "exclusive_ns": 7099900
+              },
+              "ensure_parents": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 1400,
+                "exclusive_ns": 1400
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 1715800,
+                "exclusive_ns": 1715800
+              },
+              "initial_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2394600,
+                "exclusive_ns": 2394600
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 7052700,
+                "exclusive_ns": 70200
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2769800,
+                "exclusive_ns": 932000
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 5271900,
+                "exclusive_ns": 5271900
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 5,
+                "elapsed_ns": 152700,
+                "exclusive_ns": 152600
+              },
+              "output_path": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 11200,
+                "exclusive_ns": 11200
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 63333700,
+                "exclusive_ns": 163200
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 776,
+                "elapsed_ns": 101500,
+                "exclusive_ns": 101500
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 7068500,
+                "exclusive_ns": 820100
+              },
+              "publish_move": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 345800,
+                "exclusive_ns": 345800
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 94326900,
+                "exclusive_ns": 1445800
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 284915800,
+                "exclusive_ns": 660700
+              },
+              "source_fingerprint": {
+                "bytes": 100663416,
+                "calls": 1,
+                "elapsed_ns": 63170500,
+                "exclusive_ns": 63170500
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 9221400,
+                "exclusive_ns": 9221400
+              },
+              "source_read": {
+                "bytes": 100663296,
+                "calls": 769,
+                "elapsed_ns": 18450400,
+                "exclusive_ns": 18450400
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 77814600,
+                "exclusive_ns": 77814600
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 782,
+                "elapsed_ns": 27529900,
+                "exclusive_ns": 27529900
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 649300,
+                "exclusive_ns": 649300
+              },
+              "stage_open": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 161800,
+                "exclusive_ns": 161800
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 46636500,
+                "exclusive_ns": 46636500
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 768,
+                "elapsed_ns": 29806800,
+                "exclusive_ns": 29806800
+              },
+              "staging": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 176541500,
+                "exclusive_ns": 929900
+              },
+              "verify_output": {
+                "bytes": 201326592,
+                "calls": 2,
+                "elapsed_ns": 78837900,
+                "exclusive_ns": 78837900
+              },
+              "verify_payload": {
+                "bytes": 0,
+                "calls": 768,
+                "elapsed_ns": 22972800,
+                "exclusive_ns": 22972800
+              },
+              "verify_source": {
+                "bytes": 100663416,
+                "calls": 1,
+                "elapsed_ns": 38240100,
+                "exclusive_ns": 38240100
+              }
+            },
+            "wall_ns": 438728700,
+            "worker_decode_ns": 0
+          }
+        },
+        {
+          "profile": "least-space",
+          "round": 1,
+          "seconds": 0.6581054999842308,
+          "peakWorkingSetBytes": 8282112,
+          "peakAdditionalJobBytes": 19464192,
+          "peakVolumeUsedDeltaBytes": 19468288,
+          "strategy": "Member streaming",
+          "samples": [
+            [
+              0,
+              217182695424,
+              100667392
+            ],
+            [
+              0.05833520001033321,
+              217182695424,
+              100667392
+            ],
+            [
+              0.11403749999590218,
+              217182695424,
+              100667392
+            ],
+            [
+              0.176629800000228,
+              217182695424,
+              100667392
+            ],
+            [
+              0.2273303999681957,
+              217182687232,
+              100802560
+            ],
+            [
+              0.2807877999730408,
+              217165520896,
+              102109184
+            ],
+            [
+              0.3362922999658622,
+              217164406784,
+              118951936
+            ],
+            [
+              0.39176869997754693,
+              217163227136,
+              120131584
+            ],
+            [
+              0.44748420000541955,
+              217164406784,
+              118951936
+            ],
+            [
+              0.5029891000012867,
+              217164599296,
+              118759424
+            ],
+            [
+              0.5595491999993101,
+              217164795904,
+              118562816
+            ],
+            [
+              0.6141130999894813,
+              217164795904,
+              118562816
+            ],
+            [
+              0.6583229000098072,
+              217181564928,
+              101793792
+            ]
+          ],
+          "source_after": {
+            "bytes": 100663416,
+            "sha256": "bc47982ff89cf2a39a7f86290c74ad02d483c4cec3f01703c8ef4d1c5a80e24a"
+          },
+          "released_bytes": 99553280,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "adaptive_batch_checkpoints": 6,
+              "durable_appends": 14,
+              "parallel_disabled_worker_limit": 1,
+              "parallel_streaming_members": 1,
+              "preflight_calls": 3,
+              "published_entries": 1,
+              "released_source_bytes": 99614720,
+              "sample_before_hole": 1,
+              "sample_finished": 1,
+              "sample_periodic": 1,
+              "sample_stage_synced": 1,
+              "sample_stream_ready": 5,
+              "synced_releases": 6
+            },
+            "first_publish_ns": 577123800,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 98,
+                "elapsed_ns": 12600,
+                "exclusive_ns": 12600
+              },
+              "create_directory": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 332200,
+                "exclusive_ns": 332200
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 65,
+                "elapsed_ns": 28706300,
+                "exclusive_ns": 28706300
+              },
+              "ensure_parents": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 1400,
+                "exclusive_ns": 1400
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 42120100,
+                "exclusive_ns": 1901900
+              },
+              "initial_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 47597600,
+                "exclusive_ns": 5920600
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 14,
+                "elapsed_ns": 27114400,
+                "exclusive_ns": 252600
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 3153300,
+                "exclusive_ns": 885300
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 16,
+                "elapsed_ns": 15536800,
+                "exclusive_ns": 15536800
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 15,
+                "elapsed_ns": 387700,
+                "exclusive_ns": 387400
+              },
+              "output_path": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 11500,
+                "exclusive_ns": 11500
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 59676100,
+                "exclusive_ns": 145200
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 787,
+                "elapsed_ns": 283100,
+                "exclusive_ns": 283100
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 7765900,
+                "exclusive_ns": 792600
+              },
+              "publish_move": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 311700,
+                "exclusive_ns": 311700
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 196679800,
+                "exclusive_ns": 7039800
+              },
+              "restart_index": {
+                "bytes": 201326592,
+                "calls": 2,
+                "elapsed_ns": 81895200,
+                "exclusive_ns": 46640800
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 432827400,
+                "exclusive_ns": 28721900
+              },
+              "source_fingerprint": {
+                "bytes": 100663416,
+                "calls": 1,
+                "elapsed_ns": 59530900,
+                "exclusive_ns": 59530900
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 12,
+                "elapsed_ns": 9270200,
+                "exclusive_ns": 9270200
+              },
+              "source_read": {
+                "bytes": 301989888,
+                "calls": 2312,
+                "elapsed_ns": 53865000,
+                "exclusive_ns": 53865000
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 13,
+                "elapsed_ns": 59032700,
+                "exclusive_ns": 59032700
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 128,
+                "elapsed_ns": 32844300,
+                "exclusive_ns": 32844300
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 9,
+                "elapsed_ns": 1342800,
+                "exclusive_ns": 1342800
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 7,
+                "elapsed_ns": 56439000,
+                "exclusive_ns": 56439000
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 768,
+                "elapsed_ns": 26237700,
+                "exclusive_ns": 26237700
+              },
+              "verify_output": {
+                "bytes": 285212672,
+                "calls": 12,
+                "elapsed_ns": 137320600,
+                "exclusive_ns": 137320600
+              },
+              "verify_source": {
+                "bytes": 199229440,
+                "calls": 12,
+                "elapsed_ns": 67113700,
+                "exclusive_ns": 67113700
+              }
+            },
+            "wall_ns": 643872500,
+            "worker_decode_ns": 0
+          }
+        }
+      ],
+      "summary": {
+        "eof": {
+          "seconds": {
+            "median": 0.4511581000406295,
+            "minimum": 0.4511581000406295,
+            "maximum": 0.4511581000406295
+          },
+          "peakWorkingSetBytes": {
+            "median": 7827456,
+            "minimum": 7827456,
+            "maximum": 7827456
+          },
+          "peakAdditionalJobBytes": {
+            "median": 101126144,
+            "minimum": 101126144,
+            "maximum": 101126144
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 101130240,
+            "minimum": 101130240,
+            "maximum": 101130240
+          }
+        },
+        "least-space": {
+          "seconds": {
+            "median": 0.6581054999842308,
+            "minimum": 0.6581054999842308,
+            "maximum": 0.6581054999842308
+          },
+          "peakWorkingSetBytes": {
+            "median": 8282112,
+            "minimum": 8282112,
+            "maximum": 8282112
+          },
+          "peakAdditionalJobBytes": {
+            "median": 19464192,
+            "minimum": 19464192,
+            "maximum": 19464192
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 19468288,
+            "minimum": 19468288,
+            "maximum": 19468288
+          }
+        }
+      }
+    },
+    "deflate-0MiB-reserve": {
+      "source_before": {
+        "bytes": 50489306,
+        "sha256": "95f53651104a86337508fbc70c12c9214f3b08333d858a902f4c17b9964ffc44"
+      },
+      "expected": {
+        "payload.bin": {
+          "bytes": 100663296,
+          "sha256": "b4082527f6f2384fe574b2bb792ed447bd809a24b90d538adbc3e28f99458a73"
+        }
+      },
+      "commands": {
+        "eof": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--eof-only",
+          "--yes"
+        ],
+        "least-space": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--yes"
+        ]
+      },
+      "rows": [
+        {
+          "profile": "eof",
+          "round": 1,
+          "seconds": 0.36503790004644543,
+          "peakWorkingSetBytes": 7798784,
+          "peakAdditionalJobBytes": 101584896,
+          "peakVolumeUsedDeltaBytes": 101588992,
+          "strategy": "Reverse truncation",
+          "samples": [
+            [
+              0,
+              217182380032,
+              50491392
+            ],
+            [
+              0.05492800002684817,
+              217182380032,
+              50491392
+            ],
+            [
+              0.11057300004176795,
+              217154519040,
+              79396864
+            ],
+            [
+              0.16586230002576485,
+              217105301504,
+              127565824
+            ],
+            [
+              0.2215608000406064,
+              217080791040,
+              152076288
+            ],
+            [
+              0.2815411000046879,
+              217080791040,
+              152076288
+            ],
+            [
+              0.33273690001806244,
+              217081708544,
+              151158784
+            ],
+            [
+              0.3652320000110194,
+              217132191744,
+              100675584
+            ]
+          ],
+          "source_after": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "released_bytes": 50491392,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "durable_appends": 4,
+              "parallel_disabled_worker_limit": 1,
+              "preflight_calls": 1,
+              "published_entries": 1,
+              "released_source_bytes": 50489306,
+              "sample_before_truncate": 1,
+              "sample_finished": 1,
+              "sample_periodic": 1,
+              "sample_stage_synced": 1,
+              "synced_releases": 1
+            },
+            "first_publish_ns": 283691700,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 28,
+                "elapsed_ns": 2700,
+                "exclusive_ns": 2700
+              },
+              "create_directory": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 505800,
+                "exclusive_ns": 505800
+              },
+              "decoder_read": {
+                "bytes": 100663296,
+                "calls": 6535,
+                "elapsed_ns": 28020700,
+                "exclusive_ns": 8007500
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 15,
+                "elapsed_ns": 7373600,
+                "exclusive_ns": 7373600
+              },
+              "ensure_parents": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 1600,
+                "exclusive_ns": 1600
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2460900,
+                "exclusive_ns": 2460900
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 4367200,
+                "exclusive_ns": 60200
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2053500,
+                "exclusive_ns": 963300
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 5934400,
+                "exclusive_ns": 5934400
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 5,
+                "elapsed_ns": 213000,
+                "exclusive_ns": 212800
+              },
+              "output_path": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 12300,
+                "exclusive_ns": 12300
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 31025100,
+                "exclusive_ns": 159200
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 6542,
+                "elapsed_ns": 302200,
+                "exclusive_ns": 302200
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 4925500,
+                "exclusive_ns": 780800
+              },
+              "publish_move": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 352300,
+                "exclusive_ns": 352300
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 69684100,
+                "exclusive_ns": 1456700
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 287715800,
+                "exclusive_ns": 855000
+              },
+              "source_fingerprint": {
+                "bytes": 50489306,
+                "calls": 1,
+                "elapsed_ns": 30865900,
+                "exclusive_ns": 30865900
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 5056300,
+                "exclusive_ns": 5056300
+              },
+              "source_read": {
+                "bytes": 50489186,
+                "calls": 6165,
+                "elapsed_ns": 20013800,
+                "exclusive_ns": 20013800
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 25652700,
+                "exclusive_ns": 25652700
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 181900,
+                "exclusive_ns": 181900
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 706500,
+                "exclusive_ns": 706500
+              },
+              "stage_open": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 207900,
+                "exclusive_ns": 207900
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 48374700,
+                "exclusive_ns": 48374700
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 6534,
+                "elapsed_ns": 49019200,
+                "exclusive_ns": 49019200
+              },
+              "staging": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 209130900,
+                "exclusive_ns": 1789300
+              },
+              "verify_output": {
+                "bytes": 201326592,
+                "calls": 2,
+                "elapsed_ns": 80451400,
+                "exclusive_ns": 80451400
+              },
+              "verify_payload": {
+                "bytes": 0,
+                "calls": 6534,
+                "elapsed_ns": 39552900,
+                "exclusive_ns": 39552900
+              },
+              "verify_source": {
+                "bytes": 50489306,
+                "calls": 1,
+                "elapsed_ns": 20671600,
+                "exclusive_ns": 20671600
+              }
+            },
+            "wall_ns": 354741600,
+            "worker_decode_ns": 0
+          }
+        },
+        {
+          "profile": "least-space",
+          "round": 1,
+          "seconds": 0.515827699971851,
+          "peakWorkingSetBytes": 8261632,
+          "peakAdditionalJobBytes": 67506176,
+          "peakVolumeUsedDeltaBytes": 67510272,
+          "strategy": "Member streaming",
+          "samples": [
+            [
+              0,
+              217182380032,
+              50491392
+            ],
+            [
+              0.053538399981334805,
+              217182380032,
+              50491392
+            ],
+            [
+              0.11030200001550838,
+              217182380032,
+              50491392
+            ],
+            [
+              0.16481429996201769,
+              217180143616,
+              53313536
+            ],
+            [
+              0.21519750001607463,
+              217123323904,
+              110854144
+            ],
+            [
+              0.26885930000571534,
+              217114869760,
+              117997568
+            ],
+            [
+              0.32450350001454353,
+              217114869760,
+              117997568
+            ],
+            [
+              0.37453769997227937,
+              217135607808,
+              99553280
+            ],
+            [
+              0.42871539999032393,
+              217130176512,
+              104796160
+            ],
+            [
+              0.47896969999419525,
+              217122566144,
+              110301184
+            ],
+            [
+              0.516063499962911,
+              217130942464,
+              101924864
+            ]
+          ],
+          "source_after": {
+            "bytes": 50489306,
+            "sha256": "51438771a90ed5d618ae38068cdf48c946d5c30618b0c9147ea0d27dc097ca9c"
+          },
+          "released_bytes": 49246208,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "adaptive_batch_checkpoints": 6,
+              "deflate_indexes_reused": 1,
+              "durable_appends": 8,
+              "parallel_disabled_worker_limit": 1,
+              "parallel_streaming_members": 1,
+              "preflight_calls": 3,
+              "published_entries": 1,
+              "released_source_bytes": 49283072,
+              "sample_before_hole": 1,
+              "sample_finished": 1,
+              "sample_periodic": 1,
+              "sample_stage_synced": 1,
+              "sample_stream_ready": 2,
+              "synced_releases": 3
+            },
+            "first_publish_ns": 452458000,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 59,
+                "elapsed_ns": 7100,
+                "exclusive_ns": 7100
+              },
+              "create_directory": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 337000,
+                "exclusive_ns": 337000
+              },
+              "decoder_read": {
+                "bytes": 0,
+                "calls": 7686,
+                "elapsed_ns": 14501600,
+                "exclusive_ns": 14501600
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 35,
+                "elapsed_ns": 15626700,
+                "exclusive_ns": 15626700
+              },
+              "ensure_parents": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 1400,
+                "exclusive_ns": 1400
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 19688800,
+                "exclusive_ns": 2128900
+              },
+              "initial_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 71514900,
+                "exclusive_ns": 5701600
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 8,
+                "elapsed_ns": 7688600,
+                "exclusive_ns": 261900
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 1968600,
+                "exclusive_ns": 862000
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 10,
+                "elapsed_ns": 9175400,
+                "exclusive_ns": 9175400
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 9,
+                "elapsed_ns": 246400,
+                "exclusive_ns": 246000
+              },
+              "output_path": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 12000,
+                "exclusive_ns": 12000
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 28764100,
+                "exclusive_ns": 140300
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 3855,
+                "elapsed_ns": 275600,
+                "exclusive_ns": 275600
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 4645800,
+                "exclusive_ns": 769200
+              },
+              "publish_move": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 503100,
+                "exclusive_ns": 503100
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 3,
+                "elapsed_ns": 124293900,
+                "exclusive_ns": 4005800
+              },
+              "restart_index": {
+                "bytes": 50489186,
+                "calls": 1,
+                "elapsed_ns": 65813300,
+                "exclusive_ns": 50908900
+              },
+              "restart_index_proof": {
+                "bytes": 50489186,
+                "calls": 1,
+                "elapsed_ns": 17559900,
+                "exclusive_ns": 10592700
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 352673300,
+                "exclusive_ns": 5434100
+              },
+              "source_fingerprint": {
+                "bytes": 50489306,
+                "calls": 1,
+                "elapsed_ns": 28623800,
+                "exclusive_ns": 28623800
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 9,
+                "elapsed_ns": 4503600,
+                "exclusive_ns": 4503600
+              },
+              "source_read": {
+                "bytes": 151467561,
+                "calls": 984,
+                "elapsed_ns": 24624700,
+                "exclusive_ns": 24624700
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 7,
+                "elapsed_ns": 28992600,
+                "exclusive_ns": 28992600
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 3,
+                "elapsed_ns": 2661800,
+                "exclusive_ns": 2661800
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 1117600,
+                "exclusive_ns": 1117600
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 56071800,
+                "exclusive_ns": 56071800
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 3842,
+                "elapsed_ns": 41264500,
+                "exclusive_ns": 41264500
+              },
+              "verify_output": {
+                "bytes": 285396528,
+                "calls": 18,
+                "elapsed_ns": 129964600,
+                "exclusive_ns": 129964600
+              },
+              "verify_payload": {
+                "bytes": 0,
+                "calls": 3842,
+                "elapsed_ns": 30621100,
+                "exclusive_ns": 30621100
+              },
+              "verify_source": {
+                "bytes": 98566144,
+                "calls": 12,
+                "elapsed_ns": 31917600,
+                "exclusive_ns": 31917600
+              }
+            },
+            "wall_ns": 504332500,
+            "worker_decode_ns": 0
+          }
+        }
+      ],
+      "summary": {
+        "eof": {
+          "seconds": {
+            "median": 0.36503790004644543,
+            "minimum": 0.36503790004644543,
+            "maximum": 0.36503790004644543
+          },
+          "peakWorkingSetBytes": {
+            "median": 7798784,
+            "minimum": 7798784,
+            "maximum": 7798784
+          },
+          "peakAdditionalJobBytes": {
+            "median": 101584896,
+            "minimum": 101584896,
+            "maximum": 101584896
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 101588992,
+            "minimum": 101588992,
+            "maximum": 101588992
+          }
+        },
+        "least-space": {
+          "seconds": {
+            "median": 0.515827699971851,
+            "minimum": 0.515827699971851,
+            "maximum": 0.515827699971851
+          },
+          "peakWorkingSetBytes": {
+            "median": 8261632,
+            "minimum": 8261632,
+            "maximum": 8261632
+          },
+          "peakAdditionalJobBytes": {
+            "median": 67506176,
+            "minimum": 67506176,
+            "maximum": 67506176
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 67510272,
+            "minimum": 67510272,
+            "maximum": 67510272
+          }
+        }
+      }
+    },
+    "deflate-256MiB-reserve": {
+      "source_before": {
+        "bytes": 50489306,
+        "sha256": "95f53651104a86337508fbc70c12c9214f3b08333d858a902f4c17b9964ffc44"
+      },
+      "expected": {
+        "payload.bin": {
+          "bytes": 100663296,
+          "sha256": "b4082527f6f2384fe574b2bb792ed447bd809a24b90d538adbc3e28f99458a73"
+        }
+      },
+      "commands": {
+        "eof": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--keep-free",
+          "268435456",
+          "--eof-only",
+          "--yes"
+        ],
+        "least-space": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--keep-free",
+          "268435456",
+          "--yes"
+        ]
+      },
+      "rows": [
+        {
+          "profile": "eof",
+          "round": 1,
+          "seconds": 0.5298746000044048,
+          "peakWorkingSetBytes": 7884800,
+          "peakAdditionalJobBytes": 101126144,
+          "peakVolumeUsedDeltaBytes": 101130240,
+          "strategy": "Reverse truncation",
+          "samples": [
+            [
+              0,
+              217182380032,
+              50491392
+            ],
+            [
+              0.055895900004543364,
+              217182380032,
+              50491392
+            ],
+            [
+              0.11138499999651685,
+              217169264640,
+              63795200
+            ],
+            [
+              0.16149560001213104,
+              217150455808,
+              84705280
+            ],
+            [
+              0.21742499998072162,
+              217131057152,
+              101810176
+            ],
+            [
+              0.2713484999840148,
+              217110282240,
+              122585088
+            ],
+            [
+              0.3269785000011325,
+              217090162688,
+              142704640
+            ],
+            [
+              0.38231030001770705,
+              217081249792,
+              151617536
+            ],
+            [
+              0.4378706000279635,
+              217081249792,
+              151617536
+            ],
+            [
+              0.49352910002926365,
+              217081708544,
+              151158784
+            ],
+            [
+              0.5300855999812484,
+              217132191744,
+              100675584
+            ]
+          ],
+          "source_after": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "released_bytes": 50491392,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "durable_appends": 4,
+              "parallel_disabled_worker_limit": 1,
+              "preflight_calls": 2,
+              "published_entries": 1,
+              "released_source_bytes": 50489306,
+              "sample_before_truncate": 1,
+              "sample_finished": 1,
+              "sample_periodic": 1,
+              "sample_stage_synced": 1,
+              "synced_releases": 1
+            },
+            "first_publish_ns": 446632700,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 28,
+                "elapsed_ns": 2800,
+                "exclusive_ns": 2800
+              },
+              "create_directory": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 454600,
+                "exclusive_ns": 454600
+              },
+              "decoder_read": {
+                "bytes": 100663296,
+                "calls": 6535,
+                "elapsed_ns": 32330500,
+                "exclusive_ns": 9546500
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 15,
+                "elapsed_ns": 6663100,
+                "exclusive_ns": 6663100
+              },
+              "ensure_parents": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 1600,
+                "exclusive_ns": 1600
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 1841500,
+                "exclusive_ns": 1841500
+              },
+              "initial_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2554500,
+                "exclusive_ns": 2554500
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 7724600,
+                "exclusive_ns": 67300
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2627100,
+                "exclusive_ns": 886700
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 5814300,
+                "exclusive_ns": 5814300
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 5,
+                "elapsed_ns": 170000,
+                "exclusive_ns": 170000
+              },
+              "output_path": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 24000,
+                "exclusive_ns": 24000
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 30255100,
+                "exclusive_ns": 174300
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 6542,
+                "elapsed_ns": 332100,
+                "exclusive_ns": 332100
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 6929500,
+                "exclusive_ns": 732400
+              },
+              "publish_move": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 419600,
+                "exclusive_ns": 419600
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 70791400,
+                "exclusive_ns": 1251500
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 451978400,
+                "exclusive_ns": 747400
+              },
+              "source_fingerprint": {
+                "bytes": 50489306,
+                "calls": 1,
+                "elapsed_ns": 30080800,
+                "exclusive_ns": 30080800
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 5854100,
+                "exclusive_ns": 5854100
+              },
+              "source_read": {
+                "bytes": 50489186,
+                "calls": 6165,
+                "elapsed_ns": 22784700,
+                "exclusive_ns": 22784700
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 24694100,
+                "exclusive_ns": 24694100
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 6548,
+                "elapsed_ns": 143739900,
+                "exclusive_ns": 143739900
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 1008500,
+                "exclusive_ns": 1008500
+              },
+              "stage_open": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 163000,
+                "exclusive_ns": 163000
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 54440500,
+                "exclusive_ns": 54440500
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 6534,
+                "elapsed_ns": 59396000,
+                "exclusive_ns": 59396000
+              },
+              "staging": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 365993900,
+                "exclusive_ns": 3845100
+              },
+              "verify_output": {
+                "bytes": 201326592,
+                "calls": 2,
+                "elapsed_ns": 78114000,
+                "exclusive_ns": 78114000
+              },
+              "verify_payload": {
+                "bytes": 0,
+                "calls": 6534,
+                "elapsed_ns": 42257700,
+                "exclusive_ns": 42257700
+              },
+              "verify_source": {
+                "bytes": 50489306,
+                "calls": 1,
+                "elapsed_ns": 19348900,
+                "exclusive_ns": 19348900
+              }
+            },
+            "wall_ns": 520007200,
+            "worker_decode_ns": 0
+          }
+        },
+        {
+          "profile": "least-space",
+          "round": 1,
+          "seconds": 0.5532317000324838,
+          "peakWorkingSetBytes": 8232960,
+          "peakAdditionalJobBytes": 68489216,
+          "peakVolumeUsedDeltaBytes": 68493312,
+          "strategy": "Member streaming",
+          "samples": [
+            [
+              0,
+              217182380032,
+              50491392
+            ],
+            [
+              0.05252100003417581,
+              217182380032,
+              50491392
+            ],
+            [
+              0.11483139998745173,
+              217182380032,
+              50491392
+            ],
+            [
+              0.17767469998216256,
+              217176604672,
+              58228736
+            ],
+            [
+              0.24132979998830706,
+              217113886720,
+              118980608
+            ],
+            [
+              0.2954730000346899,
+              217113886720,
+              118980608
+            ],
+            [
+              0.3509709000354633,
+              217113886720,
+              118980608
+            ],
+            [
+              0.4149442000198178,
+              217130926080,
+              101941248
+            ],
+            [
+              0.46905230003176257,
+              217121910784,
+              110956544
+            ],
+            [
+              0.5247246000217274,
+              217122566144,
+              110301184
+            ],
+            [
+              0.5535510000190698,
+              217130942464,
+              101924864
+            ]
+          ],
+          "source_after": {
+            "bytes": 50489306,
+            "sha256": "51438771a90ed5d618ae38068cdf48c946d5c30618b0c9147ea0d27dc097ca9c"
+          },
+          "released_bytes": 49246208,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "adaptive_batch_checkpoints": 6,
+              "deflate_indexes_reused": 1,
+              "durable_appends": 8,
+              "parallel_disabled_worker_limit": 1,
+              "parallel_streaming_members": 1,
+              "preflight_calls": 3,
+              "published_entries": 1,
+              "released_source_bytes": 49283072,
+              "sample_before_hole": 1,
+              "sample_finished": 1,
+              "sample_periodic": 1,
+              "sample_stage_synced": 1,
+              "sample_stream_ready": 2,
+              "synced_releases": 3
+            },
+            "first_publish_ns": 484946100,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 59,
+                "elapsed_ns": 8600,
+                "exclusive_ns": 8600
+              },
+              "create_directory": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 511600,
+                "exclusive_ns": 511600
+              },
+              "decoder_read": {
+                "bytes": 0,
+                "calls": 7686,
+                "elapsed_ns": 14893300,
+                "exclusive_ns": 14893300
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 35,
+                "elapsed_ns": 20769300,
+                "exclusive_ns": 20769300
+              },
+              "ensure_parents": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2000,
+                "exclusive_ns": 2000
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 19618200,
+                "exclusive_ns": 1794700
+              },
+              "initial_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 71016800,
+                "exclusive_ns": 4424000
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 8,
+                "elapsed_ns": 18908200,
+                "exclusive_ns": 188000
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 3185600,
+                "exclusive_ns": 975100
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 10,
+                "elapsed_ns": 12194800,
+                "exclusive_ns": 12194800
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 9,
+                "elapsed_ns": 283300,
+                "exclusive_ns": 282900
+              },
+              "output_path": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 10600,
+                "exclusive_ns": 10600
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 31756400,
+                "exclusive_ns": 203300
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 3855,
+                "elapsed_ns": 308300,
+                "exclusive_ns": 308300
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 7810200,
+                "exclusive_ns": 985000
+              },
+              "publish_move": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 407800,
+                "exclusive_ns": 407800
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 3,
+                "elapsed_ns": 133850400,
+                "exclusive_ns": 4174200
+              },
+              "restart_index": {
+                "bytes": 50489186,
+                "calls": 1,
+                "elapsed_ns": 66592800,
+                "exclusive_ns": 51164400
+              },
+              "restart_index_proof": {
+                "bytes": 50489186,
+                "calls": 1,
+                "elapsed_ns": 17823500,
+                "exclusive_ns": 10726100
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 385648700,
+                "exclusive_ns": 6490200
+              },
+              "source_fingerprint": {
+                "bytes": 50489306,
+                "calls": 1,
+                "elapsed_ns": 31553100,
+                "exclusive_ns": 31553100
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 9,
+                "elapsed_ns": 4629900,
+                "exclusive_ns": 4629900
+              },
+              "source_read": {
+                "bytes": 151467561,
+                "calls": 984,
+                "elapsed_ns": 25201000,
+                "exclusive_ns": 25201000
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 7,
+                "elapsed_ns": 28612800,
+                "exclusive_ns": 28612800
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 119,
+                "elapsed_ns": 25547300,
+                "exclusive_ns": 25547300
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 1483100,
+                "exclusive_ns": 1483100
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 51508200,
+                "exclusive_ns": 51508200
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 3842,
+                "elapsed_ns": 44323400,
+                "exclusive_ns": 44323400
+              },
+              "verify_output": {
+                "bytes": 285396528,
+                "calls": 18,
+                "elapsed_ns": 132814000,
+                "exclusive_ns": 132814000
+              },
+              "verify_payload": {
+                "bytes": 0,
+                "calls": 3842,
+                "elapsed_ns": 31516800,
+                "exclusive_ns": 31516800
+              },
+              "verify_source": {
+                "bytes": 98566144,
+                "calls": 12,
+                "elapsed_ns": 31745400,
+                "exclusive_ns": 31745400
+              }
+            },
+            "wall_ns": 542024000,
+            "worker_decode_ns": 0
+          }
+        }
+      ],
+      "summary": {
+        "eof": {
+          "seconds": {
+            "median": 0.5298746000044048,
+            "minimum": 0.5298746000044048,
+            "maximum": 0.5298746000044048
+          },
+          "peakWorkingSetBytes": {
+            "median": 7884800,
+            "minimum": 7884800,
+            "maximum": 7884800
+          },
+          "peakAdditionalJobBytes": {
+            "median": 101126144,
+            "minimum": 101126144,
+            "maximum": 101126144
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 101130240,
+            "minimum": 101130240,
+            "maximum": 101130240
+          }
+        },
+        "least-space": {
+          "seconds": {
+            "median": 0.5532317000324838,
+            "minimum": 0.5532317000324838,
+            "maximum": 0.5532317000324838
+          },
+          "peakWorkingSetBytes": {
+            "median": 8232960,
+            "minimum": 8232960,
+            "maximum": 8232960
+          },
+          "peakAdditionalJobBytes": {
+            "median": 68489216,
+            "minimum": 68489216,
+            "maximum": 68489216
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 68493312,
+            "minimum": 68493312,
+            "maximum": 68493312
+          }
+        }
+      }
+    }
+  }
+}
