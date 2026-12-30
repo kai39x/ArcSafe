@@ -1,0 +1,164 @@
+diff --git a/crates/core/src/engine/parallel.rs b/crates/core/src/engine/parallel.rs
+index a434b08..aed22c2 100644
+--- a/crates/core/src/engine/parallel.rs
++++ b/crates/core/src/engine/parallel.rs
+@@ -104,6 +104,33 @@ fn jobs(
+             stop_reason = "parallel_fallback_buffer_budget";
+             break;
+         };
++        // Leave two independent ZIP members for the final Safe batch instead
++        // of sending the last one to the serial reader. Admission is checked
++        // again with a fresh memory budget on the next iteration.
++        if plan.mode == Mode::Safe
++            && plan.format == Format::Zip
++            && jobs.len() >= 2
++            && jobs.len() + 1 == limit as usize
++            && decoded >= MIN_BATCH_BYTES
++            && next + 2 == plan.entries.len()
++            && pending(journal, next + 1)
++        {
++            let last = &plan.entries[next + 1];
++            if !last.directory
++                && let Some(tail) = &last.extent
++                && tail.method == 8
++                && tail.packed > 0
++                && let Some(output) = bytes.checked_add(last.size).and_then(|n| n.checked_add(1))
++                && output >= MIN_BATCH_BYTES
++                && output
++                    .checked_add(extent.packed)
++                    .and_then(|n| n.checked_add(tail.packed))
++                    .is_some_and(|n| n <= buffer_budget)
++            {
++                profile::count("parallel_rebalanced_tail", 1);
++                break;
++            }
++        }
+         budget = remaining;
+         decoded += bytes;
+         next = group.end;
+@@ -455,6 +482,125 @@ mod tests {
+         Ok((source, journal))
+     }
+ 
++    #[test]
++    fn panicking_decoder_is_joined_without_publishing() -> Result<()> {
++        use std::sync::atomic::{AtomicBool, Ordering};
++        let root = tempfile::tempdir()?;
++        let (mut source, journal) = zip_journal(root.path())?;
++        let other_finished = AtomicBool::new(false);
++        let jobs = jobs(&journal, 0, 2, BUFFER_BUDGET)?;
++        let result = batch(
++            &mut source,
++            &journal.plan,
++            jobs,
++            None,
++            &mut |_| Ok(()),
++            &mut 2,
++            |packed, job, entries, seven| {
++                assert_ne!(job.entries.start, 0, "injected panic");
++                let decoded = decode(packed, job, entries, seven)?;
++                other_finished.store(true, Ordering::SeqCst);
++                Ok(decoded)
++            },
++        );
++        assert_eq!(
++            result.err().unwrap().to_string(),
++            "Parallel decoder panicked"
++        );
++        assert!(other_finished.load(Ordering::SeqCst));
++        assert_eq!(journal.state.count, 0);
++        assert!(!journal.plan.output.join("a.bin").exists());
++        assert!(!journal.plan.output.join("b.bin").exists());
++        Ok(())
++    }
++
++    #[test]
++    fn cancel_before_rebalanced_tail_then_resume_in_order() -> Result<()> {
++        let root = tempfile::tempdir()?;
++        let request = Request {
++            archive: root.path().join("mixed.zip"),
++            output: root.path().join("out"),
++            journal: Some(root.path().join("job.journal")),
++            mode: Mode::Safe,
++        };
++        let payloads: Vec<_> = (1..=5).map(|i| vec![i; 256 * 1024]).collect();
++        let names = ["a", "b", "c", "d", "e"];
++        let entries: Vec<_> = names
++            .into_iter()
++            .zip(payloads.iter().map(Vec::as_slice))
++            .collect();
++        arcsafe_testsupport::zip(&request.archive, &entries, true, false, None)?;
++        let original = std::fs::read(&request.archive)?;
++        let report = plan::plan_with_options(
++            &request,
++            plan::ExtractionOptions {
++                workers: 4,
++                ..Default::default()
++            },
++        )?;
++        let mut published = Vec::new();
++        let error = extract_checked(&request, &report, false, None, |event| {
++            ensure!(!matches!(event, Event::DecodingBatch(2)), "cancel tail");
++            if let Event::Published(name) = event {
++                published.push(name);
++            }
++            Ok(())
++        })
++        .unwrap_err();
++        assert!(format!("{error:#}").contains("cancel tail"));
++        assert_eq!(published, ["a", "b", "c"]);
++        assert!(!request.output.join("d").exists());
++        assert!(!request.output.join("e").exists());
++        resume(request.journal.as_deref().unwrap(), false, None, |event| {
++            if let Event::Published(name) = event {
++                published.push(name);
++            }
++            Ok(())
++        })?;
++        assert_eq!(published, names);
++        assert_eq!(std::fs::read(request.archive)?, original);
++        for (name, bytes) in entries {
++            assert_eq!(std::fs::read(request.output.join(name))?, bytes);
++        }
++        Ok(())
++    }
++
++    #[test]
++    fn safe_zip_leaves_a_pair_only_if_it_fits() -> Result<()> {
++        let root = tempfile::tempdir()?;
++        let request = Request {
++            archive: root.path().join("mixed.zip"),
++            output: root.path().join("out"),
++            journal: Some(root.path().join("job.journal")),
++            mode: Mode::Safe,
++        };
++        let small = vec![37; 256 * 1024];
++        let large = vec![38; 2 * 1024 * 1024];
++        let entries = [
++            ("a", small.as_slice()),
++            ("b", &small),
++            ("c", &small),
++            ("d", &small),
++            ("e", &large),
++        ];
++        arcsafe_testsupport::zip(&request.archive, &entries, true, false, None)?;
++        let report = plan::plan_with_options(
++            &request,
++            plan::ExtractionOptions {
++                workers: 4,
++                ..Default::default()
++            },
++        )?;
++        let mut source = File::open(&request.archive)?;
++        let journal = Journal::create(plan::prepare(&mut source, None, report)?)?;
++        assert_eq!(jobs(&journal, 0, 4, BUFFER_BUDGET)?.len(), 3);
++        assert_eq!(jobs(&journal, 3, 4, BUFFER_BUDGET)?.len(), 2);
++        assert_eq!(jobs(&journal, 0, 4, 2 * 1024 * 1024)?.len(), 4);
++        assert!(jobs(&journal, 3, 4, 2 * 1024 * 1024)?.is_empty());
++        assert_eq!(jobs(&journal, 0, 2, BUFFER_BUDGET)?.len(), 2);
++        Ok(())
++    }
++
+     #[cfg(windows)]
+     #[test]
+     fn safe_zip_budget_limits_batches_under_pressure_and_in_queue_workers() -> Result<()> {
