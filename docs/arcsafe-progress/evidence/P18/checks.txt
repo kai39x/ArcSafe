@@ -1,0 +1,9 @@
+cargo +stable fmt --all --check | exit=0 | 0.72 s
+cargo +stable test --locked -p arcsafe-core --lib filesystem::tests -- --test-threads=1 | exit=0 | 14.41 s
+cargo +stable clippy --locked --workspace --all-targets --keep-going -- -D warnings | exit=0 | 7.79 s
+cargo +stable build --locked --release --workspace | exit=0 | 43.56 s
+cargo +stable test --locked -p arcsafe-gui extract_ui::tests::unsupported_platform_offers_safe_and_keeps_the_archive -- --exact --test-threads=1 | exit=0 | 18.64 s
+cargo +stable fmt --all --check | exit=0 | 0.85 s
+cargo +stable clippy --locked --workspace --all-targets --keep-going -- -D warnings | exit=0 | 1.62 s
+cargo +stable test --locked -p arcsafe-gui -- --test-threads=1 | exit=0 | 3.35 s
+cargo +stable test --locked --workspace -- --test-threads=1 | exit=0 | 193.63 s

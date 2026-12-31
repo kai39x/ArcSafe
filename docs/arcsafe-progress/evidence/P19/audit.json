@@ -1,0 +1,29 @@
+{
+  "reference": "4b2b651c8b9a70baefdd04deca4384a6c54f3984",
+  "host": "Windows x64 10.0.26300 NTFS, x86_64-pc-windows-msvc, rustc/cargo 1.100.0, Python 3.12.10",
+  "matched_source_and_support_files": 112,
+  "p18_sha256_unchanged": "5648be8f7b26accb23cddd6ddca232177da6a20a445cbc59a73089d435b46848",
+  "rars_0.13.2_crate_sha256": "1847bb2911a4a532744c10fd7a4eb9c94a287c0e0ae8abb374586993b45cf1e5",
+  "new_lab_files": {
+    "crates/core/examples/p19_solid_rar.rs": "961bc9a0891ac1b1e0fbcae6083d02eaf809d1f9b615f3fdd23e3f33232a1a76",
+    "lab/ntfs/p19_solid_rar.py": "430a572dae43d4b663d8e99efdc5bec52dc0c887b2a2361e81c837807b17558a"
+  },
+  "final_and_repeat_sha256": "fe04f1e507eb40bb4b908901d714c6cc32ca3e1b20f07711e5a9cc188a512876",
+  "results": {
+    "final": {
+      "matched": 20,
+      "expected_denials": 4,
+      "expected_damaged_cache_errors": 4,
+      "safe_jobs": 8,
+      "including_resumes": 2
+    },
+    "repeat": {
+      "matched": 20,
+      "expected_denials": 4,
+      "expected_damaged_cache_errors": 4,
+      "safe_jobs": 8,
+      "including_resumes": 2
+    }
+  },
+  "diff_check": "OK"
+}

@@ -1,0 +1,6 @@
+zip 64 StreamChunkReady #1: resumed at 67121373 bytes, allocation release 0
+zip 64 StreamSparseMarked #1: resumed at 67121373 bytes, allocation release -40960
+zip 64 StreamHoleZeroed #1: resumed at 67121373 bytes, allocation release 64970752
+zip 64 StreamHoleSynced #1: resumed at 67121373 bytes, allocation release 64970752
+zip 64 StreamChunkRecorded #2: resumed at 134243363 bytes, allocation release 131031040
+zip 64 StreamBatchWriting #2: resumed at 67121373 bytes, allocation release 64970752

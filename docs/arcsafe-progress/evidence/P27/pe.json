@@ -1,0 +1,13 @@
+{
+  "reference": "67329ebb615af74ff0ed78abc7ac2918799aaae8ab32e42c0b34d47a91f5062a",
+  "rebuilt": "af906cf88554a30bf376cff832bdb5983a762945786877c3f69b8e4962c00ace",
+  "changed": 24,
+  "offsets": {
+    "272": 4,
+    "12538004": 4,
+    "12538384": 16,
+    "12538032": 4,
+    "12538060": 4
+  },
+  "normalized_sha256": "b7822a4c4cb2e2ad488b15e39b562da345c28b2dcd8b4669747225e3842103f2"
+}

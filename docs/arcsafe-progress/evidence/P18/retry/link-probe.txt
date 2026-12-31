@@ -1,0 +1,5 @@
+rust-lld: error: library not found for -liconv
+rust-lld: error: library not found for -lc
+rust-lld: error: library not found for -lm
+rust-lld: error: framework not found for -framework CoreFoundation
+rust-lld: error: framework not found for -framework AppKit

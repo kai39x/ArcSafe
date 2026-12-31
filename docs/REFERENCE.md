@@ -68,7 +68,11 @@ After an interrupted Max-Space truncation of an unencrypted, single-part ZIP or 
 
 ## Extraction Queue
 
-On Windows, open **Queue** to add Safe extraction jobs. The queue saves paths locally. Pause a worker at an extraction checkpoint, then requeue the job to resume from its journal. You can set CPU, memory, archive-read and output-write limits for each worker. Parallel jobs require disjoint disk numbers for the archive parts, output and journal. After every job succeeds you can close ArcSafe or explicitly arm a cancellable Windows shutdown.
+On Windows, open **Queue** and select the mode for new jobs before adding archives. Safe is the default, including for older queue files. Safe workers can overlap when the archive parts, output and journal use separate disks. CPU and memory limits apply per worker. Read and write limits require Safe.
+
+For **Max-Space**, set both bandwidth limits to zero and choose **Run queue**. The worker runs alone. Review the parts, output, journal and available space. Only confirm if you accept permanent release of archive data during extraction and deletion of the remaining source after verification. A changed plan needs a fresh confirmation. Cancel leaves the job paused. Use **Requeue** to review it again or to resume from its matching journal. Use the foreground screens for password-protected Max-Space jobs.
+
+The queue saves job paths and state locally. Each archive and each resume needs its own approval. Reopening the application never starts the queue automatically. Closing ArcSafe or a separately confirmed, cancellable Windows shutdown can follow a successful run only when every job has completed.
 
 ## Space Simulator
 
@@ -129,6 +133,8 @@ Checksum files use UTF-8 and are limited to 1 MiB. SHA-256 files use the usual h
 ### Automatic Max-Space
 
 Safe remains the default. On Windows, choosing Max-Space compares applicable EOF and streaming profiles and uses the qualified plan with the lower modeled peak. The plan lists the concrete release strategy, source allocation, output allocation, largest indivisible write, journal budget and expected release. Use `--eof-only` to review ordinary truncation explicitly. `--stream` accepts 16, 32, 64, 128, or 256 MiB, or `auto`. A compressed stream can restart only at a verified format boundary. A supplied password enables review of the qualified ZIP AES profile, which authenticates the retained members before allowing any release.
+
+The experimental `--prefer-speed` flag is available to `plan` and `extract` in Max-Space and Smart. Smart still reviews Safe first. When both eligible plans fit for a single 32–128 MiB Stored or Deflate ZIP member on NTFS, the flag favors EOF without `--keep-free` and streaming with an explicit keep-free floor. The review still evaluates both plans. During extraction, EOF avoids intermediate readbacks and syncs. Streaming groups writes to reduce free-space checks. In [P28](arcsafe-progress/P28.md), forcing EOF with a reserve was faster on the tested archives but required more disk space. The review prints a reason and confidence level. Other layouts use the lower modeled peak when time evidence is unavailable. If no plan fits, free space and review again. Max-Space extraction and resume each require `--yes`.
 
 ```powershell
 .\arcsafe.exe plan .\sample.zip -o .\out --mode max-space --simulate
@@ -205,7 +211,7 @@ Enable **Wait for disk space** or `--wait-for-space` to pause on insufficient sp
 
 [Adaptive protocol](../ARCHITECTURE.md#adaptive-space-engine-stage-26)
 
-CLI exit codes are `0` success, `1` other error, `2` argument syntax, `3` insufficient space, `4` corruption or checksum mismatch, `5` missing or invalid password, `6` unsupported or insufficient checksum coverage, and `7` destination or journal conflict. `plan` and `--dry-run` print preflight refusals in their reports.
+CLI exit codes are `0` success, `1` other error, `2` argument syntax, `3` insufficient space, `4` corruption or checksum mismatch, `5` missing password or failed encrypted verification (wrong password or damaged data), `6` unsupported or insufficient checksum coverage, and `7` destination or journal conflict. `plan` and `--dry-run` print preflight refusals in their reports.
 
 ## ArcSafe Pack
 

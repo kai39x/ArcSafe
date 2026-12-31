@@ -608,6 +608,46 @@ fn split_cut_rechecks_published_bytes_before_releasing_any_part() -> Result<()> 
     Ok(())
 }
 
+#[cfg(all(windows, feature = "windows-ntfs-split-zip"))]
+#[test]
+fn reviewed_split_zip_rejects_changed_part_before_release() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let large = vec![42; 4 * VOLUME];
+    let volumes = parts(
+        root.path(),
+        "zip64",
+        &[("large", &large), ("last", b"right")],
+    )?;
+    let job = Request {
+        archive: volumes[1].clone(),
+        output: root.path().join("out"),
+        journal: None,
+        mode: Mode::MaxSpace,
+    };
+    let report = plan(&job)?;
+    assert!(report.can_start(), "{:?}", report.refusal);
+
+    let modified = fs::metadata(&volumes[2])?.modified()?;
+    let mut changed = fs::read(&volumes[2])?;
+    changed[0] ^= 1;
+    fs::write(&volumes[2], &changed)?;
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&volumes[2])?
+        .set_modified(modified + std::time::Duration::from_secs(4))?;
+    let before = volumes
+        .iter()
+        .map(fs::read)
+        .collect::<io::Result<Vec<_>>>()?;
+    let error = arcsafe_core::extract_checked(&job, &report, true, None, |_| Ok(())).unwrap_err();
+    assert!(format!("{error:#}").contains("extraction plan changed"));
+    for (path, bytes) in volumes.iter().zip(before) {
+        assert_eq!(fs::read(path)?, bytes);
+    }
+    assert!(!job.output.exists() && !report.journal.exists());
+    Ok(())
+}
+
 #[test]
 fn split_profiles_resume_without_modifying_any_part() -> Result<()> {
     let mut large = vec![0; 4 * VOLUME + 1234];
@@ -1107,6 +1147,58 @@ fn check_ntfs_split_recovery(profile: &str) -> Result<()> {
     assert!(verified_checkpoint(&journal)?["done"].as_bool().unwrap());
     assert_eq!(parts[0].metadata()?.len(), 0);
     assert!(parts[1..].iter().all(|part| !part.exists()));
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs-rar"))]
+#[test]
+fn split_rar_resume_refuses_new_duplicate_before_cut() -> Result<()> {
+    use arcsafe_core::{Boundary, ExtractionOptions, extract_checked_with_checkpoints};
+    let dir = tempfile::tempdir()?;
+    let root = dir.path();
+    let data = vec![42; 4 * VOLUME];
+    let volumes = parts(root, "rar5", &[("payload.bin", &data)])?;
+    let req = Request {
+        archive: volumes[1].clone(),
+        output: root.join("out"),
+        journal: None,
+        mode: Mode::MaxSpace,
+    };
+    let options = ExtractionOptions {
+        rar_split: true,
+        ..Default::default()
+    };
+    let review = arcsafe_core::plan_with_options(&req, options)?;
+    let stopped = extract_checked_with_checkpoints(
+        &req,
+        &review,
+        true,
+        None,
+        |_| Ok(()),
+        |point| {
+            ensure!(point != Boundary::BeforeTruncate, "Stop before RAR cut");
+            Ok(())
+        },
+    )
+    .unwrap_err();
+    assert!(format!("{stopped:#}").contains("Stop before RAR cut"));
+    let duplicate = root.join("sample.part02.rar");
+    fs::copy(&volumes[1], &duplicate)?;
+    let snapshot = || {
+        volumes
+            .iter()
+            .chain([&duplicate, &review.journal])
+            .map(fs::read)
+            .collect::<io::Result<Vec<_>>>()
+    };
+    let before = snapshot()?;
+    let err = resume(&review.journal, true, None, |_| Ok(())).unwrap_err();
+    assert!(format!("{err:#}").contains("Ambiguous archive parts"));
+    assert_eq!(snapshot()?, before);
+    fs::remove_file(duplicate)?;
+    resume(&review.journal, true, None, |_| Ok(()))?;
+    assert_eq!(verified_checkpoint(&review.journal)?["done"], true);
+    assert_eq!(fs::read(req.output.join("payload.bin"))?, data);
     Ok(())
 }
 

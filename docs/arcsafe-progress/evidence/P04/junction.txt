@@ -1,0 +1,14 @@
+Focused Windows test with ARCSAFE_P04_SECOND_ROOT=G:\ and ARCSAFE_P04_JUNCTION set to a temporary directory junction under target.
+
+Initial setup inside the sandbox: New-Item -ItemType Junction returned Access is denied. Cargo did not run in that attempt.
+
+The same fixture was created in an approved shell. The test ran without creating the output directory and the shell removed the junction and its empty fixture directory.
+
+cargo +stable test --locked -p arcsafe-gui space::volume::tests::reads_second_volume -- --ignored --exact --nocapture --test-threads=1
+
+running 1 test
+test space::volume::tests::reads_second_volume ... Source C:\, destination G:\
+Junction destination G:\
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.01s

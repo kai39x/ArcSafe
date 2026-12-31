@@ -83,6 +83,11 @@ pub fn plan_smart(
             || (!options.archive_parent && options.existing_files == ExistingFiles::Refuse),
         "Game mode requires a separate output folder without existing-file actions"
     );
+    ensure!(
+        !options.game || !options.prefer_speed,
+        "The experimental speed preference is available in Smart and Max-Space modes"
+    );
+    let prefer_speed = std::mem::take(&mut options.prefer_speed);
     let worker_cap = options.workers;
     ensure!(
         (1..=ExtractionOptions::MAX_WORKERS).contains(&worker_cap),
@@ -133,6 +138,7 @@ pub fn plan_smart(
             };
             let max_options = ExtractionOptions {
                 auto_max_space: !options.game,
+                prefer_speed,
                 ..options
             };
             match crate::plan_with_credentials(&max_request, max_options, checksum, parts, password)

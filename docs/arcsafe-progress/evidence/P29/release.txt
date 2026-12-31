@@ -1,0 +1,2 @@
+   Compiling arcsafe-gui v1.0.0 (<repo>\crates\gui)
+    Finished `release` profile [optimized] target(s) in 12.65s

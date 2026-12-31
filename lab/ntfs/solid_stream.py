@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import tempfile
 
-from hole_punch import allocation, run
+from hole_punch import allocation, check_output_sizes, run
 
 MIB = 1024 * 1024
 NAMES = ("a.bin", "b.bin", "c.bin")
@@ -47,7 +47,7 @@ def journal_plan(journal):
         return json.loads(stream.read(int.from_bytes(stream.read(4), "little")))
 
 
-def exercise(cli, root, original, hashes, split, restart, point):
+def exercise(cli, root, original, hashes, sizes, split, restart, point):
     paths = []
     if split:
         part_size = 2 * MIB + 31
@@ -132,6 +132,7 @@ def exercise(cli, root, original, hashes, split, restart, point):
     final = json.loads(run(cli, "status", journal, "--verify-json"))
     assert final["done"] and final["solidSegments"] == len(segments)
     assert [path.stat().st_size for path in paths] == lengths
+    check_output_sizes(output, sizes)
     final_hashes = {name: digest((output / name).read_bytes()) for name in NAMES}
     assert final_hashes == hashes
     assert final["recordedAllocatedRelease"] == allocation_before - sum(map(allocation, paths))
@@ -157,10 +158,11 @@ def main():
     for restart in (True, False):
         with tempfile.TemporaryDirectory(prefix="arcsafe-solid-reference-") as reference:
             original, hashes = fixture(seven, Path(reference), restart)
+            sizes = {name: (Path(reference) / name).stat().st_size for name in NAMES}
             for split in (False, True):
                 for point in (POINTS if restart else ("BlockMemberPublished", "SolidPartZeroed", "SolidSynced", "SolidRecorded")):
                     with tempfile.TemporaryDirectory(prefix="arcsafe-solid-case-") as folder:
-                        case = exercise(cli, Path(folder), original, hashes, split, restart, point)
+                        case = exercise(cli, Path(folder), original, hashes, sizes, split, restart, point)
                         cases.append(case)
                         print(f"split={split} restart={restart} {point}: allocation release {case['allocation_released']}, resume verified", flush=True)
     if args.report:

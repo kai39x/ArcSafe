@@ -1,0 +1,81 @@
+--- a/crates/core/src/journal.rs
++++ b/crates/core/src/journal.rs
+@@ -540,11 +540,19 @@
+         let mut previous = [0u8; FRAME_DIGEST];
+         let mut reader = BufReader::with_capacity(64 * 1024, &mut file);
+         let mut valid_end = magic.len() as u64;
+-        let bytes = read_frame(&mut reader, &magic, file_len - valid_end, &mut previous)?
++        let plan: Plan = {
++            let mut plan_buffer = Vec::new();
++            let bytes = read_frame(
++                &mut reader,
++                &magic,
++                file_len - valid_end,
++                &mut previous,
++                &mut plan_buffer,
++            )?
+             .context("Journal plan is incomplete")?;
+-        valid_end += frame_size(bytes.len());
+-        let plan: Plan = serde_json::from_slice(&bytes)?;
+-        drop(bytes);
++            valid_end += frame_size(bytes.len());
++            serde_json::from_slice(bytes)?
++        };
+         let expected_magic = journal_magic(&plan);
+         ensure!(
+             &magic == expected_magic,
+@@ -556,10 +564,15 @@
+         );
+         plan.validate()?;
+         let mut state = State::new(&plan);
+-        while let Some(bytes) =
+-            read_frame(&mut reader, &magic, file_len - valid_end, &mut previous)?
+-        {
+-            state.apply(serde_json::from_slice(&bytes)?, &plan)?;
++        let mut record_buffer = Vec::new();
++        while let Some(bytes) = read_frame(
++            &mut reader,
++            &magic,
++            file_len - valid_end,
++            &mut previous,
++            &mut record_buffer,
++        )? {
++            state.apply(serde_json::from_slice(bytes)?, &plan)?;
+             valid_end += frame_size(bytes.len());
+         }
+         Ok(Self {
+@@ -734,12 +747,13 @@
+     Ok(hash)
+ }
+ 
+-fn read_frame(
++fn read_frame<'a>(
+     file: &mut impl Read,
+     magic: &[u8; 9],
+     available: u64,
+     previous: &mut [u8; FRAME_DIGEST],
+-) -> Result<Option<Vec<u8>>> {
++    buffer: &'a mut Vec<u8>,
++) -> Result<Option<&'a [u8]>> {
+     if available < 4 {
+         return Ok(None);
+     }
+@@ -752,12 +766,15 @@
+     if available < 4 + size as u64 + FRAME_DIGEST as u64 {
+         return Ok(None);
+     }
+-    let mut bytes = vec![0u8; size];
+-    file.read_exact(&mut bytes)?;
++    if buffer.len() < size {
++        buffer.resize(size, 0);
++    }
++    let bytes = &mut buffer[..size];
++    file.read_exact(bytes)?;
+     let mut actual = [0u8; FRAME_DIGEST];
+     file.read_exact(&mut actual)?;
+     ensure!(
+-        actual == frame_hash(magic, previous, &raw, &bytes),
++        actual == frame_hash(magic, previous, &raw, bytes),
+         "Journal frame checksum mismatch"
+     );
+     *previous = actual;

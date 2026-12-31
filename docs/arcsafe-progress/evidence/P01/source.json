@@ -1,0 +1,23 @@
+{
+  "root_git_status_exit": 128,
+  "reference_checkout": "target/global45",
+  "reference_commit": "4b2b651c8b9a70baefdd04deca4384a6c54f3984",
+  "reference_tracked_changes_in_scope": [],
+  "scope": [
+    ".github/workflows/ci.yml",
+    "Cargo.toml",
+    "Cargo.lock",
+    "crates",
+    ".cargo"
+  ],
+  "files_compared": 101,
+  "different_or_missing": [],
+  "extra_file_count": 17,
+  "extra_directories": [
+    "crates/core/.tmp2HXdNX",
+    "crates/core/.tmp3F1ghT",
+    "crates/core/.tmphCyaXU"
+  ],
+  "manifest_sha256": "aa2c15f6ed88fc68e9063596f050574b8b5eee82d37a33b5908912b2832ff3b6",
+  "cargo_lock_sha256": "c5c39a162249cbd28c15014edff730546443ececb6f209496e399d01ba828396"
+}

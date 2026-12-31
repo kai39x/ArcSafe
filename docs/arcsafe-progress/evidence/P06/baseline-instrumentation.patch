@@ -1,0 +1,67 @@
+--- a/crates/core/src/engine/parallel.rs
++++ b/crates/core/src/engine/parallel.rs
+@@ -89,6 +89,12 @@
+         }
+         profile::count(stop_reason, 1);
+         jobs.clear();
++    } else {
++        profile::record_max("parallel_peak_buffer_bytes", BUFFER_BUDGET - budget);
++        profile::count("parallel_buffered_entries", (next - start) as u64);
++        if stop_reason == "parallel_fallback_buffer_budget" {
++            profile::count("parallel_batch_limited_by_budget", 1);
++        }
+     }
+     Ok(jobs)
+ }
+@@ -158,15 +164,18 @@
+                 read_time += elapsed;
+                 profile::parallel_read(elapsed, job.extent.packed);
+                 let entries = &plan.entries[job.entries.clone()];
+-                workers.push(thread::Builder::new().spawn_scoped(scope, move || {
+-                    let start = Instant::now();
+-                    let members = decode(&packed, &job, entries, seven);
+-                    DecodedJob {
+-                        members,
+-                        decode_time: start.elapsed(),
+-                        entries: job.entries,
+-                    }
+-                })?);
++                let worker = profile::measure(Stage::ParallelSpawn, || {
++                    thread::Builder::new().spawn_scoped(scope, move || {
++                        let start = Instant::now();
++                        let members = decode(&packed, &job, entries, seven);
++                        DecodedJob {
++                            members,
++                            decode_time: start.elapsed(),
++                            entries: job.entries,
++                        }
++                    })
++                })?;
++                workers.push(worker);
+             }
+             Ok(())
+         })();
+--- a/crates/core/src/profile.rs
++++ b/crates/core/src/profile.rs
+@@ -27,6 +27,7 @@
+     SourceRead,
+     DecoderRead,
+     ParallelBatch,
++    ParallelSpawn,
+     ParallelJoin,
+     Staging,
+     StageWrite,
+@@ -185,6 +186,13 @@
+     update(|measurement| *measurement.counters.entry(counter).or_default() += value);
+ }
+ 
++pub(crate) fn record_max(counter: &'static str, value: u64) {
++    update(|measurement| {
++        let previous = measurement.counters.entry(counter).or_default();
++        *previous = (*previous).max(value);
++    });
++}
++
+ pub(crate) fn worker_time(duration: Duration) {
+     update(|measurement| measurement.worker_decode_ns += duration.as_nanos());
+ }

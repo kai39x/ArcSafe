@@ -1,0 +1,4 @@
+   Compiling arcsafe-ntfs v1.0.0 (<workspace>\crates\ntfs)
+   Compiling arcsafe-core v1.0.0 (<workspace>\crates\core)
+   Compiling arcsafe-cli v1.0.0 (<workspace>\crates\cli)
+    Finished `release` profile [optimized] target(s) in 29.00s

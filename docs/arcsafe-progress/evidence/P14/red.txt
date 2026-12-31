@@ -1,0 +1,22 @@
+   Compiling arcsafe-core v1.0.0 (<project>\crates\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.60s
+     Running tests\volumes.rs (target\debug\build\arcsafe-core/6f388efabdb08a49\out\volumes-6f388efabdb08a49.exe)
+
+running 1 test
+test split_rar_resume_refuses_new_duplicate_before_cut ... FAILED
+
+failures:
+
+---- split_rar_resume_refuses_new_duplicate_before_cut stdout ----
+
+thread 'split_rar_resume_refuses_new_duplicate_before_cut' (3564) panicked at crates\core\tests\volumes.rs:1195:63:
+called `Result::unwrap_err()` on an `Ok` value: ()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    split_rar_resume_refuses_new_duplicate_before_cut
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.16s
+
+error: test failed, to rerun pass `-p arcsafe-core --test volumes`

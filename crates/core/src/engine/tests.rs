@@ -275,6 +275,81 @@ fn adaptive_stream_resumes_an_authorized_group() -> Result<()> {
     assert!(journal_status(journal)?.done);
     Ok(())
 }
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn reviewed_deflate_checks_payload_identity_destination_and_space() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    let payload = vec![0x61; 2 * 1024 * 1024];
+    fixture::zip(&job.archive, &[("data.bin", &payload)], true, false, None)?;
+    let mut report = plan::plan_with_options(
+        &job,
+        plan::ExtractionOptions {
+            hole_punch: true,
+            stream_chunk_mib: Some(16),
+            ..Default::default()
+        },
+    )?;
+    assert!(report.can_start(), "{:?}", report.refusal);
+    let original = fs::read(&job.archive)?;
+    let mtime = fs::metadata(&job.archive)?.modified()?;
+    let journal = job.journal.as_deref().unwrap();
+
+    let changed_output = Request {
+        output: root.path().join("different"),
+        ..job.clone()
+    };
+    let error = extract_checked(&changed_output, &report, true, None, |_| Ok(())).unwrap_err();
+    assert!(format!("{error:#}").contains("extraction plan changed"));
+    assert!(!changed_output.output.exists());
+
+    // Model a reduced usable budget without allocating space on the host disk.
+    report.options.extra_reserve_bytes = fs2::available_space(root.path())? + 64 * 1024 * 1024;
+    let (result, timing) =
+        profile::collect(|| extract_checked(&job, &report, true, None, |_| Ok(())));
+    let error = result.unwrap_err();
+    assert!(matches!(
+        error.downcast_ref::<Refusal>().map(|r| r.kind),
+        Some(RefusalKind::OutputSpace { .. })
+    ));
+    assert_eq!(
+        serde_json::to_value(timing.unwrap())?["counters"]["deflate_indexes_reused"],
+        1
+    );
+    report.options.extra_reserve_bytes = 0;
+    assert_eq!(fs::read(&job.archive)?, original);
+    assert!(!journal.exists());
+
+    let mut damaged = original;
+    let extent = report.inspection.entries[0].extent.as_ref().unwrap();
+    // Set the reserved Deflate block type while preserving length and ZIP headers.
+    let first_byte = &mut damaged[extent.data as usize];
+    *first_byte = (*first_byte & !7) | 7;
+    for replace in [false, true] {
+        if replace {
+            fs::rename(&job.archive, root.path().join("old.zip"))?;
+        }
+        fs::write(&job.archive, &damaged)?;
+        File::options()
+            .write(true)
+            .open(&job.archive)?
+            .set_modified(mtime)?;
+        let (result, timing) =
+            profile::collect(|| extract_checked(&job, &report, true, None, |_| Ok(())));
+        assert!(format!("{:#}", result.unwrap_err()).contains("Deflate decoder: DataError"));
+        let timing = serde_json::to_value(timing.unwrap())?;
+        assert!(timing["counters"].get("deflate_indexes_reused").is_none());
+        assert_eq!(timing["stages"]["restart_index"]["calls"], 1);
+        assert_eq!(
+            timing["stages"].get("restart_index_proof").is_none(),
+            replace
+        );
+        assert_eq!(fs::read(&job.archive)?, damaged);
+        assert!(!job.output.exists() && !journal.exists());
+    }
+    Ok(())
+}
 #[cfg(all(windows, feature = "windows-ntfs-split-seven"))]
 #[test]
 fn solid_stream_restarts_inside_single_and_split_blocks() -> Result<()> {
@@ -1076,6 +1151,97 @@ fn buffered_decoders_match_the_serial_reference() -> Result<()> {
         }
         assert_eq!(fs::read(&request.archive)?, original);
     }
+    Ok(())
+}
+
+#[test]
+fn buffered_safe_cancels_a_batch_and_resumes_publication_in_order() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let request = zip_job(root.path(), Mode::Safe);
+    let large = vec![31; 512 * 1024];
+    let items = [
+        ("large.bin", large.as_slice()),
+        ("small.bin", b"small".as_slice()),
+    ];
+    fixture::zip(&request.archive, &items, true, false, None)?;
+    let original = fs::read(&request.archive)?;
+    let reviewed = plan::plan_with_options(
+        &request,
+        plan::ExtractionOptions {
+            workers: 2,
+            ..Default::default()
+        },
+    )?;
+    let error = extract_checked(&request, &reviewed, false, None, |event| {
+        ensure!(
+            !matches!(event, Event::DecodingBatch(2)),
+            "Canceled before decoding the batch"
+        );
+        Ok(())
+    })
+    .unwrap_err();
+    assert!(format!("{error:#}").contains("Canceled before decoding the batch"));
+    for (name, _) in items {
+        assert!(!request.output.join(name).exists());
+    }
+    assert_eq!(fs::read(&request.archive)?, original);
+
+    let journal = request.journal.as_deref().unwrap();
+    let mut published = Vec::new();
+    resume(journal, false, None, |event| {
+        if let Event::Published(name) = event {
+            published.push(name);
+        }
+        Ok(())
+    })?;
+    assert_eq!(published, ["large.bin", "small.bin"]);
+    for (name, payload) in items {
+        assert_eq!(fs::read(request.output.join(name))?, payload);
+    }
+    assert_eq!(fs::read(&request.archive)?, original);
+    Ok(())
+}
+
+#[test]
+fn buffered_safe_rejects_worker_decode_failure_before_publication() -> Result<()> {
+    use std::io::{Seek, SeekFrom};
+
+    let root = tempfile::tempdir()?;
+    let request = zip_job(root.path(), Mode::Safe);
+    let payload = vec![31; 256 * 1024];
+    let items = [("a.bin", payload.as_slice()), ("b.bin", payload.as_slice())];
+    fixture::zip(&request.archive, &items, true, false, None)?;
+    let options = plan::ExtractionOptions {
+        workers: 2,
+        ..Default::default()
+    };
+    let reviewed = plan::plan_with_options(&request, options)?;
+    let position = reviewed.inspection.entries[0].extent.as_ref().unwrap().data;
+    let mut source = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(&request.archive)?;
+    source.seek(SeekFrom::Start(position))?;
+    let mut first = [0u8];
+    source.read_exact(&mut first)?;
+    source.seek(SeekFrom::Start(position))?;
+    source.write_all(&[first[0] | 0b110])?; // Reserved Deflate block type.
+    source.sync_all()?;
+    drop(source);
+    let damaged = fs::read(&request.archive)?;
+    let reviewed = plan::plan_with_options(&request, options)?;
+    let mut batch = false;
+    let mut published = false;
+    let result = extract_checked(&request, &reviewed, false, None, |event| {
+        batch |= matches!(event, Event::DecodingBatch(2));
+        published |= matches!(event, Event::Published(_));
+        Ok(())
+    });
+    assert!(batch && result.is_err() && !published, "{result:?}");
+    for (name, _) in items {
+        assert!(!request.output.join(name).exists());
+    }
+    assert_eq!(fs::read(&request.archive)?, damaged);
     Ok(())
 }
 
@@ -1972,4 +2138,192 @@ fn removal_finishes_sparse_archives_after_output_verification() -> Result<()> {
         .unwrap();
     assert!(status.done && status.issues.is_empty() && status.source_required.is_empty());
     Ok(())
+}
+
+#[test]
+fn staged_reserve_tracks_live_quota_and_independent_journal() -> Result<()> {
+    let options = plan::ExtractionOptions {
+        extra_reserve_bytes: 65536,
+        ..Default::default()
+    };
+    let bytes = 4097;
+    let unit = 4096;
+    let required = options.extra_reserve_bytes + 3 * unit;
+    // The caller can have less space than the disk. Change that quota between
+    // writes, with the volume otherwise unchanged.
+    let mut quota = required;
+    let disk = required * 2;
+    let output = |limit| options.check_keep_free_with(bytes, false, || Ok((disk.min(limit), unit)));
+    output(quota)?;
+    quota -= 1;
+    assert_eq!(
+        output(quota)
+            .unwrap_err()
+            .downcast::<Refusal>()
+            .unwrap()
+            .kind,
+        RefusalKind::OutputSpace {
+            available: quota,
+            required
+        }
+    );
+    // A redirected path can name a different, spacious volume. Until
+    // this payload closes, its pinned query must still reject the write.
+    let volumes = [(quota, unit), (disk, unit)];
+    let mut named = 0;
+    let pinned = named;
+    named = 1;
+    options.check_keep_free_with(bytes, false, || Ok(volumes[named]))?;
+    assert!(
+        options
+            .check_keep_free_with(bytes, false, || Ok(volumes[pinned]))
+            .is_err()
+    );
+    output(disk)?;
+    let journal = options.check_keep_free_with(bytes, true, || Ok((0, unit)));
+    assert_eq!(
+        journal.unwrap_err().downcast::<Refusal>().unwrap().kind,
+        RefusalKind::JournalSpace {
+            available: 0,
+            required
+        }
+    );
+    let failed =
+        options.check_keep_free_with(bytes, false, || Err(io::ErrorKind::PermissionDenied.into()));
+    assert_eq!(
+        failed.unwrap_err().downcast::<io::Error>().unwrap().kind(),
+        io::ErrorKind::PermissionDenied
+    );
+    plan::ExtractionOptions::default().check_keep_free_with(bytes, false, || {
+        panic!("no reserve must not query the volume")
+    })
+}
+
+#[cfg(windows)]
+#[test]
+fn staged_volume_is_per_handle_and_requires_a_known_output() -> Result<()> {
+    let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+    let path = root.path().join("payload.part");
+    use std::os::windows::fs::OpenOptionsExt;
+    let file = OpenOptions::new()
+        .create_new(true)
+        .read(true)
+        .write(true)
+        .share_mode(1)
+        .open(&path)?;
+    let size = COPY_BUFFER_BYTES + 1;
+    assert!(stage_volume(&file, root.path(), size, 0).is_none());
+    assert!(stage_volume(&file, root.path(), COPY_BUFFER_BYTES, 1).is_none());
+    let query = stage_volume(&file, root.path(), size, 1).context("Expected local volume")?;
+    let stats = fs2::statvfs(root.path())?;
+    assert_eq!(query.query()?.1, stats.allocation_granularity());
+
+    // The original handle still resolves to its volume. A new discovery
+    // through a missing directory cannot inherit a previous member's root.
+    let missing = root.path().join("missing");
+    assert!(stage_volume(&file, &missing, size, 1).is_none());
+    let options = plan::ExtractionOptions {
+        extra_reserve_bytes: 1,
+        ..Default::default()
+    };
+    assert!(fs::rename(&path, root.path().join("moved")).is_err());
+    options.check_keep_free(root.path(), size, false)?;
+    options.check_keep_free_with(size, false, || query.query())?;
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn sampling_cancel_before_release_keeps_source_and_resumes() -> Result<()> {
+    let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    let data = vec![23; 512 * 1024];
+    fixture::zip(&job.archive, &[("payload", &data)], false, false, None)?;
+    let original = fs::read(&job.archive)?;
+    let mut synced = false;
+    let error = extract_checked_with_checkpoints(
+        &job,
+        &plan::plan(&job)?,
+        true,
+        None,
+        |event| {
+            ensure!(!matches!(event, Event::SpaceSample(_)), "Cancel on sample");
+            Ok(())
+        },
+        |point| {
+            if point == Boundary::StageWriting {
+                std::thread::sleep(std::time::Duration::from_millis(260));
+            }
+            synced |= point == Boundary::StageSynced;
+            Ok(())
+        },
+    )
+    .unwrap_err();
+    assert!(format!("{error:#}").contains("Cancel on sample"));
+    assert!(!synced && !job.output.join("payload").exists());
+    assert_eq!(fs::read(&job.archive)?, original);
+    let journal = job.journal.as_deref().unwrap();
+    assert!(resume(journal, false, None, |_| Ok(())).is_err());
+    assert_eq!(fs::read(&job.archive)?, original);
+    resume(journal, true, None, |_| Ok(()))?;
+    assert_eq!(fs::read(job.output.join("payload"))?, data);
+    assert!(journal_status(journal)?.done);
+    Ok(())
+}
+
+#[cfg(all(windows, feature = "windows-ntfs"))]
+#[test]
+fn sampling_restarts_after_wait_and_preserves_event_order() -> Result<()> {
+    let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR"))?;
+    let job = zip_job(root.path(), Mode::MaxSpace);
+    fixture::zip(&job.archive, ITEMS, false, false, None)?;
+    let options = plan::ExtractionOptions {
+        wait_for_space: true,
+        ..Default::default()
+    };
+    let mut injected = false;
+    let mut events = Vec::new();
+    let mut sampled = false;
+    extract_checked_with_checkpoints(
+        &job,
+        &plan::plan_with_options(&job, options)?,
+        true,
+        None,
+        |event| {
+            match event {
+                Event::Journal(_) => {
+                    sampled = false;
+                    events.push("open");
+                }
+                Event::WaitingForSpace { required, .. } => {
+                    assert_eq!(required, Some(1));
+                    events.push("wait");
+                }
+                Event::SpaceAvailable => events.push("available"),
+                Event::SpaceSample(_) => sampled = true,
+                Event::Finished => {
+                    assert!(sampled);
+                    events.push("done");
+                }
+                _ => {}
+            }
+            Ok(())
+        },
+        |point| {
+            if point == Boundary::StageSynced && !injected {
+                injected = true;
+                return Err(Refusal::new(
+                    RefusalKind::OutputSpace {
+                        available: 0,
+                        required: 1,
+                    },
+                    "Injected space failure",
+                )
+                .into());
+            }
+            Ok(())
+        },
+    )?;
+    assert_eq!(events, ["open", "wait", "available", "open", "done"]);
+    verify_two(&job)
 }

@@ -1,0 +1,1 @@
+YAML parsed. Only change after the Unix Release build: {"name":"Check macOS release binaries and exercise Safe recovery on APFS","if":"runner.os == 'macOS'","run":"python3 .github/scripts/macos_smoke.py target/release"}

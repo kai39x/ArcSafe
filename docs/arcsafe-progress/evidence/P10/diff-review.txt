@@ -1,0 +1,10 @@
+crates/core/src/plan.rs passed
+crates/core/src/release_choice.rs passed
+crates/gui/src/extract_ui.rs passed
+crates/gui/src/locale.rs passed
+crates/gui/src/main.rs passed
+crates/gui/src/sidebar.rs passed
+crates/gui/src/space.rs passed
+crates/gui/src/translations.rs passed
+crates/gui/src/extract_ui/progress.rs passed
+crates/gui/src/extract_ui/tests.rs passed

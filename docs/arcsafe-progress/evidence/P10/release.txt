@@ -1,0 +1,51 @@
+   Compiling windows-sys v0.61.2
+   Compiling syn v3.0.10
+   Compiling synstructure v0.14.0
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling bytemuck_derive v1.12.1
+   Compiling serde_derive v1.0.230
+   Compiling clap_derive v4.6.9
+   Compiling anstyle-query v1.1.5
+   Compiling anstyle-wincon v3.0.11
+   Compiling zip v9.9.0
+   Compiling arcsafe-ntfs v1.0.0 (<workspace>\crates\ntfs)
+   Compiling tempfile v3.27.0
+   Compiling zerofrom v0.1.8
+   Compiling anstream v1.0.0
+   Compiling rfd v0.17.2
+   Compiling bytemuck v1.25.2
+   Compiling yoke v0.8.4
+   Compiling clap_builder v4.6.10
+   Compiling emath v0.33.3
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling image v0.25.10
+   Compiling ecolor v0.33.3
+   Compiling serde v1.0.230
+   Compiling epaint v0.33.3
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling arcsafe-formats v1.0.0 (<workspace>\crates\formats)
+   Compiling icu_provider v2.4.0
+   Compiling egui v0.33.3
+   Compiling arboard v3.7.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling arcsafe-core v1.0.0 (<workspace>\crates\core)
+   Compiling clap v4.6.10
+   Compiling clap_complete v4.6.12
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling webbrowser v1.2.8
+   Compiling egui_glow v0.33.3
+   Compiling egui-winit v0.33.3
+   Compiling eframe v0.33.3
+   Compiling arcsafe-cli v1.0.0 (<workspace>\crates\cli)
+   Compiling arcsafe-gui v1.0.0 (<workspace>\crates\gui)
+    Finished `release` profile [optimized] target(s) in 1m 00s

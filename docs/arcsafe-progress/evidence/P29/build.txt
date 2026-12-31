@@ -1,0 +1,4 @@
+   Compiling arcsafe-core v1.0.0 (<repo>\crates\core)
+   Compiling arcsafe-gui v1.0.0 (<repo>\crates\gui)
+   Compiling arcsafe-cli v1.0.0 (<repo>\crates\cli)
+    Finished `release` profile [optimized] target(s) in 36.98s

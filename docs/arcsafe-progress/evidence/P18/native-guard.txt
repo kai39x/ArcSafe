@@ -1,0 +1,2 @@
+usage: macos_smoke.py [-h] [--portable] release
+macos_smoke.py: error: Requires macOS on APFS. Use --portable for shared Safe checks only.

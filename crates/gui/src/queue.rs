@@ -1,4 +1,6 @@
+mod approval;
 mod batch;
+use approval::Approval;
 pub(super) use batch::{Batch, Series, Volumes};
 mod windows;
 pub mod worker;
@@ -20,6 +22,7 @@ use std::{
 #[derive(Clone, Debug, Serialize, Deserialize)]
 enum State {
     Waiting,
+    AwaitingApproval,
     Running,
     Paused,
     Complete,
@@ -30,18 +33,62 @@ enum State {
 struct Job {
     archive: PathBuf,
     output: PathBuf,
+    #[serde(default)]
+    mode: Mode,
     state: State,
     reserve_bytes: u64,
     use_saved: bool,
 }
 
 impl Job {
+    fn requeue(&mut self) {
+        self.state = if self.mode == Mode::MaxSpace {
+            State::AwaitingApproval
+        } else {
+            State::Waiting
+        };
+    }
+
+    fn pending(&self) -> bool {
+        matches!(self.state, State::Waiting | State::AwaitingApproval)
+    }
+
+    fn resources(&self) -> Vec<PathBuf> {
+        let mut paths = arcsafe_core::archive_volumes(&self.archive)
+            .ok()
+            .flatten()
+            .map(|(_, parts)| parts)
+            .unwrap_or_default();
+        paths.push(self.archive.clone());
+        paths.push(self.output.clone());
+        if let Some(journal) = self.journal() {
+            paths.push(journal);
+        }
+        paths
+            .into_iter()
+            .map(|p| {
+                let path = p.canonicalize().unwrap_or(p);
+                PathBuf::from(
+                    crate::paths::display_path(&path)
+                        .to_string_lossy()
+                        .to_lowercase(),
+                )
+            })
+            .collect()
+    }
+
+    fn journal(&self) -> Option<PathBuf> {
+        let mut name = self.output.file_name()?.to_os_string();
+        name.push(".arcsafe-journal");
+        Some(self.output.with_file_name(name))
+    }
+
     fn request(&self) -> Request {
         Request {
             archive: self.archive.clone(),
             output: self.output.clone(),
             journal: None,
-            mode: Mode::Safe,
+            mode: self.mode,
         }
     }
 }
@@ -60,10 +107,12 @@ struct Active {
     control: Option<ChildStdin>,
     events: Receiver<worker::Reply>,
     progress: Option<(usize, usize)>,
+    review: Option<Approval>,
 }
 
 impl Active {
     fn pause(&mut self) {
+        self.review = None;
         // An EOF request also pauses a worker whose pipe closed early.
         if let Some(mut input) = self.control.take() {
             let _ = input.write_all(b"pause\n");
@@ -134,6 +183,7 @@ pub struct Panel {
     countdown: Option<Instant>,
     error: Option<String>,
     use_saved: bool,
+    new_mode: Mode,
     destination: Option<PathBuf>,
 }
 
@@ -151,6 +201,8 @@ impl Panel {
                 for job in &mut jobs {
                     if matches!(job.state, State::Running) {
                         job.state = State::Paused;
+                    } else if job.pending() {
+                        job.requeue();
                     }
                 }
                 panel.store = Some(store);
@@ -170,9 +222,7 @@ impl Panel {
             if matches!(job.state, State::Complete) {
                 return None;
             }
-            let mut name = job.output.file_name()?.to_os_string();
-            name.push(".arcsafe-journal");
-            let path = job.output.with_file_name(name);
+            let path = job.journal()?;
             path.is_file().then_some(path)
         })
     }
@@ -204,6 +254,7 @@ impl Panel {
                 reserve_bytes,
                 self.destination.as_deref(),
                 self.use_saved,
+                self.new_mode,
             ) {
                 Ok(job) => self.jobs.push(job),
                 Err(error) => self.error = Some(format!("{}: {error:#}", path.display())),
@@ -218,6 +269,7 @@ impl Panel {
         reserve_bytes: u64,
         destination: Option<&Path>,
         use_saved: bool,
+        mode: Mode,
     ) -> Result<Job> {
         let archive = source.path.canonicalize()?;
         ensure!(archive.is_file(), "Choose an archive file");
@@ -225,18 +277,51 @@ impl Panel {
             .or_else(|| archive.parent())
             .context("Missing output parent")?;
         let output = source.output(Some(&parent.canonicalize()?));
-        ensure!(
-            self.jobs
-                .iter()
-                .all(|job| job.archive != archive && job.output != output),
-            "The archive or destination is already queued"
-        );
-        Ok(Job {
+        let mut job = Job {
             archive,
             output,
+            mode,
             state: State::Waiting,
             reserve_bytes,
-            use_saved,
+            use_saved: use_saved && mode == Mode::Safe,
+        };
+        job.requeue();
+        let paths = job.resources();
+        ensure!(
+            !self
+                .jobs
+                .iter()
+                .any(|other| overlaps(&paths, &other.resources())),
+            "An archive part, output folder or journal overlaps another queue job"
+        );
+        Ok(job)
+    }
+
+    fn candidate(&self) -> Option<(usize, Option<Vec<u32>>)> {
+        for (index, job) in self.jobs.iter().enumerate().filter(|(_, j)| j.pending()) {
+            // A Max-Space worker reserves the entire queue until the child
+            // exits, including while reviewing a previously cut split set.
+            if job.mode == Mode::MaxSpace {
+                return self.active.is_empty().then_some((index, None));
+            }
+            let disks = arcsafe_core::queue_disks(&job.request()).ok();
+            if self.active.iter().all(|worker| {
+                disjoint(disks.as_deref(), worker.disks.as_deref())
+                    && !overlaps(&job.resources(), &self.jobs[worker.index].resources())
+            }) {
+                return Some((index, disks));
+            }
+        }
+        None
+    }
+
+    fn conflicts(&self, index: usize) -> bool {
+        let job = &self.jobs[index];
+        let paths = job.resources();
+        self.jobs.iter().enumerate().any(|(i, other)| {
+            i != index
+                && (job.mode == Mode::MaxSpace || other.mode == Mode::MaxSpace)
+                && overlaps(&paths, &other.resources())
         })
     }
 
@@ -262,23 +347,21 @@ impl Panel {
             return;
         }
         while self.armed && self.active.len() < self.parallel as usize {
-            let candidate = self
-                .jobs
-                .iter()
-                .enumerate()
-                .filter(|(_, job)| matches!(job.state, State::Waiting))
-                .map(|(index, job)| (index, arcsafe_core::queue_disks(&job.request()).ok()))
-                .find(|(_, disks)| {
-                    self.active
-                        .iter()
-                        .all(|worker| disjoint(disks.as_deref(), worker.disks.as_deref()))
-                });
-            let Some((index, disks)) = candidate else {
+            let Some((index, disks)) = self.candidate() else {
                 break;
             };
-            self.jobs[index].state = State::Running;
+            if self.conflicts(index) {
+                self.jobs[index].state = State::Failed(
+                    "Archive parts, output or journal conflict with another queue job".into(),
+                );
+                self.save();
+                continue;
+            }
+            if self.jobs[index].mode == Mode::Safe {
+                self.jobs[index].state = State::Running;
+            }
             if !self.save() {
-                self.jobs[index].state = State::Waiting;
+                self.jobs[index].requeue();
                 break;
             }
             match worker::launch(&self.jobs[index], self.limits, ctx) {
@@ -288,6 +371,7 @@ impl Panel {
                     control: Some(control),
                     events,
                     progress: None,
+                    review: None,
                 }),
                 Err(error) => {
                     self.jobs[index].state = State::Failed(format!("{error:#}"));
@@ -295,13 +379,7 @@ impl Panel {
                 }
             }
         }
-        if self.armed
-            && self.active.is_empty()
-            && !self
-                .jobs
-                .iter()
-                .any(|job| matches!(job.state, State::Waiting))
-        {
+        if self.armed && self.active.is_empty() && !self.jobs.iter().any(Job::pending) {
             self.armed = false;
             let shutdown_allowed = std::mem::take(&mut self.confirm_shutdown);
             if !self.jobs.is_empty()
@@ -340,6 +418,17 @@ impl Panel {
         self.active.retain_mut(|active| {
             loop {
                 let state = match active.events.try_recv() {
+                    Ok(worker::Reply::Review(summary, refreshed)) => {
+                        if active.control.is_some() {
+                            active.review = Some(Approval::new(summary, refreshed));
+                        }
+                        continue;
+                    }
+                    Ok(worker::Reply::Started) => {
+                        self.jobs[active.index].state = State::Running;
+                        changed = true;
+                        continue;
+                    }
                     Ok(worker::Reply::Progress(index, total)) => {
                         active.progress = Some((index, total));
                         continue;
@@ -425,16 +514,28 @@ impl Panel {
                     }
                 }
             });
-            ui.checkbox(
-                &mut self.use_saved,
-                lang.text(
-                    "Use saved passwords for new jobs",
-                    "استخدم كلمات المرور المحفوظة للمهام الجديدة",
-                ),
-            );
+            ui.horizontal_wrapped(|ui| {
+                ui.label(lang.text("New jobs", "المهام الجديدة"));
+                ui.radio_value(&mut self.new_mode, Mode::Safe, "Safe");
+                ui.radio_value(&mut self.new_mode, Mode::MaxSpace, "Max-Space");
+            });
+            if self.new_mode == Mode::Safe {
+                ui.checkbox(
+                    &mut self.use_saved,
+                    lang.text(
+                        "Use saved passwords for new jobs",
+                        "استخدم كلمات المرور المحفوظة للمهام الجديدة",
+                    ),
+                );
+            } else {
+                ui.weak(lang.text(
+                    "Each archive and resume needs separate approval.",
+                    "يلزم تأكيد مستقل لكل أرشيف وعند كل استئناف.",
+                ));
+            }
             ui.label(lang.text(
-                "Safe extraction · Limits per worker · 0 means unlimited",
-                "تُطبّق الحدود على كل عملية استخراج في وضع Safe. تعني القيمة 0 عدم وجود حد.",
+                "Limits per worker · 0 means unlimited · Read and write limits require Safe",
+                "الحدود لكل عامل. الصفر بلا حد. حدّا القراءة والكتابة لوضع Safe فقط.",
             ));
             ui.horizontal_wrapped(|ui| {
                 limit(
@@ -506,10 +607,7 @@ impl Panel {
         ui.horizontal_wrapped(|ui| {
             if ui
                 .add_enabled(
-                    idle && self
-                        .jobs
-                        .iter()
-                        .any(|job| matches!(job.state, State::Waiting))
+                    idle && self.jobs.iter().any(Job::pending)
                         && (self.finish != OnFinish::Shutdown || self.confirm_shutdown),
                     if self.finish == OnFinish::Shutdown {
                         crate::appearance::permanent(lang.text("Run queue", "تشغيل قائمة الانتظار"))
@@ -544,24 +642,36 @@ impl Panel {
             ui.push_id(index, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.strong(crate::locale::file_name(&job.archive));
+                    ui.label(if job.mode == Mode::MaxSpace {
+                        "Max-Space"
+                    } else {
+                        "Safe"
+                    });
                     if let Some(active) =
                         self.active.iter_mut().find(|worker| worker.index == index)
                     {
                         if let Some((file, total)) = active.progress {
                             ui.label(format!("{file}/{total}"));
+                        } else if active.review.is_none() {
+                            ui.spinner();
+                            ui.label(lang.text("Preflight", "الفحص المسبق"));
                         }
-                        if ui
-                            .add_enabled(
-                                active.control.is_some(),
-                                egui::Button::new(lang.text("Pause", "أوقف مؤقتًا")),
-                            )
-                            .clicked()
+                        if active.review.is_none()
+                            && ui
+                                .add_enabled(
+                                    active.control.is_some(),
+                                    egui::Button::new(lang.text("Pause", "أوقف مؤقتًا")),
+                                )
+                                .clicked()
                         {
                             active.pause();
                         }
                     } else {
                         let status = match &job.state {
                             State::Waiting => lang.text("Waiting", "بانتظار التشغيل"),
+                            State::AwaitingApproval => {
+                                lang.text("Awaiting approval", "بانتظار الموافقة")
+                            }
                             State::Running => lang.text("Running", "قيد التنفيذ"),
                             State::Paused => lang.text("Paused", "متوقفة مؤقتًا"),
                             State::Complete => lang.text("Complete", "اكتملت"),
@@ -573,7 +683,7 @@ impl Panel {
                                 .small_button(lang.text("Requeue", "إعادة إلى قائمة الانتظار"))
                                 .clicked()
                         {
-                            job.state = State::Waiting;
+                            job.requeue();
                             changed = true;
                         }
                         if idle
@@ -591,6 +701,12 @@ impl Panel {
                 ui.label(crate::locale::diagnostic(
                     &crate::paths::display_path(&job.output).to_string_lossy(),
                 ));
+                if let Some(active) = self.active.iter_mut().find(|w| w.index == index)
+                    && let Err(error) = active.show_review(ui, lang)
+                {
+                    self.error = Some(format!("{error:#}"));
+                    active.pause();
+                }
                 ui.separator();
                 if let State::Failed(error) = &job.state {
                     crate::locale::technical_details(ui, lang, error);
@@ -619,6 +735,11 @@ fn limit(
     ui.add(egui::DragValue::new(value).range(range).suffix(units));
 }
 
+fn overlaps(left: &[PathBuf], right: &[PathBuf]) -> bool {
+    left.iter()
+        .any(|a| right.iter().any(|b| a.starts_with(b) || b.starts_with(a)))
+}
+
 fn disjoint(left: Option<&[u32]>, right: Option<&[u32]>) -> bool {
     left.zip(right)
         .is_some_and(|(left, right)| left.iter().all(|disk| !right.contains(disk)))
@@ -627,6 +748,115 @@ fn disjoint(left: Option<&[u32]>, right: Option<&[u32]>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn reservation(index: usize, disks: Option<Vec<u32>>) -> Active {
+        Active {
+            index,
+            disks,
+            control: None,
+            events: std::sync::mpsc::channel().1,
+            progress: None,
+            review: None,
+        }
+    }
+
+    #[test]
+    fn legacy_safe_default_and_reopening_never_arms_max_space() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let file = dir.path().join("queue.json");
+        fs::write(
+            &file,
+            r#"[{"archive":"old.zip","output":"old","state":"Waiting","reserve_bytes":0,"use_saved":false}]"#,
+        )?;
+        let mut panel = Panel::load(Some(dir.path()));
+        assert_eq!(panel.new_mode, Mode::Safe);
+        assert_eq!(panel.jobs[0].request().mode, Mode::Safe);
+        panel.new_mode = Mode::MaxSpace;
+        panel.use_saved = true;
+        let archive = dir.path().join("new.zip");
+        fs::write(&archive, b"fixture")?;
+        panel.add(vec![archive], 99);
+        assert!(matches!(panel.jobs[1].state, State::AwaitingApproval));
+        assert!(!panel.jobs[1].use_saved);
+        let raw: serde_json::Value = serde_json::from_reader(File::open(&file)?)?;
+        let fields = raw[1].as_object().unwrap();
+        assert_eq!(fields.len(), 6);
+        for name in [
+            "mode",
+            "archive",
+            "output",
+            "state",
+            "reserve_bytes",
+            "use_saved",
+        ] {
+            assert!(fields.contains_key(name));
+        }
+        panel.jobs[1].state = State::Running;
+        assert!(panel.save());
+        drop(panel);
+        let mut panel = Panel::load(Some(dir.path()));
+        assert!(!panel.exclusive() && !panel.confirm_shutdown);
+        assert!(matches!(panel.jobs[1].state, State::Paused));
+        panel.jobs[1].requeue();
+        assert!(matches!(panel.jobs[1].state, State::AwaitingApproval));
+        Ok(())
+    }
+
+    #[test]
+    fn same_disk_and_max_space_reviews_reserve_the_worker_slot() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut panel = Panel::load(Some(dir.path()));
+        let files = ["a.zip", "b.zip"].map(|name| dir.path().join(name));
+        for path in &files {
+            fs::write(path, b"fixture")?;
+        }
+        panel.add(files.to_vec(), 0);
+        panel.parallel = 4;
+        let (index, disks) = panel.candidate().unwrap();
+        assert!(disks.is_some());
+        panel.jobs[index].state = State::Running;
+        panel.active.push(reservation(index, disks));
+        assert!(panel.candidate().is_none());
+        panel.jobs[1].mode = Mode::MaxSpace;
+        panel.jobs[1].requeue();
+        panel.active[0].disks = Some(vec![u32::MAX]);
+        assert!(panel.candidate().is_none());
+        panel.active.clear();
+        assert_eq!(panel.candidate(), Some((1, None)));
+        panel.active.push(reservation(1, None));
+        panel.jobs[0].state = State::Waiting;
+        assert!(panel.candidate().is_none());
+        panel.jobs[1].state = State::Running;
+        assert!(panel.candidate().is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn rejects_shared_parts_nested_output_and_journal_aliases() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut panel = Panel::load(Some(dir.path()));
+        panel.new_mode = Mode::MaxSpace;
+        let a = dir.path().join("set.zip.001");
+        let b = dir.path().join("set.zip.002");
+        fs::write(&a, b"one")?;
+        fs::write(&b, b"two")?;
+        panel.add(vec![b.clone()], 0);
+        panel.add(vec![a], 0);
+        assert_eq!(panel.jobs.len(), 1);
+        assert!(panel.error.is_some());
+        let mut other = panel.jobs[0].clone();
+        other.archive = b.canonicalize()?;
+        other.output = dir.path().join("different");
+        panel.jobs.push(other);
+        assert!(panel.conflicts(0));
+        panel.jobs[1].archive = dir.path().join("other.zip");
+        assert!(!panel.conflicts(0));
+        panel.jobs[1].output = panel.jobs[0].output.join("child");
+        assert!(panel.conflicts(0));
+        panel.jobs[1].output = panel.jobs[0].journal().unwrap();
+        assert!(panel.conflicts(1));
+        Ok(())
+    }
 
     #[test]
     fn jobs_can_overlap_only_when_all_disk_numbers_are_disjoint() {
@@ -643,6 +873,7 @@ mod tests {
                 jobs: vec![Job {
                     archive: "sample.zip".into(),
                     output: "out".into(),
+                    mode: Mode::Safe,
                     state,
                     reserve_bytes: 0,
                     use_saved: false,

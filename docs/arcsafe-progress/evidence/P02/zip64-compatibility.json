@@ -1,0 +1,44 @@
+{
+  "sentinels": {
+    "source": {
+      "bytes": 75524049,
+      "sha256": "901bb0302f6f9be4a6cf003257b6fdaed2c7ca0c276450d3c0db8346a4826798"
+    },
+    "pythonZipTest": "ok",
+    "sevenZipArgs": [
+      "t",
+      "sample.zip"
+    ],
+    "sevenZipExit": 0,
+    "arcsafeArgs": [
+      "plan",
+      "sample.zip",
+      "-o",
+      "out"
+    ],
+    "arcsafeExit": 0,
+    "arcsafeResult": "Accepted: the source will be opened read-only.",
+    "sourceUnchanged": true
+  },
+  "literalValues": {
+    "source": {
+      "bytes": 75524049,
+      "sha256": "3d43693150eace8c46942815392feb6f7ade14577b388a57e0c297c19df4f7a5"
+    },
+    "pythonZipTest": "ok",
+    "sevenZipArgs": [
+      "t",
+      "sample.zip"
+    ],
+    "sevenZipExit": 0,
+    "arcsafeArgs": [
+      "plan",
+      "sample.zip",
+      "-o",
+      "out"
+    ],
+    "arcsafeExit": 4,
+    "arcsafeResult": "ArcSafe: Invalid ZIP central directory: invalid Zip archive: Invalid Central Directory header",
+    "sourceUnchanged": true
+  }
+}

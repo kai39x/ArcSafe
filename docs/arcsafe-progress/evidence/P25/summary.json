@@ -1,0 +1,669 @@
+{
+  "hashes": {
+    "trial": "3fa47792c3717edd4e5be48ca42d63ab2b6e974e4eddb2bd05389420c8d3d5c6",
+    "original": "9111a52f5cf4cfd22f9f5ca135aef7b63d250003636e4106e127c39978cc9d71",
+    "p20": "685f4fb561dcbc464fb1369013af25396b3fd0c938d05af374b7254fe25d2e6d",
+    "p24": "67329ebb615af74ff0ed78abc7ac2918799aaae8ab32e42c0b34d47a91f5062a"
+  },
+  "comparisons": {
+    "profile-p07-96": {
+      "batches": 6,
+      "verified_output": 285212672,
+      "released": 99553280
+    },
+    "profile-default-96": {
+      "batches": 6,
+      "verified_output": 285212672,
+      "released": 99553280
+    },
+    "profile-reserve-96": {
+      "batches": 6,
+      "verified_output": 285212672,
+      "released": 99553280
+    },
+    "scale-default-1024": {
+      "batches": 64,
+      "verified_output": 3204448256,
+      "released": 1072631808
+    },
+    "scale-default-10240": {
+      "batches": 45,
+      "verified_output": 32195477504,
+      "released": 10736308224
+    },
+    "trialprofile-default-96": {
+      "batches": 6,
+      "verified_output": 285212672,
+      "released": 99553280
+    },
+    "trialprofile-reserve-96": {
+      "batches": 6,
+      "verified_output": 285212672,
+      "released": 99553280
+    },
+    "pairs-default": {
+      "p24": {
+        "seconds": [
+          7.039037799986545,
+          6.360428199986927,
+          12.383548999961931
+        ],
+        "peakAdditionalJobBytes": [
+          19902464,
+          19881984,
+          19902464
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19906560,
+          19902464,
+          20570112
+        ],
+        "peakWorkingSetBytes": [
+          8314880,
+          8261632,
+          8327168
+        ],
+        "wins_by_trial": 3,
+        "gain_percent": -64.97472140262617
+      },
+      "trial": {
+        "seconds": [
+          11.612632999953348,
+          5.9578465999802575,
+          12.085924800019711
+        ],
+        "peakAdditionalJobBytes": [
+          19902464,
+          19877888,
+          19902464
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19984384,
+          19881984,
+          27680768
+        ],
+        "peakWorkingSetBytes": [
+          8601600,
+          8540160,
+          8638464
+        ]
+      }
+    },
+    "pairs-reserve": {
+      "p24": {
+        "seconds": [
+          13.067951700009871,
+          12.06923680001637,
+          13.579764699970838
+        ],
+        "peakAdditionalJobBytes": [
+          19902464,
+          19877888,
+          19902464
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19906560,
+          19881984,
+          19947520
+        ],
+        "peakWorkingSetBytes": [
+          8265728,
+          8261632,
+          8282112
+        ],
+        "wins_by_trial": 3,
+        "gain_percent": 10.638067326386857
+      },
+      "trial": {
+        "seconds": [
+          11.677774199983105,
+          11.231277799990494,
+          13.23274979996495
+        ],
+        "peakAdditionalJobBytes": [
+          19877888,
+          19877888,
+          19902464
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19881984,
+          19873792,
+          20017152
+        ],
+        "peakWorkingSetBytes": [
+          8638464,
+          8581120,
+          8646656
+        ]
+      }
+    },
+    "repeat-default": {
+      "trial": {
+        "seconds": [
+          11.511112500040326,
+          5.984113100043032,
+          13.512402200023644
+        ],
+        "peakAdditionalJobBytes": [
+          19902464,
+          19771392,
+          19902464
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19881984,
+          19775488,
+          19906560
+        ],
+        "peakWorkingSetBytes": [
+          8593408,
+          8556544,
+          8601600
+        ]
+      },
+      "p24": {
+        "seconds": [
+          11.963061100046616,
+          11.5040487999795,
+          12.6035133000114
+        ],
+        "peakAdditionalJobBytes": [
+          19902464,
+          19771392,
+          36548608
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19841024,
+          19783680,
+          29376512
+        ],
+        "peakWorkingSetBytes": [
+          8245248,
+          8224768,
+          8265728
+        ],
+        "wins_by_trial": 3,
+        "gain_percent": 3.7778675225902614
+      }
+    },
+    "repeat-reserve": {
+      "trial": {
+        "seconds": [
+          13.281450300011784,
+          11.49413900001673,
+          15.270174899953417
+        ],
+        "peakAdditionalJobBytes": [
+          19877888,
+          19877888,
+          19902464
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19881984,
+          19873792,
+          20049920
+        ],
+        "peakWorkingSetBytes": [
+          8626176,
+          8609792,
+          8650752
+        ]
+      },
+      "p24": {
+        "seconds": [
+          14.792021000001114,
+          12.062433300015982,
+          15.867469599994365
+        ],
+        "peakAdditionalJobBytes": [
+          19902464,
+          19771392,
+          19902464
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19881984,
+          19447808,
+          22724608
+        ],
+        "peakWorkingSetBytes": [
+          8306688,
+          8290304,
+          8306688
+        ],
+        "wins_by_trial": 3,
+        "gain_percent": 10.212064328391746
+      }
+    },
+    "references-default": {
+      "original": {
+        "seconds": [
+          1.3800752999959514,
+          1.310548200039193,
+          1.434201599971857
+        ],
+        "peakAdditionalJobBytes": [
+          19202048,
+          18939904,
+          19730432
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19206144,
+          18944000,
+          19734528
+        ],
+        "peakWorkingSetBytes": [
+          8220672,
+          8114176,
+          8224768
+        ],
+        "wins_by_trial": 2,
+        "gain_percent": 2.3804715608922167
+      },
+      "p20": {
+        "seconds": [
+          1.4279368999996223,
+          1.3439609999768436,
+          2.6598871999885887
+        ],
+        "peakAdditionalJobBytes": [
+          19857408,
+          18546688,
+          19857408
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19845120,
+          18550784,
+          19861504
+        ],
+        "peakWorkingSetBytes": [
+          8216576,
+          8093696,
+          8249344
+        ],
+        "wins_by_trial": 4,
+        "gain_percent": 5.652483666399677
+      },
+      "p24": {
+        "seconds": [
+          1.4249973999685608,
+          1.3593860999681056,
+          1.592585499980487
+        ],
+        "peakAdditionalJobBytes": [
+          19333120,
+          18354176,
+          19857408
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19337216,
+          18436096,
+          19861504
+        ],
+        "peakWorkingSetBytes": [
+          8286208,
+          8196096,
+          8564736
+        ],
+        "wins_by_trial": 4,
+        "gain_percent": 5.45786259045995
+      },
+      "trial": {
+        "seconds": [
+          1.3472229999606498,
+          1.2809121999889612,
+          1.5235175999696366
+        ],
+        "peakAdditionalJobBytes": [
+          19730432,
+          19070976,
+          19857408
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19718144,
+          19075072,
+          19861504
+        ],
+        "peakWorkingSetBytes": [
+          8536064,
+          8388608,
+          8617984
+        ]
+      }
+    },
+    "references-reserve": {
+      "original": {
+        "seconds": [
+          1.3681349999969825,
+          1.3509311999659985,
+          1.4096765000140294
+        ],
+        "peakAdditionalJobBytes": [
+          19464192,
+          18153472,
+          19595264
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19464192,
+          18157568,
+          19603456
+        ],
+        "peakWorkingSetBytes": [
+          8241152,
+          8220672,
+          8261632
+        ],
+        "wins_by_trial": 4,
+        "gain_percent": 0.6127246198475267
+      },
+      "p20": {
+        "seconds": [
+          1.3776707000215538,
+          1.3611759999766946,
+          1.4349330000113696
+        ],
+        "peakAdditionalJobBytes": [
+          19726336,
+          18812928,
+          19857408
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19730432,
+          18817024,
+          19861504
+        ],
+        "peakWorkingSetBytes": [
+          8232960,
+          8097792,
+          8269824
+        ],
+        "wins_by_trial": 5,
+        "gain_percent": 1.3006446316977893
+      },
+      "p24": {
+        "seconds": [
+          1.365713000006508,
+          1.363087399979122,
+          2.5671871000085957
+        ],
+        "peakAdditionalJobBytes": [
+          19337216,
+          18681856,
+          19857408
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19357696,
+          18685952,
+          19861504
+        ],
+        "peakWorkingSetBytes": [
+          8220672,
+          8069120,
+          8232960
+        ],
+        "wins_by_trial": 5,
+        "gain_percent": 0.4364679831875051
+      },
+      "trial": {
+        "seconds": [
+          1.35975210001925,
+          1.3463356000138447,
+          1.3756000000284985
+        ],
+        "peakAdditionalJobBytes": [
+          19464192,
+          19202048,
+          19730432
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19468288,
+          19206144,
+          19718144
+        ],
+        "peakWorkingSetBytes": [
+          8531968,
+          8417280,
+          8552448
+        ]
+      }
+    },
+    "controls-safe": {
+      "p24": {
+        "seconds": [
+          0.5658522000303492,
+          0.5535316999885254,
+          0.5855396999977529
+        ],
+        "peakAdditionalJobBytes": [
+          100864000,
+          100765696,
+          101650432
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          100864000,
+          100749312,
+          101650432
+        ],
+        "peakWorkingSetBytes": [
+          7696384,
+          7634944,
+          7921664
+        ],
+        "wins_by_trial": 5,
+        "gain_percent": 4.585366993447759
+      },
+      "trial": {
+        "seconds": [
+          0.5399058000184596,
+          0.5372512000030838,
+          0.5626356000429951
+        ],
+        "peakAdditionalJobBytes": [
+          100929536,
+          100667392,
+          101650432
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          100929536,
+          100667392,
+          101650432
+        ],
+        "peakWorkingSetBytes": [
+          7942144,
+          7659520,
+          7966720
+        ]
+      }
+    },
+    "controls-safe-reserve": {
+      "p24": {
+        "seconds": [
+          0.5721996999927796,
+          0.5671205000253394,
+          0.6135387999820523
+        ],
+        "peakAdditionalJobBytes": [
+          101453824,
+          100667392,
+          101650432
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          101453824,
+          100667392,
+          101666816
+        ],
+        "peakWorkingSetBytes": [
+          7774208,
+          7749632,
+          8032256
+        ],
+        "wins_by_trial": 1,
+        "gain_percent": -1.8568342475458355
+      },
+      "trial": {
+        "seconds": [
+          0.5828244999866001,
+          0.5659019000013359,
+          0.6272061000345275
+        ],
+        "peakAdditionalJobBytes": [
+          101715968,
+          100667392,
+          102502400
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          101715968,
+          100683776,
+          102502400
+        ],
+        "peakWorkingSetBytes": [
+          7819264,
+          7778304,
+          8056832
+        ]
+      }
+    },
+    "controls-deflate": {
+      "p24": {
+        "seconds": [
+          1.1501973000122234,
+          1.1276927999570034,
+          1.166778400016483
+        ],
+        "peakAdditionalJobBytes": [
+          61321216,
+          59920384,
+          61583360
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          61325312,
+          59924480,
+          296337408
+        ],
+        "peakWorkingSetBytes": [
+          8200192,
+          8187904,
+          8216576
+        ],
+        "wins_by_trial": 0,
+        "gain_percent": -3.9500179632188326
+      },
+      "trial": {
+        "seconds": [
+          1.1956302999751642,
+          1.1652448999811895,
+          2.2738431000034325
+        ],
+        "peakAdditionalJobBytes": [
+          60338176,
+          59813888,
+          61452288
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          60342272,
+          59817984,
+          61456384
+        ],
+        "peakWorkingSetBytes": [
+          8196096,
+          8192000,
+          8523776
+        ]
+      }
+    },
+    "tight": {
+      "p24": {
+        "seconds": [
+          1.3750592999858782,
+          1.3566244000103325,
+          1.385618100001011
+        ],
+        "peakAdditionalJobBytes": [
+          19206144,
+          18747392,
+          19599360
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19210240,
+          18751488,
+          19603456
+        ],
+        "peakWorkingSetBytes": [
+          8192000,
+          8019968,
+          8216576
+        ],
+        "wins_by_trial": 4,
+        "gain_percent": 3.4423315419080724
+      },
+      "trial": {
+        "seconds": [
+          1.327725199982524,
+          1.3120739999576472,
+          2.5266820999677293
+        ],
+        "peakAdditionalJobBytes": [
+          19595264,
+          19202048,
+          19730432
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19599360,
+          19206144,
+          19734528
+        ],
+        "peakWorkingSetBytes": [
+          8429568,
+          8400896,
+          8544256
+        ]
+      }
+    },
+    "wide": {
+      "p24": {
+        "seconds": [
+          1.3850938999676146,
+          1.36548199999379,
+          1.4329080000170507
+        ],
+        "peakAdditionalJobBytes": [
+          19595264,
+          19202048,
+          19857408
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19599360,
+          19271680,
+          20320256
+        ],
+        "peakWorkingSetBytes": [
+          8208384,
+          8192000,
+          8208384
+        ],
+        "wins_by_trial": 4,
+        "gain_percent": 2.005864004601632
+      },
+      "trial": {
+        "seconds": [
+          1.3573107999982312,
+          1.3474704999825917,
+          1.3746208000229672
+        ],
+        "peakAdditionalJobBytes": [
+          19333120,
+          18808832,
+          19857408
+        ],
+        "peakVolumeUsedDeltaBytes": [
+          19353600,
+          18812928,
+          19861504
+        ],
+        "peakWorkingSetBytes": [
+          8548352,
+          8400896,
+          8564736
+        ]
+      }
+    }
+  }
+}

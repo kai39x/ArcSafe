@@ -1,6 +1,6 @@
 use super::{Job, Limits, State, windows};
 use anyhow::{Context, Result, ensure};
-use arcsafe_core::{Event, QueueBandwidth};
+use arcsafe_core::{Event, ExtractionConsent, Mode, QueueBandwidth, QueueReview, QueueSummary};
 use eframe::egui;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -25,6 +25,8 @@ struct Start {
 
 #[derive(Serialize, Deserialize)]
 pub(super) enum Reply {
+    Review(Box<QueueSummary>, bool),
+    Started,
     Progress(usize, usize),
     Finished(State),
 }
@@ -87,12 +89,21 @@ pub fn main() -> Result<()> {
     let start: Start = serde_json::from_str(&line)?;
     let stop = Arc::new(AtomicBool::new(false));
     let signal = Arc::clone(&stop);
+    let (tx, approvals) = mpsc::sync_channel(1);
     thread::spawn(move || {
-        // A pause request or the parent's closed pipe stops the worker.
-        let _ = io::stdin().read_line(&mut String::new());
+        // An approval is a response to one review on this pipe. EOF, pause
+        // and malformed input all cancel a pending review.
+        for command in io::stdin().lines().map_while(Result::ok) {
+            let Some(token) = command.strip_prefix("approve ") else {
+                break;
+            };
+            if tx.try_send(token.to_owned()).is_err() {
+                break;
+            }
+        }
         signal.store(true, Ordering::Relaxed);
     });
-    let state = match run(&start, &stop) {
+    let state = match run(&start, &stop, &approvals) {
         Ok(()) => State::Complete,
         Err(error) if error.chain().any(|cause| cause.to_string() == PAUSED) => State::Paused,
         Err(error) => State::Failed(format!("{error:#}")),
@@ -108,7 +119,7 @@ fn emit(reply: &Reply) -> Result<()> {
     Ok(())
 }
 
-fn run(start: &Start, stop: &AtomicBool) -> Result<()> {
+fn run(start: &Start, stop: &AtomicBool, approvals: &Receiver<String>) -> Result<()> {
     let _job = windows::WorkerJob::apply(start.limits)?;
     let checkpoint = || {
         ensure!(!stop.load(Ordering::Relaxed), PAUSED);
@@ -134,6 +145,30 @@ fn run(start: &Start, stop: &AtomicBool) -> Result<()> {
             write_bytes_per_second: u64::from(start.limits.write_mib) * 1024 * 1024,
         },
         || {
+            if req.mode == Mode::MaxSpace {
+                ensure!(
+                    start.limits.read_mib == 0 && start.limits.write_mib == 0,
+                    "Set read and write limits to zero for Max-Space"
+                );
+                let inspect = || QueueReview::inspect(&req, start.job.reserve_bytes);
+                let mut review = inspect()?;
+                let mut changed = false;
+                loop {
+                    checkpoint()?;
+                    emit(&Reply::Review(Box::new(review.summary().clone()), changed))?;
+                    let token = approvals.recv().map_err(|_| anyhow::anyhow!(PAUSED))?;
+                    ensure!(token == review.summary().token, PAUSED);
+                    checkpoint()?;
+                    let current = inspect()?;
+                    checkpoint()?;
+                    if review.same_plan(&current) {
+                        emit(&Reply::Started)?;
+                        return current.run(ExtractionConsent::RemoveAfterVerification, observe);
+                    }
+                    review = current;
+                    changed = true;
+                }
+            }
             if journal.try_exists()? {
                 let status = arcsafe_core::queue_resume_status(&req)?;
                 if status.done {

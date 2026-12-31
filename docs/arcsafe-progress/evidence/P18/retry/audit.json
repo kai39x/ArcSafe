@@ -1,0 +1,34 @@
+{
+  "version": "ArcSafe 1.0.0",
+  "reference": "4b2b651c8b9a70baefdd04deca4384a6c54f3984",
+  "host": "Windows x64 10.0.26300 NTFS, x86_64-pc-windows-msvc, rustc/cargo 1.100.0, Python 3.12.10",
+  "previous_hashes_checked": 114,
+  "unchanged": 112,
+  "changed": {
+    ".github/scripts/macos_smoke.py": "da37e459896649b340dbc96e6845faf2957043874f2a9cf6f43b89b8ad3b7491",
+    "docs/MACOS.ar.md": "6171103db2148c3c8078260d2766dab345da40239d04d7ff4d076568bb78168a"
+  },
+  "previous_report_retained": true,
+  "diff_check": "OK",
+  "windows_sha256": {
+    "target/release/arcsafe.exe": "4df54383ebdad5b3ed10e4f432dede546628e62a6c0432d85c3f6e2227b4bdbc",
+    "target/release/arcsafe-gui.exe": "12e77a71cfd91e9a99f8aa203cea156b9efc07c93e2ac78c1cc38dfd6daba8e9"
+  },
+  "portable_log_sha256": [
+    "bee2d3ee39606de20ead1297dad631ad5856ba72baccb4f06ed30747baab9339",
+    "bee2d3ee39606de20ead1297dad631ad5856ba72baccb4f06ed30747baab9339",
+    "bee2d3ee39606de20ead1297dad631ad5856ba72baccb4f06ed30747baab9339",
+    "bee2d3ee39606de20ead1297dad631ad5856ba72baccb4f06ed30747baab9339"
+  ],
+  "rust_std_aarch64_apple_darwin_sha256": "9345645b6f56eea28bf8cc2c0f628a61d507a688f91c1bec5ae6bfad216a16c7",
+  "macos_native": "NOT RUN",
+  "apple_target": {
+    "check": 0,
+    "clippy": 0,
+    "release": 101,
+    "link_probe": 1
+  },
+  "archive_sha256": "1386a90effe8f5512a6541c46aafd153a89b21f3f3d104a0c8b0bcd041f0513b",
+  "verified_archive_inputs": 112,
+  "archive_bytes": 658641
+}

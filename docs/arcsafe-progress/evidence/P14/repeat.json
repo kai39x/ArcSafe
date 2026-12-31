@@ -1,0 +1,5552 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "cli": "2646695c151b503be9ab4453db534acc0ef619f52c54d7593675e865230ea752",
+  "older": "be6b74035779f0250d9c85006f0f88f6636a35a00a525f9a6cf2f0a620c48bba",
+  "generator": "681b9e69305da0bb562a95c76e13524f33179d97e3ef665c9fcdcddf9b5859b9",
+  "seven": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+  "profiles": {
+    "rar4-compressed": {
+      "methods": [
+        "m3:19",
+        "m3:19",
+        "m3:19"
+      ],
+      "b_packed_bytes": 173202,
+      "original": {
+        "lengths": [
+          65536,
+          65536,
+          65536,
+          65536,
+          19049
+        ],
+        "allocated": 282624,
+        "sha256": {
+          "sample.rar": "0a1dd21f122f2db439e319ded77f01fad5b4b5264f1883539444fa04ade5e491",
+          "sample.r00": "3d3114e43b326e8bb05b4f5000b3e0902f5a1b1218ac439e5ddd026b94d4e5f1",
+          "sample.r01": "24b92308e818e1333b54aed0551cde57d4d6bf6d058efc60c92af21a3f065f20",
+          "sample.r02": "6ca552cbc9023f050be27eef92b3c3a2bd63b0cd062af57a512a8bfceb9e4684",
+          "sample.r03": "834d493a4dfdfc980793fa77990802d2b54d53c9cb1a410aa5cd130bb005a427"
+        }
+      },
+      "reference": {
+        "a.bin": [
+          24576,
+          "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+        ],
+        "b.bin": [
+          344064,
+          "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+        ],
+        "c.bin": [
+          188416,
+          "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+        ]
+      },
+      "valid": [
+        {
+          "mode": "safe",
+          "explicit": false,
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 281193
+          },
+          "source": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              19049
+            ],
+            "allocated": 282624,
+            "sha256": {
+              "sample.rar": "0a1dd21f122f2db439e319ded77f01fad5b4b5264f1883539444fa04ade5e491",
+              "sample.r00": "3d3114e43b326e8bb05b4f5000b3e0902f5a1b1218ac439e5ddd026b94d4e5f1",
+              "sample.r01": "24b92308e818e1333b54aed0551cde57d4d6bf6d058efc60c92af21a3f065f20",
+              "sample.r02": "6ca552cbc9023f050be27eef92b3c3a2bd63b0cd062af57a512a8bfceb9e4684",
+              "sample.r03": "834d493a4dfdfc980793fa77990802d2b54d53c9cb1a410aa5cd130bb005a427"
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "b35f7883020ab8a8c6b96bf8720ede5d8098bde9238d91a66b3161c44fb42008"
+        },
+        {
+          "mode": "max-space",
+          "explicit": false,
+          "consent": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\archive\\sample.r00: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "low_space": {
+            "exit": 3,
+            "message": "ArcSafe: <case>\\archive\\sample.r00: Insufficient free space: 417125867520 bytes available, 418208496622 estimated required",
+            "unchanged": true
+          },
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 84
+          },
+          "source": {
+            "lengths": [
+              84,
+              null,
+              null,
+              null,
+              null
+            ],
+            "allocated": 4096,
+            "sha256": {
+              "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+              "sample.r00": null,
+              "sample.r01": null,
+              "sample.r02": null,
+              "sample.r03": null
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "d2d21c105cd085a56c30c0211a8b41a80582de97fa9c1bd617652ce676ce7533"
+        },
+        {
+          "mode": "safe",
+          "explicit": true,
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 281193
+          },
+          "source": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              19049
+            ],
+            "allocated": 282624,
+            "sha256": {
+              "sample.rar": "0a1dd21f122f2db439e319ded77f01fad5b4b5264f1883539444fa04ade5e491",
+              "sample.r00": "3d3114e43b326e8bb05b4f5000b3e0902f5a1b1218ac439e5ddd026b94d4e5f1",
+              "sample.r01": "24b92308e818e1333b54aed0551cde57d4d6bf6d058efc60c92af21a3f065f20",
+              "sample.r02": "6ca552cbc9023f050be27eef92b3c3a2bd63b0cd062af57a512a8bfceb9e4684",
+              "sample.r03": "834d493a4dfdfc980793fa77990802d2b54d53c9cb1a410aa5cd130bb005a427"
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "bf89660b273bc7b0d675f5d41028cbc0654de4847d1fa0ee19c008417542f1dd"
+        },
+        {
+          "mode": "max-space",
+          "explicit": true,
+          "consent": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "low_space": {
+            "exit": 3,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Insufficient free space: 417125863424 bytes available, 418208492586 estimated required",
+            "unchanged": true
+          },
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 84
+          },
+          "source": {
+            "lengths": [
+              84,
+              null,
+              null,
+              null,
+              null
+            ],
+            "allocated": 4096,
+            "sha256": {
+              "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+              "sample.r00": null,
+              "sample.r01": null,
+              "sample.r02": null,
+              "sample.r03": null
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "a89577f559414da1845b6ce5e2a9af38772a6e2767a257878fab9d2a84c427ba"
+        }
+      ],
+      "rejected": {
+        "missing": {
+          "safe": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Missing RAR volume in explicit set",
+            "unchanged": true
+          },
+          "max-space": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Missing RAR volume in explicit set",
+            "unchanged": true
+          }
+        },
+        "duplicate": {
+          "safe": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Duplicate RAR volume 3",
+            "unchanged": true
+          },
+          "max-space": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Duplicate RAR volume 3",
+            "unchanged": true
+          }
+        },
+        "replaced": {
+          "safe": {
+            "exit": 4,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Cannot read the complete volume set. A final part may be missing or damaged: in volume 3: volume is out of order: volume is out of order",
+            "unchanged": true
+          },
+          "max-space": {
+            "exit": 4,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Cannot read the complete volume set. A final part may be missing or damaged: in volume 3: volume is out of order: volume is out of order",
+            "unchanged": true
+          }
+        }
+      },
+      "recovery": [
+        {
+          "point": "BeforeTruncate",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 281193
+          },
+          "competing_resume": {
+            "exit": 1,
+            "windows_error": 33
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              19049
+            ],
+            "allocated": 282624,
+            "sha256": {
+              "sample.rar": "0a1dd21f122f2db439e319ded77f01fad5b4b5264f1883539444fa04ade5e491",
+              "sample.r00": "3d3114e43b326e8bb05b4f5000b3e0902f5a1b1218ac439e5ddd026b94d4e5f1",
+              "sample.r01": "24b92308e818e1333b54aed0551cde57d4d6bf6d058efc60c92af21a3f065f20",
+              "sample.r02": "6ca552cbc9023f050be27eef92b3c3a2bd63b0cd062af57a512a8bfceb9e4684",
+              "sample.r03": "834d493a4dfdfc980793fa77990802d2b54d53c9cb1a410aa5cd130bb005a427"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "af86d4a5135280ec742f30b76e750fe3daa82cfa8787340f13baecdb997a6bb6",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 0,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "extra": {
+            "exit": 1,
+            "message": "ArcSafe: The discovered RAR volume set has changed",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Original archive fingerprint differs",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "8db5b417ed1ba230533b2cc1b4a38a32dd6517aabda8fc77a2a142a2d2699e19"
+          }
+        },
+        {
+          "point": "PartTruncated",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 281193
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              0
+            ],
+            "allocated": 262144,
+            "sha256": {
+              "sample.rar": "0a1dd21f122f2db439e319ded77f01fad5b4b5264f1883539444fa04ade5e491",
+              "sample.r00": "3d3114e43b326e8bb05b4f5000b3e0902f5a1b1218ac439e5ddd026b94d4e5f1",
+              "sample.r01": "24b92308e818e1333b54aed0551cde57d4d6bf6d058efc60c92af21a3f065f20",
+              "sample.r02": "6ca552cbc9023f050be27eef92b3c3a2bd63b0cd062af57a512a8bfceb9e4684",
+              "sample.r03": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "e2eda7ad8b7307154165b326fd5a157f6f88b371cb60b4c1e76219c7296ec2ed",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 20480,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "a4277042aa573433649180d47efcdc49e58943b5f80293c3c97bad6ee2f9676f"
+          }
+        },
+        {
+          "point": "CutRecorded",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 185962
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              54890,
+              0,
+              0
+            ],
+            "allocated": 188416,
+            "sha256": {
+              "sample.rar": "0a1dd21f122f2db439e319ded77f01fad5b4b5264f1883539444fa04ade5e491",
+              "sample.r00": "3d3114e43b326e8bb05b4f5000b3e0902f5a1b1218ac439e5ddd026b94d4e5f1",
+              "sample.r01": "fc19dca9470ca3fe689750c7dec4db14f8ddeef427f65f2836b47b83e724f65a",
+              "sample.r02": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r03": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "a60eeabfcbfd8be8a86b487f5ce10728bf7b30184fe9c85aabdb583a4ab44b92",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 94208,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "bad_journal": {
+            "exit": 1,
+            "message": "ArcSafe: Journal frame checksum mismatch",
+            "unchanged": true
+          },
+          "changed_output": {
+            "exit": 1,
+            "message": "ArcSafe: Previously completed output changed: \"c.bin\": Output checksum differs at <case>\\out\\c.bin",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "8b4a9a7d39a8fb983279cecade7f1ac9e55cfff8179404377a3465a242ad8199"
+          }
+        },
+        {
+          "point": "PartDeleted",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 185962
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              54890,
+              0,
+              null
+            ],
+            "allocated": 188416,
+            "sha256": {
+              "sample.rar": "0a1dd21f122f2db439e319ded77f01fad5b4b5264f1883539444fa04ade5e491",
+              "sample.r00": "3d3114e43b326e8bb05b4f5000b3e0902f5a1b1218ac439e5ddd026b94d4e5f1",
+              "sample.r01": "fc19dca9470ca3fe689750c7dec4db14f8ddeef427f65f2836b47b83e724f65a",
+              "sample.r02": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r03": null
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "513a8fc26c5d2434bc525127ae358b4c318d4ca0019ce40bfc9596904deb5bb6",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 94208,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "0d455afe50e6d6d5e580bca781f71414500ecdfc021b1d750c45ad85cd0608d1"
+          }
+        },
+        {
+          "point": "BeforeTruncate",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 281193
+          },
+          "competing_resume": {
+            "exit": 1,
+            "windows_error": 33
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              19049
+            ],
+            "allocated": 282624,
+            "sha256": {
+              "sample.rar": "0a1dd21f122f2db439e319ded77f01fad5b4b5264f1883539444fa04ade5e491",
+              "sample.r00": "3d3114e43b326e8bb05b4f5000b3e0902f5a1b1218ac439e5ddd026b94d4e5f1",
+              "sample.r01": "24b92308e818e1333b54aed0551cde57d4d6bf6d058efc60c92af21a3f065f20",
+              "sample.r02": "6ca552cbc9023f050be27eef92b3c3a2bd63b0cd062af57a512a8bfceb9e4684",
+              "sample.r03": "834d493a4dfdfc980793fa77990802d2b54d53c9cb1a410aa5cd130bb005a427"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "92fd896a3be31653ddf8b92ab5bfe2b23879d08f16227e5ef505d07a06b8a156",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 0,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Original archive fingerprint differs",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "42ac4e9038f035cea13f2502afa55e9786157831627141c00d7874cd951639ce"
+          }
+        },
+        {
+          "point": "PartTruncated",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 281193
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              0
+            ],
+            "allocated": 262144,
+            "sha256": {
+              "sample.rar": "0a1dd21f122f2db439e319ded77f01fad5b4b5264f1883539444fa04ade5e491",
+              "sample.r00": "3d3114e43b326e8bb05b4f5000b3e0902f5a1b1218ac439e5ddd026b94d4e5f1",
+              "sample.r01": "24b92308e818e1333b54aed0551cde57d4d6bf6d058efc60c92af21a3f065f20",
+              "sample.r02": "6ca552cbc9023f050be27eef92b3c3a2bd63b0cd062af57a512a8bfceb9e4684",
+              "sample.r03": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "b0fd4ef03d62df59f16d9510707db8f42876f581edbb2fe9bd57f7511eb14546",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 20480,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "e276840837147efbe89052bda8fea495b5716c69674417924a88bba487dde08c"
+          }
+        },
+        {
+          "point": "CutRecorded",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 185962
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              54890,
+              0,
+              0
+            ],
+            "allocated": 188416,
+            "sha256": {
+              "sample.rar": "0a1dd21f122f2db439e319ded77f01fad5b4b5264f1883539444fa04ade5e491",
+              "sample.r00": "3d3114e43b326e8bb05b4f5000b3e0902f5a1b1218ac439e5ddd026b94d4e5f1",
+              "sample.r01": "fc19dca9470ca3fe689750c7dec4db14f8ddeef427f65f2836b47b83e724f65a",
+              "sample.r02": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r03": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "4e0932f104425fe4591750a970b41aa3bd8fb036a98d4b306e42a0c6c4d432fc",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 94208,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "bad_journal": {
+            "exit": 1,
+            "message": "ArcSafe: Journal frame checksum mismatch",
+            "unchanged": true
+          },
+          "changed_output": {
+            "exit": 1,
+            "message": "ArcSafe: Previously completed output changed: \"c.bin\": Output checksum differs at <case>\\out\\c.bin",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "fb03edf6e39e3f852894d6f709411268dae0ef2b583bfda76396917442fb2748"
+          }
+        },
+        {
+          "point": "PartDeleted",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 185962
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              54890,
+              0,
+              null
+            ],
+            "allocated": 188416,
+            "sha256": {
+              "sample.rar": "0a1dd21f122f2db439e319ded77f01fad5b4b5264f1883539444fa04ade5e491",
+              "sample.r00": "3d3114e43b326e8bb05b4f5000b3e0902f5a1b1218ac439e5ddd026b94d4e5f1",
+              "sample.r01": "fc19dca9470ca3fe689750c7dec4db14f8ddeef427f65f2836b47b83e724f65a",
+              "sample.r02": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r03": null
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "8f18080b02cea87ee55c5e49803b498949fd39da4224e45a773400602fc4bef2",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 94208,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "dfefca572c917a163eb70b9859dd3b8be05fb63b0b8ad0ff094d65705b29d424"
+          }
+        },
+        {
+          "point": "PartDeleted",
+          "explicit": false,
+          "older": true,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 185962
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              54890,
+              0,
+              null
+            ],
+            "allocated": 188416,
+            "sha256": {
+              "sample.rar": "0a1dd21f122f2db439e319ded77f01fad5b4b5264f1883539444fa04ade5e491",
+              "sample.r00": "3d3114e43b326e8bb05b4f5000b3e0902f5a1b1218ac439e5ddd026b94d4e5f1",
+              "sample.r01": "fc19dca9470ca3fe689750c7dec4db14f8ddeef427f65f2836b47b83e724f65a",
+              "sample.r02": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r03": null
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "224270d04141dfe4b2d4550892d3f33187e92ade5a5ec4760a6f69de51725a7b",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 94208,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "b08d65a3dc75ee4d89684badd625ae748caa67b81bb395219f9d44389bdc0d0f"
+          }
+        }
+      ],
+      "lone_first": {
+        "stopped": {
+          "lengths": [
+            12505,
+            null,
+            null,
+            null,
+            null
+          ],
+          "allocated": 16384,
+          "sha256": {
+            "sample.rar": "c8af458b4e54aa8075d3fac5e9ea61d6efe1e9cdc9a44da2fe40b1d66339bb3d",
+            "sample.r00": null,
+            "sample.r01": null,
+            "sample.r02": null,
+            "sample.r03": null
+          }
+        },
+        "checkpoint": {
+          "completed": 2,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 12505
+        },
+        "final": {
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 84
+          },
+          "source": {
+            "lengths": [
+              84,
+              null,
+              null,
+              null,
+              null
+            ],
+            "allocated": 4096,
+            "sha256": {
+              "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+              "sample.r00": null,
+              "sample.r01": null,
+              "sample.r02": null,
+              "sample.r03": null
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "050efd2f043f87981743e7fda2504677e9b382b61a88afccec656b0481e33428"
+        }
+      }
+    },
+    "rar4-stored": {
+      "methods": [
+        "m0:17",
+        "m0:17",
+        "m0:17"
+      ],
+      "b_packed_bytes": 344064,
+      "original": {
+        "lengths": [
+          65536,
+          65536,
+          65536,
+          65536,
+          65536,
+          65536,
+          65536,
+          65536,
+          34111
+        ],
+        "allocated": 561152,
+        "sha256": {
+          "sample.rar": "896ee2872f8b1db1fefca05e09c8d83d030c65dba93c1d1243c8e228db3312eb",
+          "sample.r00": "d5fce5c5ecb773729ef16e0ceb5f5cffcad164798f15d0e22744d251c06d67a1",
+          "sample.r01": "7e6f5f7edf956cf15528da6b50e62a0f785d13c5a03d5c7903100b9ff6dcbf07",
+          "sample.r02": "8227e3b505b1d103487da592ac35bc770b98d6fced9bd6c9a93db9eec2433775",
+          "sample.r03": "62749f9a3f969b78ed63c51c54c5ce59028469585f522e4037a12a4016a1b9cf",
+          "sample.r04": "83cee65c95d13bad67622a072a0c4a3ed70e6c2d8fee4b43d1d2d639a0c3795c",
+          "sample.r05": "381e368b010daf154faefb8b41c2d723f0296cdb4dfefa5f0d3101070851c3a9",
+          "sample.r06": "deefce76fea25aaf06f5e3e7b3cd5d61a31a8ebf8694869493091de933174c25",
+          "sample.r07": "2b9bc7eaaf237bf98d6a4bf9934ba833ed2810f3498680195a4dd1293d376d29"
+        }
+      },
+      "reference": {
+        "a.bin": [
+          24576,
+          "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+        ],
+        "b.bin": [
+          344064,
+          "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+        ],
+        "c.bin": [
+          188416,
+          "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+        ]
+      },
+      "valid": [
+        {
+          "mode": "safe",
+          "explicit": false,
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 558399
+          },
+          "source": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              34111
+            ],
+            "allocated": 561152,
+            "sha256": {
+              "sample.rar": "896ee2872f8b1db1fefca05e09c8d83d030c65dba93c1d1243c8e228db3312eb",
+              "sample.r00": "d5fce5c5ecb773729ef16e0ceb5f5cffcad164798f15d0e22744d251c06d67a1",
+              "sample.r01": "7e6f5f7edf956cf15528da6b50e62a0f785d13c5a03d5c7903100b9ff6dcbf07",
+              "sample.r02": "8227e3b505b1d103487da592ac35bc770b98d6fced9bd6c9a93db9eec2433775",
+              "sample.r03": "62749f9a3f969b78ed63c51c54c5ce59028469585f522e4037a12a4016a1b9cf",
+              "sample.r04": "83cee65c95d13bad67622a072a0c4a3ed70e6c2d8fee4b43d1d2d639a0c3795c",
+              "sample.r05": "381e368b010daf154faefb8b41c2d723f0296cdb4dfefa5f0d3101070851c3a9",
+              "sample.r06": "deefce76fea25aaf06f5e3e7b3cd5d61a31a8ebf8694869493091de933174c25",
+              "sample.r07": "2b9bc7eaaf237bf98d6a4bf9934ba833ed2810f3498680195a4dd1293d376d29"
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "dc1f9f4d3e4119448b8f04f5f2c2a6ab32e9c07591f86ed102e89e7657af8cea"
+        },
+        {
+          "mode": "max-space",
+          "explicit": false,
+          "consent": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\archive\\sample.r00: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "low_space": {
+            "exit": 3,
+            "message": "ArcSafe: <case>\\archive\\sample.r00: Insufficient free space: 417125085184 bytes available, 418207625222 estimated required",
+            "unchanged": true
+          },
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 84
+          },
+          "source": {
+            "lengths": [
+              84,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "allocated": 4096,
+            "sha256": {
+              "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+              "sample.r00": null,
+              "sample.r01": null,
+              "sample.r02": null,
+              "sample.r03": null,
+              "sample.r04": null,
+              "sample.r05": null,
+              "sample.r06": null,
+              "sample.r07": null
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "2622eee75b0332f221c6d91183c34374dfee5f7d765480a0b77b9a05f4410cc0"
+        },
+        {
+          "mode": "safe",
+          "explicit": true,
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 558399
+          },
+          "source": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              34111
+            ],
+            "allocated": 561152,
+            "sha256": {
+              "sample.rar": "896ee2872f8b1db1fefca05e09c8d83d030c65dba93c1d1243c8e228db3312eb",
+              "sample.r00": "d5fce5c5ecb773729ef16e0ceb5f5cffcad164798f15d0e22744d251c06d67a1",
+              "sample.r01": "7e6f5f7edf956cf15528da6b50e62a0f785d13c5a03d5c7903100b9ff6dcbf07",
+              "sample.r02": "8227e3b505b1d103487da592ac35bc770b98d6fced9bd6c9a93db9eec2433775",
+              "sample.r03": "62749f9a3f969b78ed63c51c54c5ce59028469585f522e4037a12a4016a1b9cf",
+              "sample.r04": "83cee65c95d13bad67622a072a0c4a3ed70e6c2d8fee4b43d1d2d639a0c3795c",
+              "sample.r05": "381e368b010daf154faefb8b41c2d723f0296cdb4dfefa5f0d3101070851c3a9",
+              "sample.r06": "deefce76fea25aaf06f5e3e7b3cd5d61a31a8ebf8694869493091de933174c25",
+              "sample.r07": "2b9bc7eaaf237bf98d6a4bf9934ba833ed2810f3498680195a4dd1293d376d29"
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "653b8779439970df1ef72077ee0cffaa21843ec6d734ee9a1302ae4a5381a149"
+        },
+        {
+          "mode": "max-space",
+          "explicit": true,
+          "consent": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "low_space": {
+            "exit": 3,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Insufficient free space: 417125089280 bytes available, 418207629438 estimated required",
+            "unchanged": true
+          },
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 84
+          },
+          "source": {
+            "lengths": [
+              84,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "allocated": 4096,
+            "sha256": {
+              "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+              "sample.r00": null,
+              "sample.r01": null,
+              "sample.r02": null,
+              "sample.r03": null,
+              "sample.r04": null,
+              "sample.r05": null,
+              "sample.r06": null,
+              "sample.r07": null
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "ea98fe183bea447553b4937230db33162c7810e1547ee35f010d830d417e20a4"
+        }
+      ],
+      "rejected": {
+        "missing": {
+          "safe": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Missing RAR volume in explicit set",
+            "unchanged": true
+          },
+          "max-space": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Missing RAR volume in explicit set",
+            "unchanged": true
+          }
+        },
+        "duplicate": {
+          "safe": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Duplicate RAR volume 3",
+            "unchanged": true
+          },
+          "max-space": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Duplicate RAR volume 3",
+            "unchanged": true
+          }
+        },
+        "replaced": {
+          "safe": {
+            "exit": 4,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Cannot read the complete volume set. A final part may be missing or damaged: in volume 3: volume is out of order: volume is out of order",
+            "unchanged": true
+          },
+          "max-space": {
+            "exit": 4,
+            "message": "ArcSafe: <case>\\other folder\\sample.r00: Cannot read the complete volume set. A final part may be missing or damaged: in volume 3: volume is out of order: volume is out of order",
+            "unchanged": true
+          }
+        }
+      },
+      "recovery": [
+        {
+          "point": "BeforeTruncate",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 558399
+          },
+          "competing_resume": {
+            "exit": 1,
+            "windows_error": 33
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              34111
+            ],
+            "allocated": 561152,
+            "sha256": {
+              "sample.rar": "896ee2872f8b1db1fefca05e09c8d83d030c65dba93c1d1243c8e228db3312eb",
+              "sample.r00": "d5fce5c5ecb773729ef16e0ceb5f5cffcad164798f15d0e22744d251c06d67a1",
+              "sample.r01": "7e6f5f7edf956cf15528da6b50e62a0f785d13c5a03d5c7903100b9ff6dcbf07",
+              "sample.r02": "8227e3b505b1d103487da592ac35bc770b98d6fced9bd6c9a93db9eec2433775",
+              "sample.r03": "62749f9a3f969b78ed63c51c54c5ce59028469585f522e4037a12a4016a1b9cf",
+              "sample.r04": "83cee65c95d13bad67622a072a0c4a3ed70e6c2d8fee4b43d1d2d639a0c3795c",
+              "sample.r05": "381e368b010daf154faefb8b41c2d723f0296cdb4dfefa5f0d3101070851c3a9",
+              "sample.r06": "deefce76fea25aaf06f5e3e7b3cd5d61a31a8ebf8694869493091de933174c25",
+              "sample.r07": "2b9bc7eaaf237bf98d6a4bf9934ba833ed2810f3498680195a4dd1293d376d29"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "847bd21772969faba499e24151c0d0efe2c6840cba72d6b3207ff208aba3691e",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 0,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "extra": {
+            "exit": 1,
+            "message": "ArcSafe: The discovered RAR volume set has changed",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Original archive fingerprint differs",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null,
+                "sample.r04": null,
+                "sample.r05": null,
+                "sample.r06": null,
+                "sample.r07": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "c941ea8a17e602ac2a256608fded1b4bd171d5d61ee710ba0c7a54549635d1c4"
+          }
+        },
+        {
+          "point": "PartTruncated",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 558399
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              0
+            ],
+            "allocated": 524288,
+            "sha256": {
+              "sample.rar": "896ee2872f8b1db1fefca05e09c8d83d030c65dba93c1d1243c8e228db3312eb",
+              "sample.r00": "d5fce5c5ecb773729ef16e0ceb5f5cffcad164798f15d0e22744d251c06d67a1",
+              "sample.r01": "7e6f5f7edf956cf15528da6b50e62a0f785d13c5a03d5c7903100b9ff6dcbf07",
+              "sample.r02": "8227e3b505b1d103487da592ac35bc770b98d6fced9bd6c9a93db9eec2433775",
+              "sample.r03": "62749f9a3f969b78ed63c51c54c5ce59028469585f522e4037a12a4016a1b9cf",
+              "sample.r04": "83cee65c95d13bad67622a072a0c4a3ed70e6c2d8fee4b43d1d2d639a0c3795c",
+              "sample.r05": "381e368b010daf154faefb8b41c2d723f0296cdb4dfefa5f0d3101070851c3a9",
+              "sample.r06": "deefce76fea25aaf06f5e3e7b3cd5d61a31a8ebf8694869493091de933174c25",
+              "sample.r07": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "0748b2435fff3b60d6532eebbec9a9ae7d43b3caa183f801d49598f5c1de4a3c",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 36864,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null,
+                "sample.r04": null,
+                "sample.r05": null,
+                "sample.r06": null,
+                "sample.r07": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "227bf936298d7fbc24f10ffbf688403bcef9ad9ea46cb2ad546292d6465b07be"
+          }
+        },
+        {
+          "point": "CutRecorded",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 369439
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              41759,
+              0,
+              0,
+              0
+            ],
+            "allocated": 372736,
+            "sha256": {
+              "sample.rar": "896ee2872f8b1db1fefca05e09c8d83d030c65dba93c1d1243c8e228db3312eb",
+              "sample.r00": "d5fce5c5ecb773729ef16e0ceb5f5cffcad164798f15d0e22744d251c06d67a1",
+              "sample.r01": "7e6f5f7edf956cf15528da6b50e62a0f785d13c5a03d5c7903100b9ff6dcbf07",
+              "sample.r02": "8227e3b505b1d103487da592ac35bc770b98d6fced9bd6c9a93db9eec2433775",
+              "sample.r03": "62749f9a3f969b78ed63c51c54c5ce59028469585f522e4037a12a4016a1b9cf",
+              "sample.r04": "39f972f0d58d7014ff12c67e10592245fc8134b39cc7b32fb71cb938d4e02815",
+              "sample.r05": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r06": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r07": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "a448c2acd2db0bd1649075ada73e0b1ee54b5852ccf889538d81074c98e70cac",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 188416,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "bad_journal": {
+            "exit": 1,
+            "message": "ArcSafe: Journal frame checksum mismatch",
+            "unchanged": true
+          },
+          "changed_output": {
+            "exit": 1,
+            "message": "ArcSafe: Previously completed output changed: \"c.bin\": Output checksum differs at <case>\\out\\c.bin",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null,
+                "sample.r04": null,
+                "sample.r05": null,
+                "sample.r06": null,
+                "sample.r07": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "bf03eefa38dac7e44fe9a17c9cc23dbfa855c32e39afe75d583119c6e45b3522"
+          }
+        },
+        {
+          "point": "PartDeleted",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 369439
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              41759,
+              0,
+              0,
+              null
+            ],
+            "allocated": 372736,
+            "sha256": {
+              "sample.rar": "896ee2872f8b1db1fefca05e09c8d83d030c65dba93c1d1243c8e228db3312eb",
+              "sample.r00": "d5fce5c5ecb773729ef16e0ceb5f5cffcad164798f15d0e22744d251c06d67a1",
+              "sample.r01": "7e6f5f7edf956cf15528da6b50e62a0f785d13c5a03d5c7903100b9ff6dcbf07",
+              "sample.r02": "8227e3b505b1d103487da592ac35bc770b98d6fced9bd6c9a93db9eec2433775",
+              "sample.r03": "62749f9a3f969b78ed63c51c54c5ce59028469585f522e4037a12a4016a1b9cf",
+              "sample.r04": "39f972f0d58d7014ff12c67e10592245fc8134b39cc7b32fb71cb938d4e02815",
+              "sample.r05": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r06": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r07": null
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "7b835c1b9fcf97b036489bc9a87c57059772aaa8aa11bd77ea7b136e4e4ef348",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 188416,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null,
+                "sample.r04": null,
+                "sample.r05": null,
+                "sample.r06": null,
+                "sample.r07": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "b9af598c8572a40edb9c2faff96a3d0829a8e81ef9cca710e1fd1db569da7c78"
+          }
+        },
+        {
+          "point": "BeforeTruncate",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 558399
+          },
+          "competing_resume": {
+            "exit": 1,
+            "windows_error": 33
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              34111
+            ],
+            "allocated": 561152,
+            "sha256": {
+              "sample.rar": "896ee2872f8b1db1fefca05e09c8d83d030c65dba93c1d1243c8e228db3312eb",
+              "sample.r00": "d5fce5c5ecb773729ef16e0ceb5f5cffcad164798f15d0e22744d251c06d67a1",
+              "sample.r01": "7e6f5f7edf956cf15528da6b50e62a0f785d13c5a03d5c7903100b9ff6dcbf07",
+              "sample.r02": "8227e3b505b1d103487da592ac35bc770b98d6fced9bd6c9a93db9eec2433775",
+              "sample.r03": "62749f9a3f969b78ed63c51c54c5ce59028469585f522e4037a12a4016a1b9cf",
+              "sample.r04": "83cee65c95d13bad67622a072a0c4a3ed70e6c2d8fee4b43d1d2d639a0c3795c",
+              "sample.r05": "381e368b010daf154faefb8b41c2d723f0296cdb4dfefa5f0d3101070851c3a9",
+              "sample.r06": "deefce76fea25aaf06f5e3e7b3cd5d61a31a8ebf8694869493091de933174c25",
+              "sample.r07": "2b9bc7eaaf237bf98d6a4bf9934ba833ed2810f3498680195a4dd1293d376d29"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "dbea79446c4dda43a5eb98c356634a900f4e8b6b29bdc36323c56d35fc497385",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 0,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Original archive fingerprint differs",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null,
+                "sample.r04": null,
+                "sample.r05": null,
+                "sample.r06": null,
+                "sample.r07": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "46d478aaeb1e7fc2dbdaa617895f659f41548b5dba3f3f77ed1b731f0d980723"
+          }
+        },
+        {
+          "point": "PartTruncated",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 558399
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              0
+            ],
+            "allocated": 524288,
+            "sha256": {
+              "sample.rar": "896ee2872f8b1db1fefca05e09c8d83d030c65dba93c1d1243c8e228db3312eb",
+              "sample.r00": "d5fce5c5ecb773729ef16e0ceb5f5cffcad164798f15d0e22744d251c06d67a1",
+              "sample.r01": "7e6f5f7edf956cf15528da6b50e62a0f785d13c5a03d5c7903100b9ff6dcbf07",
+              "sample.r02": "8227e3b505b1d103487da592ac35bc770b98d6fced9bd6c9a93db9eec2433775",
+              "sample.r03": "62749f9a3f969b78ed63c51c54c5ce59028469585f522e4037a12a4016a1b9cf",
+              "sample.r04": "83cee65c95d13bad67622a072a0c4a3ed70e6c2d8fee4b43d1d2d639a0c3795c",
+              "sample.r05": "381e368b010daf154faefb8b41c2d723f0296cdb4dfefa5f0d3101070851c3a9",
+              "sample.r06": "deefce76fea25aaf06f5e3e7b3cd5d61a31a8ebf8694869493091de933174c25",
+              "sample.r07": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "0004303b839f10d22443c919ff2e9fc7b1d63cddd0da2f5ca73a4642e55094ab",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 36864,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null,
+                "sample.r04": null,
+                "sample.r05": null,
+                "sample.r06": null,
+                "sample.r07": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "c79b4e7db67ae7b8a886bed475c0bf3db371df2e968e44e153634174d3e35aff"
+          }
+        },
+        {
+          "point": "CutRecorded",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 369439
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              41759,
+              0,
+              0,
+              0
+            ],
+            "allocated": 372736,
+            "sha256": {
+              "sample.rar": "896ee2872f8b1db1fefca05e09c8d83d030c65dba93c1d1243c8e228db3312eb",
+              "sample.r00": "d5fce5c5ecb773729ef16e0ceb5f5cffcad164798f15d0e22744d251c06d67a1",
+              "sample.r01": "7e6f5f7edf956cf15528da6b50e62a0f785d13c5a03d5c7903100b9ff6dcbf07",
+              "sample.r02": "8227e3b505b1d103487da592ac35bc770b98d6fced9bd6c9a93db9eec2433775",
+              "sample.r03": "62749f9a3f969b78ed63c51c54c5ce59028469585f522e4037a12a4016a1b9cf",
+              "sample.r04": "39f972f0d58d7014ff12c67e10592245fc8134b39cc7b32fb71cb938d4e02815",
+              "sample.r05": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r06": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r07": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "11cbacbba397d565113f09be7f0aae3c90b1a22910277821a71deefb07f2657d",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 188416,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "bad_journal": {
+            "exit": 1,
+            "message": "ArcSafe: Journal frame checksum mismatch",
+            "unchanged": true
+          },
+          "changed_output": {
+            "exit": 1,
+            "message": "ArcSafe: Previously completed output changed: \"c.bin\": Output checksum differs at <case>\\out\\c.bin",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null,
+                "sample.r04": null,
+                "sample.r05": null,
+                "sample.r06": null,
+                "sample.r07": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "d0e656b2bb89db9030f219f3ed438c9e634728811cc91365c3605e71ddf1ace7"
+          }
+        },
+        {
+          "point": "PartDeleted",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 369439
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              41759,
+              0,
+              0,
+              null
+            ],
+            "allocated": 372736,
+            "sha256": {
+              "sample.rar": "896ee2872f8b1db1fefca05e09c8d83d030c65dba93c1d1243c8e228db3312eb",
+              "sample.r00": "d5fce5c5ecb773729ef16e0ceb5f5cffcad164798f15d0e22744d251c06d67a1",
+              "sample.r01": "7e6f5f7edf956cf15528da6b50e62a0f785d13c5a03d5c7903100b9ff6dcbf07",
+              "sample.r02": "8227e3b505b1d103487da592ac35bc770b98d6fced9bd6c9a93db9eec2433775",
+              "sample.r03": "62749f9a3f969b78ed63c51c54c5ce59028469585f522e4037a12a4016a1b9cf",
+              "sample.r04": "39f972f0d58d7014ff12c67e10592245fc8134b39cc7b32fb71cb938d4e02815",
+              "sample.r05": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r06": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r07": null
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "492a8632c3fd5fcdac86b3cb61d5b94c86c203d39d93542158d821adc49db6d3",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 188416,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null,
+                "sample.r04": null,
+                "sample.r05": null,
+                "sample.r06": null,
+                "sample.r07": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "5789bbf7b7cea56af80758754fab2460f7057e12e3d92e7c7542ddf68bec8ff8"
+          }
+        },
+        {
+          "point": "PartDeleted",
+          "explicit": false,
+          "older": true,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 369439
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              41759,
+              0,
+              0,
+              null
+            ],
+            "allocated": 372736,
+            "sha256": {
+              "sample.rar": "896ee2872f8b1db1fefca05e09c8d83d030c65dba93c1d1243c8e228db3312eb",
+              "sample.r00": "d5fce5c5ecb773729ef16e0ceb5f5cffcad164798f15d0e22744d251c06d67a1",
+              "sample.r01": "7e6f5f7edf956cf15528da6b50e62a0f785d13c5a03d5c7903100b9ff6dcbf07",
+              "sample.r02": "8227e3b505b1d103487da592ac35bc770b98d6fced9bd6c9a93db9eec2433775",
+              "sample.r03": "62749f9a3f969b78ed63c51c54c5ce59028469585f522e4037a12a4016a1b9cf",
+              "sample.r04": "39f972f0d58d7014ff12c67e10592245fc8134b39cc7b32fb71cb938d4e02815",
+              "sample.r05": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r06": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.r07": null
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "04e5588e75bf84c8389654ca11756949543575f491af74eeb3721f7d4746e46c",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 188416,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.r00",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 84
+            },
+            "source": {
+              "lengths": [
+                84,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+                "sample.r00": null,
+                "sample.r01": null,
+                "sample.r02": null,
+                "sample.r03": null,
+                "sample.r04": null,
+                "sample.r05": null,
+                "sample.r06": null,
+                "sample.r07": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "7ac14519847276898249f94edce93a7a5c6c2360690e4073b3afe8081daa7187"
+          }
+        }
+      ],
+      "lone_first": {
+        "stopped": {
+          "lengths": [
+            24697,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "allocated": 28672,
+          "sha256": {
+            "sample.rar": "6521045ed1fd5967ac8d039b56b10d51ab135c18684b449b0d0428a6cc264468",
+            "sample.r00": null,
+            "sample.r01": null,
+            "sample.r02": null,
+            "sample.r03": null,
+            "sample.r04": null,
+            "sample.r05": null,
+            "sample.r06": null,
+            "sample.r07": null
+          }
+        },
+        "checkpoint": {
+          "completed": 2,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 24697
+        },
+        "final": {
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 84
+          },
+          "source": {
+            "lengths": [
+              84,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "allocated": 4096,
+            "sha256": {
+              "sample.rar": "c180fe078afb52e8c41c155586e9f69aa193e7eb3165e59381acc65088889ae2",
+              "sample.r00": null,
+              "sample.r01": null,
+              "sample.r02": null,
+              "sample.r03": null,
+              "sample.r04": null,
+              "sample.r05": null,
+              "sample.r06": null,
+              "sample.r07": null
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "2ce298a572c079578a915a072c1c2eb3fa4788137d8875489ba6cf9604a14f6a"
+        }
+      }
+    },
+    "rar5-compressed": {
+      "methods": [
+        "v6:m3:512K",
+        "v6:m3:512K",
+        "v6:m3:512K"
+      ],
+      "b_packed_bytes": 172463,
+      "original": {
+        "lengths": [
+          65536,
+          65536,
+          65536,
+          65536,
+          17652
+        ],
+        "allocated": 282624,
+        "sha256": {
+          "sample.part1.rar": "7eb5e5698ef1075b1baa9d6a0c4b7a7f2ec81a96e79c05635aa88bb13526580c",
+          "sample.part2.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+          "sample.part3.rar": "dae7d8c3194d84aec81010b8c17bf0267a004ad80595d34fd85a85020de8d15d",
+          "sample.part4.rar": "9277d52bc7570b8276277547c120f80d39b7662593f9bb39637f3d897915e558",
+          "sample.part5.rar": "f8010c8c8ada173e1dad054851fda9dd97639791b6af55d711966642a6cefcfe"
+        }
+      },
+      "reference": {
+        "a.bin": [
+          24576,
+          "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+        ],
+        "b.bin": [
+          344064,
+          "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+        ],
+        "c.bin": [
+          188416,
+          "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+        ]
+      },
+      "valid": [
+        {
+          "mode": "safe",
+          "explicit": false,
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 279796
+          },
+          "source": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              17652
+            ],
+            "allocated": 282624,
+            "sha256": {
+              "sample.part1.rar": "7eb5e5698ef1075b1baa9d6a0c4b7a7f2ec81a96e79c05635aa88bb13526580c",
+              "sample.part2.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+              "sample.part3.rar": "dae7d8c3194d84aec81010b8c17bf0267a004ad80595d34fd85a85020de8d15d",
+              "sample.part4.rar": "9277d52bc7570b8276277547c120f80d39b7662593f9bb39637f3d897915e558",
+              "sample.part5.rar": "f8010c8c8ada173e1dad054851fda9dd97639791b6af55d711966642a6cefcfe"
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "0491894658b26e1de2cb23497c22e44905d65725c40ae79cff6340358fee338f"
+        },
+        {
+          "mode": "max-space",
+          "explicit": false,
+          "consent": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\archive\\sample.part2.rar: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "low_space": {
+            "exit": 3,
+            "message": "ArcSafe: <case>\\archive\\sample.part2.rar: Insufficient free space: 417124220928 bytes available, 418206849922 estimated required",
+            "unchanged": true
+          },
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 66
+          },
+          "source": {
+            "lengths": [
+              66,
+              null,
+              null,
+              null,
+              null
+            ],
+            "allocated": 4096,
+            "sha256": {
+              "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+              "sample.part2.rar": null,
+              "sample.part3.rar": null,
+              "sample.part4.rar": null,
+              "sample.part5.rar": null
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "bf685392366c62b8e889a5a6794c53fe7fdb391bd24731d455335e8884fcf2e1"
+        },
+        {
+          "mode": "safe",
+          "explicit": true,
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 279796
+          },
+          "source": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              17652
+            ],
+            "allocated": 282624,
+            "sha256": {
+              "sample.part1.rar": "7eb5e5698ef1075b1baa9d6a0c4b7a7f2ec81a96e79c05635aa88bb13526580c",
+              "sample.part2.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+              "sample.part3.rar": "dae7d8c3194d84aec81010b8c17bf0267a004ad80595d34fd85a85020de8d15d",
+              "sample.part4.rar": "9277d52bc7570b8276277547c120f80d39b7662593f9bb39637f3d897915e558",
+              "sample.part5.rar": "f8010c8c8ada173e1dad054851fda9dd97639791b6af55d711966642a6cefcfe"
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "c58f8c408ab44d00c655a85543a69791db3d0fe3627aa528f56e8ae47235f581"
+        },
+        {
+          "mode": "max-space",
+          "explicit": true,
+          "consent": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "low_space": {
+            "exit": 3,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Insufficient free space: 417124220928 bytes available, 418206849982 estimated required",
+            "unchanged": true
+          },
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 66
+          },
+          "source": {
+            "lengths": [
+              66,
+              null,
+              null,
+              null,
+              null
+            ],
+            "allocated": 4096,
+            "sha256": {
+              "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+              "sample.part2.rar": null,
+              "sample.part3.rar": null,
+              "sample.part4.rar": null,
+              "sample.part5.rar": null
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "dea9e91bc76f91ad36d4da2fc6b8fab10492d61da811c13a4d79b637a6158e8d"
+        }
+      ],
+      "rejected": {
+        "missing": {
+          "safe": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Missing RAR volume in explicit set",
+            "unchanged": true
+          },
+          "max-space": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Missing RAR volume in explicit set",
+            "unchanged": true
+          }
+        },
+        "duplicate": {
+          "safe": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Duplicate RAR volume 3",
+            "unchanged": true
+          },
+          "max-space": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Duplicate RAR volume 3",
+            "unchanged": true
+          }
+        },
+        "replaced": {
+          "safe": {
+            "exit": 4,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Cannot read the complete volume set. A final part may be missing or damaged: in volume 3: volume is out of order: volume is out of order",
+            "unchanged": true
+          },
+          "max-space": {
+            "exit": 4,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Cannot read the complete volume set. A final part may be missing or damaged: in volume 3: volume is out of order: volume is out of order",
+            "unchanged": true
+          }
+        }
+      },
+      "recovery": [
+        {
+          "point": "BeforeTruncate",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 279796
+          },
+          "competing_resume": {
+            "exit": 1,
+            "windows_error": 33
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              17652
+            ],
+            "allocated": 282624,
+            "sha256": {
+              "sample.part1.rar": "7eb5e5698ef1075b1baa9d6a0c4b7a7f2ec81a96e79c05635aa88bb13526580c",
+              "sample.part2.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+              "sample.part3.rar": "dae7d8c3194d84aec81010b8c17bf0267a004ad80595d34fd85a85020de8d15d",
+              "sample.part4.rar": "9277d52bc7570b8276277547c120f80d39b7662593f9bb39637f3d897915e558",
+              "sample.part5.rar": "f8010c8c8ada173e1dad054851fda9dd97639791b6af55d711966642a6cefcfe"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "ee0a0fd6d0b67124e46f91a06bc991d97b55cb3d15a87ec4888aab760d88a58d",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 0,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "duplicate": {
+            "exit": 1,
+            "message": "ArcSafe: Ambiguous archive parts at volume 2",
+            "unchanged": true
+          },
+          "extra": {
+            "exit": 1,
+            "message": "ArcSafe: The discovered RAR volume set has changed",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Original archive fingerprint differs",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "fe0d376ac2906a7e1a4a95f0d55f28f0733471f8849554567a41ce444e13e0b7"
+          }
+        },
+        {
+          "point": "PartTruncated",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 279796
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              0
+            ],
+            "allocated": 262144,
+            "sha256": {
+              "sample.part1.rar": "7eb5e5698ef1075b1baa9d6a0c4b7a7f2ec81a96e79c05635aa88bb13526580c",
+              "sample.part2.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+              "sample.part3.rar": "dae7d8c3194d84aec81010b8c17bf0267a004ad80595d34fd85a85020de8d15d",
+              "sample.part4.rar": "9277d52bc7570b8276277547c120f80d39b7662593f9bb39637f3d897915e558",
+              "sample.part5.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "9d8ff0735fe3db150db4a7b9ee4cda7a640a52cc5f2a204934729cae1531e1b7",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 20480,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "duplicate": {
+            "exit": 1,
+            "message": "ArcSafe: Ambiguous archive parts at volume 2",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "38e4fc42c9b8e39d4774dfc8b88940477bd5ab04deced6fc68f6681a80c085d8"
+          }
+        },
+        {
+          "point": "CutRecorded",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 185085
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              54013,
+              0,
+              0
+            ],
+            "allocated": 188416,
+            "sha256": {
+              "sample.part1.rar": "7eb5e5698ef1075b1baa9d6a0c4b7a7f2ec81a96e79c05635aa88bb13526580c",
+              "sample.part2.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+              "sample.part3.rar": "b9ae3590caa3b54a9b34cdb7a838cf36f8b9e560ca433615b7ca2efecf4d679e",
+              "sample.part4.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part5.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "caf8ade57da0c8336f0b8a888a891a135d1bfc08fa209f64dc69d44b1138b0a6",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 94208,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "duplicate": {
+            "exit": 1,
+            "message": "ArcSafe: Ambiguous archive parts at volume 2",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "bad_journal": {
+            "exit": 1,
+            "message": "ArcSafe: Journal frame checksum mismatch",
+            "unchanged": true
+          },
+          "changed_output": {
+            "exit": 1,
+            "message": "ArcSafe: Previously completed output changed: \"c.bin\": Output checksum differs at <case>\\out\\c.bin",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "7ebda0610f74c83f30d92129448ba5fc73a416e3d1f5bc9dead8427ffc21b8ee"
+          }
+        },
+        {
+          "point": "PartDeleted",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 185085
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              54013,
+              0,
+              null
+            ],
+            "allocated": 188416,
+            "sha256": {
+              "sample.part1.rar": "7eb5e5698ef1075b1baa9d6a0c4b7a7f2ec81a96e79c05635aa88bb13526580c",
+              "sample.part2.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+              "sample.part3.rar": "b9ae3590caa3b54a9b34cdb7a838cf36f8b9e560ca433615b7ca2efecf4d679e",
+              "sample.part4.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part5.rar": null
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "d0f3307ff6ad73060cffd37e3b5206f743b8b067ce71147aeb6e42953a1df35d",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 94208,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "duplicate": {
+            "exit": 1,
+            "message": "ArcSafe: Ambiguous archive parts at volume 2",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "a118174aa6d77e38addcd0617ff396ffd2126f03bf494ac971fef9fe9194bf3a"
+          }
+        },
+        {
+          "point": "BeforeTruncate",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 279796
+          },
+          "competing_resume": {
+            "exit": 1,
+            "windows_error": 33
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              17652
+            ],
+            "allocated": 282624,
+            "sha256": {
+              "sample.part1.rar": "7eb5e5698ef1075b1baa9d6a0c4b7a7f2ec81a96e79c05635aa88bb13526580c",
+              "sample.part2.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+              "sample.part3.rar": "dae7d8c3194d84aec81010b8c17bf0267a004ad80595d34fd85a85020de8d15d",
+              "sample.part4.rar": "9277d52bc7570b8276277547c120f80d39b7662593f9bb39637f3d897915e558",
+              "sample.part5.rar": "f8010c8c8ada173e1dad054851fda9dd97639791b6af55d711966642a6cefcfe"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "b488cf4fedc28d07b8f531a5bbbf03842bd160340087e963cbeb80a6c151e7eb",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 0,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Original archive fingerprint differs",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "5d54d3257caf7db83424d80e88b408137625655dc7ecb0a3685bdffbcda6391f"
+          }
+        },
+        {
+          "point": "PartTruncated",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 279796
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              0
+            ],
+            "allocated": 262144,
+            "sha256": {
+              "sample.part1.rar": "7eb5e5698ef1075b1baa9d6a0c4b7a7f2ec81a96e79c05635aa88bb13526580c",
+              "sample.part2.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+              "sample.part3.rar": "dae7d8c3194d84aec81010b8c17bf0267a004ad80595d34fd85a85020de8d15d",
+              "sample.part4.rar": "9277d52bc7570b8276277547c120f80d39b7662593f9bb39637f3d897915e558",
+              "sample.part5.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "2fa33d07b2bc6bbfd76fe435d16b570044813dce2fe95809eb199620cf1c2634",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 20480,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "19d9da21fa36dd2d1bcb6d9c57c3c0a0894fed82bd637bd3855a9918df010c11"
+          }
+        },
+        {
+          "point": "CutRecorded",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 185085
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              54013,
+              0,
+              0
+            ],
+            "allocated": 188416,
+            "sha256": {
+              "sample.part1.rar": "7eb5e5698ef1075b1baa9d6a0c4b7a7f2ec81a96e79c05635aa88bb13526580c",
+              "sample.part2.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+              "sample.part3.rar": "b9ae3590caa3b54a9b34cdb7a838cf36f8b9e560ca433615b7ca2efecf4d679e",
+              "sample.part4.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part5.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "ee1297e6c6b522fe3eb7774be772557a2b882d7b7db497d12b48d522bddad698",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 94208,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "bad_journal": {
+            "exit": 1,
+            "message": "ArcSafe: Journal frame checksum mismatch",
+            "unchanged": true
+          },
+          "changed_output": {
+            "exit": 1,
+            "message": "ArcSafe: Previously completed output changed: \"c.bin\": Output checksum differs at <case>\\out\\c.bin",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "e0a178a4bf5209ddd87bb96dbd387156fe12a97b810f168fd0be52890340a978"
+          }
+        },
+        {
+          "point": "PartDeleted",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 185085
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              54013,
+              0,
+              null
+            ],
+            "allocated": 188416,
+            "sha256": {
+              "sample.part1.rar": "7eb5e5698ef1075b1baa9d6a0c4b7a7f2ec81a96e79c05635aa88bb13526580c",
+              "sample.part2.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+              "sample.part3.rar": "b9ae3590caa3b54a9b34cdb7a838cf36f8b9e560ca433615b7ca2efecf4d679e",
+              "sample.part4.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part5.rar": null
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "01734babe0ff8456a3c7e300c55b7f7ac95269bd165f067f161998a8ca5c32ac",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 94208,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "f905c71e1e79abb4f455d234296d6280cb0347631c2021b9c1b1de7c9937cd56"
+          }
+        },
+        {
+          "point": "PartDeleted",
+          "explicit": false,
+          "older": true,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 185085
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              54013,
+              0,
+              null
+            ],
+            "allocated": 188416,
+            "sha256": {
+              "sample.part1.rar": "7eb5e5698ef1075b1baa9d6a0c4b7a7f2ec81a96e79c05635aa88bb13526580c",
+              "sample.part2.rar": "876addef33fe8a5afec8ce855ac93d9f3afe6921b550e549db3f8b078ab00fc7",
+              "sample.part3.rar": "b9ae3590caa3b54a9b34cdb7a838cf36f8b9e560ca433615b7ca2efecf4d679e",
+              "sample.part4.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part5.rar": null
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "0e1e4fc65a8764d0bf516098c677ed2c9c856f9fe5bad5856b8d05818f0a341b",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 94208,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "duplicate": {
+            "exit": 1,
+            "message": "ArcSafe: Ambiguous archive parts at volume 2",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "52572faaaf0d99d957bae963b0a41c67e6757c1e7b73ccd8e25688b898de6f4b"
+          }
+        }
+      ],
+      "lone_first": {
+        "stopped": {
+          "lengths": [
+            12438,
+            null,
+            null,
+            null,
+            null
+          ],
+          "allocated": 16384,
+          "sha256": {
+            "Sample (1).rar": "7908e37fc3c67bb46f1610c25915f12b768b5d1609c96047aefdba9ee3f47eab",
+            "Sample (2).rar": null,
+            "Sample (3).rar": null,
+            "Sample (4).rar": null,
+            "Sample (5).rar": null
+          }
+        },
+        "checkpoint": {
+          "completed": 2,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 12438
+        },
+        "final": {
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 66
+          },
+          "source": {
+            "lengths": [
+              66,
+              null,
+              null,
+              null,
+              null
+            ],
+            "allocated": 4096,
+            "sha256": {
+              "Sample (1).rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+              "Sample (2).rar": null,
+              "Sample (3).rar": null,
+              "Sample (4).rar": null,
+              "Sample (5).rar": null
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "6fa3da24847028fa5f9079011e96728e9f11aac855044ead6c7fa7cfa6d524f7"
+        }
+      }
+    },
+    "rar5-stored": {
+      "methods": [
+        "v6:m0:128K",
+        "v6:m0:128K",
+        "v6:m0:128K"
+      ],
+      "b_packed_bytes": 344064,
+      "original": {
+        "lengths": [
+          65536,
+          65536,
+          65536,
+          65536,
+          65536,
+          65536,
+          65536,
+          65536,
+          33739
+        ],
+        "allocated": 561152,
+        "sha256": {
+          "sample.part1.rar": "03aebd0e4fcb4ca68ed4e102e2d68c095a946f19643d04e5f8381e2712412610",
+          "sample.part2.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+          "sample.part3.rar": "0f0d6469f894ba82207521b066ee2278c656458ee79d4ff6c2c8710413ee9d96",
+          "sample.part4.rar": "34f31033286be27aa89693f3c701fb2b2f39e0ca0628866a173df8d154fe2660",
+          "sample.part5.rar": "1008a4d8217931fa1e64d5c0e16368ae21adda5cde7868a3416657a42e32857b",
+          "sample.part6.rar": "85576fc941e086ce7d4c8e131f692f312c64a929f432fe051b741ef6986c879e",
+          "sample.part7.rar": "e5de6aedfb37a779b0f3bf2c1df3b59b982bf7fbd2040cb03b94d8d88e73c1e1",
+          "sample.part8.rar": "9a69a28373db0556fb33cf395eff0f6aeb437ec1e3ad01ad3404bc702d93514f",
+          "sample.part9.rar": "2216ec94461a51541be0c676e3be2848013d900c9a7bec29bf789338fcb815ca"
+        }
+      },
+      "reference": {
+        "a.bin": [
+          24576,
+          "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+        ],
+        "b.bin": [
+          344064,
+          "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+        ],
+        "c.bin": [
+          188416,
+          "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+        ]
+      },
+      "valid": [
+        {
+          "mode": "safe",
+          "explicit": false,
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 558027
+          },
+          "source": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              33739
+            ],
+            "allocated": 561152,
+            "sha256": {
+              "sample.part1.rar": "03aebd0e4fcb4ca68ed4e102e2d68c095a946f19643d04e5f8381e2712412610",
+              "sample.part2.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+              "sample.part3.rar": "0f0d6469f894ba82207521b066ee2278c656458ee79d4ff6c2c8710413ee9d96",
+              "sample.part4.rar": "34f31033286be27aa89693f3c701fb2b2f39e0ca0628866a173df8d154fe2660",
+              "sample.part5.rar": "1008a4d8217931fa1e64d5c0e16368ae21adda5cde7868a3416657a42e32857b",
+              "sample.part6.rar": "85576fc941e086ce7d4c8e131f692f312c64a929f432fe051b741ef6986c879e",
+              "sample.part7.rar": "e5de6aedfb37a779b0f3bf2c1df3b59b982bf7fbd2040cb03b94d8d88e73c1e1",
+              "sample.part8.rar": "9a69a28373db0556fb33cf395eff0f6aeb437ec1e3ad01ad3404bc702d93514f",
+              "sample.part9.rar": "2216ec94461a51541be0c676e3be2848013d900c9a7bec29bf789338fcb815ca"
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "21e47bac35519268d7f2e265cbbd80c27c978816a2578063ed859ee0728d65d2"
+        },
+        {
+          "mode": "max-space",
+          "explicit": false,
+          "consent": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\archive\\sample.part2.rar: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "low_space": {
+            "exit": 3,
+            "message": "ArcSafe: <case>\\archive\\sample.part2.rar: Insufficient free space: 417123303424 bytes available, 418205843306 estimated required",
+            "unchanged": true
+          },
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 66
+          },
+          "source": {
+            "lengths": [
+              66,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "allocated": 4096,
+            "sha256": {
+              "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+              "sample.part2.rar": null,
+              "sample.part3.rar": null,
+              "sample.part4.rar": null,
+              "sample.part5.rar": null,
+              "sample.part6.rar": null,
+              "sample.part7.rar": null,
+              "sample.part8.rar": null,
+              "sample.part9.rar": null
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "591ec10e640cdcc3750d825e3699bbdc4af4179d254bbb038a978426a348884e"
+        },
+        {
+          "mode": "safe",
+          "explicit": true,
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 558027
+          },
+          "source": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              33739
+            ],
+            "allocated": 561152,
+            "sha256": {
+              "sample.part1.rar": "03aebd0e4fcb4ca68ed4e102e2d68c095a946f19643d04e5f8381e2712412610",
+              "sample.part2.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+              "sample.part3.rar": "0f0d6469f894ba82207521b066ee2278c656458ee79d4ff6c2c8710413ee9d96",
+              "sample.part4.rar": "34f31033286be27aa89693f3c701fb2b2f39e0ca0628866a173df8d154fe2660",
+              "sample.part5.rar": "1008a4d8217931fa1e64d5c0e16368ae21adda5cde7868a3416657a42e32857b",
+              "sample.part6.rar": "85576fc941e086ce7d4c8e131f692f312c64a929f432fe051b741ef6986c879e",
+              "sample.part7.rar": "e5de6aedfb37a779b0f3bf2c1df3b59b982bf7fbd2040cb03b94d8d88e73c1e1",
+              "sample.part8.rar": "9a69a28373db0556fb33cf395eff0f6aeb437ec1e3ad01ad3404bc702d93514f",
+              "sample.part9.rar": "2216ec94461a51541be0c676e3be2848013d900c9a7bec29bf789338fcb815ca"
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "44aeb8a2a76471e49320d586d926bfbc25b7c840ccd95748bcfde9774dfce3c0"
+        },
+        {
+          "mode": "max-space",
+          "explicit": true,
+          "consent": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "low_space": {
+            "exit": 3,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Insufficient free space: 417123315712 bytes available, 418205855714 estimated required",
+            "unchanged": true
+          },
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 66
+          },
+          "source": {
+            "lengths": [
+              66,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "allocated": 4096,
+            "sha256": {
+              "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+              "sample.part2.rar": null,
+              "sample.part3.rar": null,
+              "sample.part4.rar": null,
+              "sample.part5.rar": null,
+              "sample.part6.rar": null,
+              "sample.part7.rar": null,
+              "sample.part8.rar": null,
+              "sample.part9.rar": null
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "3d5237d2df5e3292850868cbf6eade6662ef52ec0973f0c94838a9cdc1167792"
+        }
+      ],
+      "rejected": {
+        "missing": {
+          "safe": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Missing RAR volume in explicit set",
+            "unchanged": true
+          },
+          "max-space": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Missing RAR volume in explicit set",
+            "unchanged": true
+          }
+        },
+        "duplicate": {
+          "safe": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Duplicate RAR volume 3",
+            "unchanged": true
+          },
+          "max-space": {
+            "exit": 1,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Duplicate RAR volume 3",
+            "unchanged": true
+          }
+        },
+        "replaced": {
+          "safe": {
+            "exit": 4,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Cannot read the complete volume set. A final part may be missing or damaged: in volume 3: volume is out of order: volume is out of order",
+            "unchanged": true
+          },
+          "max-space": {
+            "exit": 4,
+            "message": "ArcSafe: <case>\\other folder\\sample.part2.rar: Cannot read the complete volume set. A final part may be missing or damaged: in volume 3: volume is out of order: volume is out of order",
+            "unchanged": true
+          }
+        }
+      },
+      "recovery": [
+        {
+          "point": "BeforeTruncate",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 558027
+          },
+          "competing_resume": {
+            "exit": 1,
+            "windows_error": 33
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              33739
+            ],
+            "allocated": 561152,
+            "sha256": {
+              "sample.part1.rar": "03aebd0e4fcb4ca68ed4e102e2d68c095a946f19643d04e5f8381e2712412610",
+              "sample.part2.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+              "sample.part3.rar": "0f0d6469f894ba82207521b066ee2278c656458ee79d4ff6c2c8710413ee9d96",
+              "sample.part4.rar": "34f31033286be27aa89693f3c701fb2b2f39e0ca0628866a173df8d154fe2660",
+              "sample.part5.rar": "1008a4d8217931fa1e64d5c0e16368ae21adda5cde7868a3416657a42e32857b",
+              "sample.part6.rar": "85576fc941e086ce7d4c8e131f692f312c64a929f432fe051b741ef6986c879e",
+              "sample.part7.rar": "e5de6aedfb37a779b0f3bf2c1df3b59b982bf7fbd2040cb03b94d8d88e73c1e1",
+              "sample.part8.rar": "9a69a28373db0556fb33cf395eff0f6aeb437ec1e3ad01ad3404bc702d93514f",
+              "sample.part9.rar": "2216ec94461a51541be0c676e3be2848013d900c9a7bec29bf789338fcb815ca"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "76be4d0af7d0accdf7cf1e3cbb5ae78533ce072faca770d9b42baf28d76ad62f",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 0,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "duplicate": {
+            "exit": 1,
+            "message": "ArcSafe: Ambiguous archive parts at volume 2",
+            "unchanged": true
+          },
+          "extra": {
+            "exit": 1,
+            "message": "ArcSafe: The discovered RAR volume set has changed",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Original archive fingerprint differs",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null,
+                "sample.part6.rar": null,
+                "sample.part7.rar": null,
+                "sample.part8.rar": null,
+                "sample.part9.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "2cccae3fc34b8ba4ea7bd84c92e70e806fceaf7072143bbec2ce50cd1a5232c4"
+          }
+        },
+        {
+          "point": "PartTruncated",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 558027
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              0
+            ],
+            "allocated": 524288,
+            "sha256": {
+              "sample.part1.rar": "03aebd0e4fcb4ca68ed4e102e2d68c095a946f19643d04e5f8381e2712412610",
+              "sample.part2.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+              "sample.part3.rar": "0f0d6469f894ba82207521b066ee2278c656458ee79d4ff6c2c8710413ee9d96",
+              "sample.part4.rar": "34f31033286be27aa89693f3c701fb2b2f39e0ca0628866a173df8d154fe2660",
+              "sample.part5.rar": "1008a4d8217931fa1e64d5c0e16368ae21adda5cde7868a3416657a42e32857b",
+              "sample.part6.rar": "85576fc941e086ce7d4c8e131f692f312c64a929f432fe051b741ef6986c879e",
+              "sample.part7.rar": "e5de6aedfb37a779b0f3bf2c1df3b59b982bf7fbd2040cb03b94d8d88e73c1e1",
+              "sample.part8.rar": "9a69a28373db0556fb33cf395eff0f6aeb437ec1e3ad01ad3404bc702d93514f",
+              "sample.part9.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "24d7f64097171b4b4e4d85068590170822df9a2074e29c87c9fa2b1d5137b4e8",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 36864,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "duplicate": {
+            "exit": 1,
+            "message": "ArcSafe: Ambiguous archive parts at volume 2",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null,
+                "sample.part6.rar": null,
+                "sample.part7.rar": null,
+                "sample.part8.rar": null,
+                "sample.part9.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "77cc7b1c98301706a0a29e9303f45f0aaf21a6d5a6e0d03a7d0c6ca24d88f8fd"
+          }
+        },
+        {
+          "point": "CutRecorded",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 369220
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              41540,
+              0,
+              0,
+              0
+            ],
+            "allocated": 372736,
+            "sha256": {
+              "sample.part1.rar": "03aebd0e4fcb4ca68ed4e102e2d68c095a946f19643d04e5f8381e2712412610",
+              "sample.part2.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+              "sample.part3.rar": "0f0d6469f894ba82207521b066ee2278c656458ee79d4ff6c2c8710413ee9d96",
+              "sample.part4.rar": "34f31033286be27aa89693f3c701fb2b2f39e0ca0628866a173df8d154fe2660",
+              "sample.part5.rar": "1008a4d8217931fa1e64d5c0e16368ae21adda5cde7868a3416657a42e32857b",
+              "sample.part6.rar": "6822fed628ae386cd4ffce77095c2c33dd3ccddf0857290366afcc4e8435e32f",
+              "sample.part7.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part8.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part9.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "2fe371ba6cbe57033f6c512dddd636abce800dc27e2ad23355704c9b34435e44",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 188416,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "duplicate": {
+            "exit": 1,
+            "message": "ArcSafe: Ambiguous archive parts at volume 2",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "bad_journal": {
+            "exit": 1,
+            "message": "ArcSafe: Journal frame checksum mismatch",
+            "unchanged": true
+          },
+          "changed_output": {
+            "exit": 1,
+            "message": "ArcSafe: Previously completed output changed: \"c.bin\": Output checksum differs at <case>\\out\\c.bin",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null,
+                "sample.part6.rar": null,
+                "sample.part7.rar": null,
+                "sample.part8.rar": null,
+                "sample.part9.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "cea7104083ccbc9c1c5c47a3b717cd97b214b8b2f8ee681af6a05327cd71b081"
+          }
+        },
+        {
+          "point": "PartDeleted",
+          "explicit": false,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 369220
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              41540,
+              0,
+              0,
+              null
+            ],
+            "allocated": 372736,
+            "sha256": {
+              "sample.part1.rar": "03aebd0e4fcb4ca68ed4e102e2d68c095a946f19643d04e5f8381e2712412610",
+              "sample.part2.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+              "sample.part3.rar": "0f0d6469f894ba82207521b066ee2278c656458ee79d4ff6c2c8710413ee9d96",
+              "sample.part4.rar": "34f31033286be27aa89693f3c701fb2b2f39e0ca0628866a173df8d154fe2660",
+              "sample.part5.rar": "1008a4d8217931fa1e64d5c0e16368ae21adda5cde7868a3416657a42e32857b",
+              "sample.part6.rar": "6822fed628ae386cd4ffce77095c2c33dd3ccddf0857290366afcc4e8435e32f",
+              "sample.part7.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part8.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part9.rar": null
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "cfb63494e2b95093de8b0195ffcda34e5bcff04dc7e8141492e8cc702816b317",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 188416,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "duplicate": {
+            "exit": 1,
+            "message": "ArcSafe: Ambiguous archive parts at volume 2",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null,
+                "sample.part6.rar": null,
+                "sample.part7.rar": null,
+                "sample.part8.rar": null,
+                "sample.part9.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "fd98054212e7304d144061392a85d4b6a8768615f0150780e9463ecdd8ee93ec"
+          }
+        },
+        {
+          "point": "BeforeTruncate",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 558027
+          },
+          "competing_resume": {
+            "exit": 1,
+            "windows_error": 33
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              33739
+            ],
+            "allocated": 561152,
+            "sha256": {
+              "sample.part1.rar": "03aebd0e4fcb4ca68ed4e102e2d68c095a946f19643d04e5f8381e2712412610",
+              "sample.part2.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+              "sample.part3.rar": "0f0d6469f894ba82207521b066ee2278c656458ee79d4ff6c2c8710413ee9d96",
+              "sample.part4.rar": "34f31033286be27aa89693f3c701fb2b2f39e0ca0628866a173df8d154fe2660",
+              "sample.part5.rar": "1008a4d8217931fa1e64d5c0e16368ae21adda5cde7868a3416657a42e32857b",
+              "sample.part6.rar": "85576fc941e086ce7d4c8e131f692f312c64a929f432fe051b741ef6986c879e",
+              "sample.part7.rar": "e5de6aedfb37a779b0f3bf2c1df3b59b982bf7fbd2040cb03b94d8d88e73c1e1",
+              "sample.part8.rar": "9a69a28373db0556fb33cf395eff0f6aeb437ec1e3ad01ad3404bc702d93514f",
+              "sample.part9.rar": "2216ec94461a51541be0c676e3be2848013d900c9a7bec29bf789338fcb815ca"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "bc902337f7113eccf189664673d0923523f69d6be5a85c71cd30b4cf61884dd7",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 0,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Original archive fingerprint differs",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null,
+                "sample.part6.rar": null,
+                "sample.part7.rar": null,
+                "sample.part8.rar": null,
+                "sample.part9.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "18e746f62e55224019ad2487c01a19278c43dd064954051d694d3c82d101c0c7"
+          }
+        },
+        {
+          "point": "PartTruncated",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 0,
+            "done": false,
+            "index": 0,
+            "pending": "Published",
+            "recordedLength": 558027
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              0
+            ],
+            "allocated": 524288,
+            "sha256": {
+              "sample.part1.rar": "03aebd0e4fcb4ca68ed4e102e2d68c095a946f19643d04e5f8381e2712412610",
+              "sample.part2.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+              "sample.part3.rar": "0f0d6469f894ba82207521b066ee2278c656458ee79d4ff6c2c8710413ee9d96",
+              "sample.part4.rar": "34f31033286be27aa89693f3c701fb2b2f39e0ca0628866a173df8d154fe2660",
+              "sample.part5.rar": "1008a4d8217931fa1e64d5c0e16368ae21adda5cde7868a3416657a42e32857b",
+              "sample.part6.rar": "85576fc941e086ce7d4c8e131f692f312c64a929f432fe051b741ef6986c879e",
+              "sample.part7.rar": "e5de6aedfb37a779b0f3bf2c1df3b59b982bf7fbd2040cb03b94d8d88e73c1e1",
+              "sample.part8.rar": "9a69a28373db0556fb33cf395eff0f6aeb437ec1e3ad01ad3404bc702d93514f",
+              "sample.part9.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "1ad5dad99f0e50204f8ed1efdc1661fa7c6ff7609ac0c43e21643d896f92e10a",
+          "journal_version": 14,
+          "frames": 3,
+          "released": 36864,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null,
+                "sample.part6.rar": null,
+                "sample.part7.rar": null,
+                "sample.part8.rar": null,
+                "sample.part9.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "5a6ce3e46f2066a5bd3a431d66aa871341315bb1d38e66b05f90edfcb614a618"
+          }
+        },
+        {
+          "point": "CutRecorded",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 369220
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              41540,
+              0,
+              0,
+              0
+            ],
+            "allocated": 372736,
+            "sha256": {
+              "sample.part1.rar": "03aebd0e4fcb4ca68ed4e102e2d68c095a946f19643d04e5f8381e2712412610",
+              "sample.part2.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+              "sample.part3.rar": "0f0d6469f894ba82207521b066ee2278c656458ee79d4ff6c2c8710413ee9d96",
+              "sample.part4.rar": "34f31033286be27aa89693f3c701fb2b2f39e0ca0628866a173df8d154fe2660",
+              "sample.part5.rar": "1008a4d8217931fa1e64d5c0e16368ae21adda5cde7868a3416657a42e32857b",
+              "sample.part6.rar": "6822fed628ae386cd4ffce77095c2c33dd3ccddf0857290366afcc4e8435e32f",
+              "sample.part7.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part8.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part9.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "5cf3e684ab10460ea3c9bd4bda46f57fc822ed79e0feefae73f517e5282ad950",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 188416,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "bad_journal": {
+            "exit": 1,
+            "message": "ArcSafe: Journal frame checksum mismatch",
+            "unchanged": true
+          },
+          "changed_output": {
+            "exit": 1,
+            "message": "ArcSafe: Previously completed output changed: \"c.bin\": Output checksum differs at <case>\\out\\c.bin",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null,
+                "sample.part6.rar": null,
+                "sample.part7.rar": null,
+                "sample.part8.rar": null,
+                "sample.part9.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "a5a3445afb5446d9c25772b1022abb6ff002f85ee13c66e6e627b9605c80b73a"
+          }
+        },
+        {
+          "point": "PartDeleted",
+          "explicit": true,
+          "older": false,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 369220
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              41540,
+              0,
+              0,
+              null
+            ],
+            "allocated": 372736,
+            "sha256": {
+              "sample.part1.rar": "03aebd0e4fcb4ca68ed4e102e2d68c095a946f19643d04e5f8381e2712412610",
+              "sample.part2.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+              "sample.part3.rar": "0f0d6469f894ba82207521b066ee2278c656458ee79d4ff6c2c8710413ee9d96",
+              "sample.part4.rar": "34f31033286be27aa89693f3c701fb2b2f39e0ca0628866a173df8d154fe2660",
+              "sample.part5.rar": "1008a4d8217931fa1e64d5c0e16368ae21adda5cde7868a3416657a42e32857b",
+              "sample.part6.rar": "6822fed628ae386cd4ffce77095c2c33dd3ccddf0857290366afcc4e8435e32f",
+              "sample.part7.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part8.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part9.rar": null
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "c3273b1335d7c23b8d8f73a88892c1bf122c87d65a2352ef495028e0b8a13da8",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 188416,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\other folder\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null,
+                "sample.part6.rar": null,
+                "sample.part7.rar": null,
+                "sample.part8.rar": null,
+                "sample.part9.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "518b06b035cf2d2a894695cf30385a973c071fa9d6f13bb5ad77caa7d78ef3ef"
+          }
+        },
+        {
+          "point": "PartDeleted",
+          "explicit": false,
+          "older": true,
+          "checkpoint": {
+            "completed": 1,
+            "done": false,
+            "index": null,
+            "pending": null,
+            "recordedLength": 369220
+          },
+          "stopped": {
+            "lengths": [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              41540,
+              0,
+              0,
+              null
+            ],
+            "allocated": 372736,
+            "sha256": {
+              "sample.part1.rar": "03aebd0e4fcb4ca68ed4e102e2d68c095a946f19643d04e5f8381e2712412610",
+              "sample.part2.rar": "ad68ff419bb08da2cf7441d5afb04a5734bd1032edc3e1457ae517ec74dc8a88",
+              "sample.part3.rar": "0f0d6469f894ba82207521b066ee2278c656458ee79d4ff6c2c8710413ee9d96",
+              "sample.part4.rar": "34f31033286be27aa89693f3c701fb2b2f39e0ca0628866a173df8d154fe2660",
+              "sample.part5.rar": "1008a4d8217931fa1e64d5c0e16368ae21adda5cde7868a3416657a42e32857b",
+              "sample.part6.rar": "6822fed628ae386cd4ffce77095c2c33dd3ccddf0857290366afcc4e8435e32f",
+              "sample.part7.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part8.rar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sample.part9.rar": null
+            }
+          },
+          "published": {
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "f784ee8e476bc42737bf6ce22a11048f77071f1e4e00111f6e6f05e18446af8e",
+          "journal_version": 14,
+          "frames": 4,
+          "released": 188416,
+          "no_consent": {
+            "exit": 1,
+            "message": "ArcSafe: Pass --yes to confirm permanent release of source archive data",
+            "unchanged": true
+          },
+          "duplicate": {
+            "exit": 1,
+            "message": "ArcSafe: Ambiguous archive parts at volume 2",
+            "unchanged": true
+          },
+          "missing": {
+            "exit": 1,
+            "message": "ArcSafe: Archive part missing without a recorded cut: <case>\\archive\\sample.part2.rar",
+            "unchanged": true
+          },
+          "identical_replacement": {
+            "exit": 1,
+            "message": "ArcSafe: NTFS archive part identity changed",
+            "unchanged": true
+          },
+          "changed_bytes": {
+            "exit": 1,
+            "message": "ArcSafe: Retained archive bytes changed",
+            "unchanged": true
+          },
+          "final": {
+            "status": {
+              "completed": 3,
+              "done": true,
+              "index": null,
+              "pending": null,
+              "recordedLength": 66
+            },
+            "source": {
+              "lengths": [
+                66,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "allocated": 4096,
+              "sha256": {
+                "sample.part1.rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+                "sample.part2.rar": null,
+                "sample.part3.rar": null,
+                "sample.part4.rar": null,
+                "sample.part5.rar": null,
+                "sample.part6.rar": null,
+                "sample.part7.rar": null,
+                "sample.part8.rar": null,
+                "sample.part9.rar": null
+              }
+            },
+            "outputs": {
+              "a.bin": [
+                24576,
+                "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+              ],
+              "b.bin": [
+                344064,
+                "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+              ],
+              "c.bin": [
+                188416,
+                "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+              ]
+            },
+            "journal_sha256": "0b41913844f6c5853ebb3348a0d9daaeaa60da55546f7da9ab55e774604c210c"
+          }
+        }
+      ],
+      "lone_first": {
+        "stopped": {
+          "lengths": [
+            24669,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "allocated": 28672,
+          "sha256": {
+            "Sample (1).rar": "5c412029c7b6ea1a66177b7e7410d14cb0dc1598f016452594bc809e961b483c",
+            "Sample (2).rar": null,
+            "Sample (3).rar": null,
+            "Sample (4).rar": null,
+            "Sample (5).rar": null,
+            "Sample (6).rar": null,
+            "Sample (7).rar": null,
+            "Sample (8).rar": null,
+            "Sample (9).rar": null
+          }
+        },
+        "checkpoint": {
+          "completed": 2,
+          "done": false,
+          "index": null,
+          "pending": null,
+          "recordedLength": 24669
+        },
+        "final": {
+          "status": {
+            "completed": 3,
+            "done": true,
+            "index": null,
+            "pending": null,
+            "recordedLength": 66
+          },
+          "source": {
+            "lengths": [
+              66,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "allocated": 4096,
+            "sha256": {
+              "Sample (1).rar": "80bd8197569ace89b5b4de351e2ece2574ac160893bc51c4772ee7d5929ec4f9",
+              "Sample (2).rar": null,
+              "Sample (3).rar": null,
+              "Sample (4).rar": null,
+              "Sample (5).rar": null,
+              "Sample (6).rar": null,
+              "Sample (7).rar": null,
+              "Sample (8).rar": null,
+              "Sample (9).rar": null
+            }
+          },
+          "outputs": {
+            "a.bin": [
+              24576,
+              "d330097419b6a92dad4407593298deec26f9c5f940c8c09cdf450471dbeab043"
+            ],
+            "b.bin": [
+              344064,
+              "22448e64f0654865152d2ecaa1bb2d0e02fe2497d0315f5898b14f3f03685660"
+            ],
+            "c.bin": [
+              188416,
+              "6656683e7c596e20bc1e88a4adfce4dd5c9b1fd7d2dcccf59e28b56f4e6bbb3f"
+            ]
+          },
+          "journal_sha256": "1599925ea642c9c91a8f8f27a1c51624f9981a4a85f6f18ffcd9651670ec3145"
+        }
+      }
+    }
+  }
+}

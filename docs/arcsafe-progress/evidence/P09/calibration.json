@@ -1,0 +1,3847 @@
+{
+  "seed": 2202,
+  "binary": {
+    "bytes": 14777856,
+    "sha256": "a3ca92612f40b7bb908765ab1c12038c5ca53d8c8f40590c2b040574ebdc7b74"
+  },
+  "storage": {
+    "filesystem": "NTFS",
+    "fixed": true
+  },
+  "free_bytes": 422428028928,
+  "sample_interval_seconds": 0.05,
+  "cases": {
+    "stored-0MiB-reserve": {
+      "source_before": {
+        "bytes": 100663416,
+        "sha256": "acb10bd9cc8d776d86679a8070fe32eb6ea55de4480c79949a0cdd8064008f73"
+      },
+      "expected": {
+        "payload.bin": {
+          "bytes": 100663296,
+          "sha256": "fd29ac095c00ff44feacfb990799ae437b6c3ff7db112119c47d7405d8884402"
+        }
+      },
+      "commands": {
+        "eof": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--eof-only",
+          "--yes"
+        ],
+        "least-space": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--yes"
+        ]
+      },
+      "rows": [
+        {
+          "profile": "eof",
+          "round": 1,
+          "seconds": 0.42479849996743724,
+          "peakWorkingSetBytes": 8597504,
+          "peakAdditionalJobBytes": 100798464,
+          "peakVolumeUsedDeltaBytes": 100802560,
+          "strategy": "Reverse truncation",
+          "samples": [
+            [
+              0,
+              422226694144,
+              100667392
+            ],
+            [
+              0.06694599997717887,
+              422226694144,
+              100667392
+            ],
+            [
+              0.12224029999924824,
+              422226694144,
+              100667392
+            ],
+            [
+              0.17728529998566955,
+              422181728256,
+              146743296
+            ],
+            [
+              0.23259779997169971,
+              422125891584,
+              201465856
+            ],
+            [
+              0.2882753000012599,
+              422125891584,
+              201465856
+            ],
+            [
+              0.34403749997727573,
+              422126022656,
+              201334784
+            ],
+            [
+              0.39936539996415377,
+              422126022656,
+              201334784
+            ],
+            [
+              0.42534879996674135,
+              422226685952,
+              100671488
+            ]
+          ],
+          "source_after": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "released_bytes": 100667392,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "durable_appends": 4,
+              "parallel_disabled_worker_limit": 1,
+              "preflight_calls": 1,
+              "published_entries": 1,
+              "released_source_bytes": 100663416,
+              "synced_releases": 1
+            },
+            "first_publish_ns": 302044600,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 28,
+                "elapsed_ns": 3100,
+                "exclusive_ns": 3100
+              },
+              "decoder_read": {
+                "bytes": 100663296,
+                "calls": 769,
+                "elapsed_ns": 18183200,
+                "exclusive_ns": 76600
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 15,
+                "elapsed_ns": 8138300,
+                "exclusive_ns": 8138300
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 4176100,
+                "exclusive_ns": 4176100
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 4067800,
+                "exclusive_ns": 64100
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2752200,
+                "exclusive_ns": 1611700
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 5288500,
+                "exclusive_ns": 5288500
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 5,
+                "elapsed_ns": 629900,
+                "exclusive_ns": 629700
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 62088000,
+                "exclusive_ns": 164100
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 776,
+                "elapsed_ns": 119700,
+                "exclusive_ns": 119700
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 5930800,
+                "exclusive_ns": 2004200
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 100810700,
+                "exclusive_ns": 1914100
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 283182000,
+                "exclusive_ns": 4820600
+              },
+              "source_fingerprint": {
+                "bytes": 100663416,
+                "calls": 1,
+                "elapsed_ns": 61923900,
+                "exclusive_ns": 61923900
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 10890500,
+                "exclusive_ns": 10890500
+              },
+              "source_read": {
+                "bytes": 100663296,
+                "calls": 769,
+                "elapsed_ns": 18107600,
+                "exclusive_ns": 18107600
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 46194800,
+                "exclusive_ns": 46194800
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 4308500,
+                "exclusive_ns": 4308500
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 8544900,
+                "exclusive_ns": 8544900
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 52332500,
+                "exclusive_ns": 52332500
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 768,
+                "elapsed_ns": 27145900,
+                "exclusive_ns": 27145900
+              },
+              "staging": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 160794100,
+                "exclusive_ns": 526700
+              },
+              "verify_output": {
+                "bytes": 201326592,
+                "calls": 2,
+                "elapsed_ns": 79500900,
+                "exclusive_ns": 79500900
+              },
+              "verify_payload": {
+                "bytes": 0,
+                "calls": 768,
+                "elapsed_ns": 22891200,
+                "exclusive_ns": 22891200
+              },
+              "verify_source": {
+                "bytes": 100663416,
+                "calls": 1,
+                "elapsed_ns": 39896800,
+                "exclusive_ns": 39896800
+              }
+            },
+            "wall_ns": 406278000,
+            "worker_decode_ns": 0
+          }
+        },
+        {
+          "profile": "least-space",
+          "round": 1,
+          "seconds": 0.7380928000202402,
+          "peakWorkingSetBytes": 9109504,
+          "peakAdditionalJobBytes": 19857408,
+          "peakVolumeUsedDeltaBytes": 18882560,
+          "strategy": "Member streaming",
+          "samples": [
+            [
+              0,
+              422226694144,
+              100667392
+            ],
+            [
+              0.05684490001294762,
+              422226694144,
+              100667392
+            ],
+            [
+              0.1080229000071995,
+              422226694144,
+              100667392
+            ],
+            [
+              0.18022959999507293,
+              422226694144,
+              100667392
+            ],
+            [
+              0.23409879999235272,
+              422226694144,
+              100667392
+            ],
+            [
+              0.28881610004464164,
+              422207942656,
+              119414784
+            ],
+            [
+              0.3440588000230491,
+              422208929792,
+              120524800
+            ],
+            [
+              0.40004130004672334,
+              422223609856,
+              103747584
+            ],
+            [
+              0.45471880002878606,
+              422208667648,
+              118689792
+            ],
+            [
+              0.5082834000349976,
+              422208208896,
+              119148544
+            ],
+            [
+              0.5591216000029817,
+              422224982016,
+              104538112
+            ],
+            [
+              0.6126957000233233,
+              422207811584,
+              119545856
+            ],
+            [
+              0.6750213000341319,
+              422208794624,
+              118562816
+            ],
+            [
+              0.7324816000182182,
+              422225571840,
+              101785600
+            ],
+            [
+              0.7386324999970384,
+              422225567744,
+              101789696
+            ]
+          ],
+          "source_after": {
+            "bytes": 100663416,
+            "sha256": "bc47982ff89cf2a39a7f86290c74ad02d483c4cec3f01703c8ef4d1c5a80e24a"
+          },
+          "released_bytes": 99553280,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "adaptive_batch_checkpoints": 6,
+              "durable_appends": 14,
+              "parallel_disabled_worker_limit": 1,
+              "parallel_streaming_members": 1,
+              "preflight_calls": 3,
+              "published_entries": 1,
+              "released_source_bytes": 99614720,
+              "synced_releases": 6
+            },
+            "first_publish_ns": 657315400,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 98,
+                "elapsed_ns": 14000,
+                "exclusive_ns": 14000
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 65,
+                "elapsed_ns": 31027900,
+                "exclusive_ns": 31027900
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 44906100,
+                "exclusive_ns": 4170000
+              },
+              "initial_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 46508700,
+                "exclusive_ns": 7479000
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 14,
+                "elapsed_ns": 15219800,
+                "exclusive_ns": 308900
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2551800,
+                "exclusive_ns": 1464300
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 16,
+                "elapsed_ns": 16370400,
+                "exclusive_ns": 16370400
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 15,
+                "elapsed_ns": 391600,
+                "exclusive_ns": 391000
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 66779100,
+                "exclusive_ns": 201800
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 787,
+                "elapsed_ns": 360000,
+                "exclusive_ns": 360000
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 6057500,
+                "exclusive_ns": 1631600
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 197239800,
+                "exclusive_ns": 10867500
+              },
+              "restart_index": {
+                "bytes": 201326592,
+                "calls": 2,
+                "elapsed_ns": 79765800,
+                "exclusive_ns": 48384500
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 478748200,
+                "exclusive_ns": 37367500
+              },
+              "source_fingerprint": {
+                "bytes": 100663416,
+                "calls": 1,
+                "elapsed_ns": 66577300,
+                "exclusive_ns": 66577300
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 12,
+                "elapsed_ns": 10265200,
+                "exclusive_ns": 10265200
+              },
+              "source_read": {
+                "bytes": 301989888,
+                "calls": 2312,
+                "elapsed_ns": 52604600,
+                "exclusive_ns": 52604600
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 13,
+                "elapsed_ns": 81303700,
+                "exclusive_ns": 81303700
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 17723300,
+                "exclusive_ns": 17723300
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 9,
+                "elapsed_ns": 23296200,
+                "exclusive_ns": 23296200
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 7,
+                "elapsed_ns": 62771100,
+                "exclusive_ns": 62771100
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 768,
+                "elapsed_ns": 29434700,
+                "exclusive_ns": 29434700
+              },
+              "verify_output": {
+                "bytes": 285212672,
+                "calls": 12,
+                "elapsed_ns": 138885400,
+                "exclusive_ns": 138885400
+              },
+              "verify_source": {
+                "bytes": 199229440,
+                "calls": 12,
+                "elapsed_ns": 71546700,
+                "exclusive_ns": 71546700
+              }
+            },
+            "wall_ns": 719245300,
+            "worker_decode_ns": 0
+          }
+        }
+      ],
+      "summary": {
+        "eof": {
+          "seconds": {
+            "median": 0.42479849996743724,
+            "minimum": 0.42479849996743724,
+            "maximum": 0.42479849996743724
+          },
+          "peakWorkingSetBytes": {
+            "median": 8597504,
+            "minimum": 8597504,
+            "maximum": 8597504
+          },
+          "peakAdditionalJobBytes": {
+            "median": 100798464,
+            "minimum": 100798464,
+            "maximum": 100798464
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 100802560,
+            "minimum": 100802560,
+            "maximum": 100802560
+          }
+        },
+        "least-space": {
+          "seconds": {
+            "median": 0.7380928000202402,
+            "minimum": 0.7380928000202402,
+            "maximum": 0.7380928000202402
+          },
+          "peakWorkingSetBytes": {
+            "median": 9109504,
+            "minimum": 9109504,
+            "maximum": 9109504
+          },
+          "peakAdditionalJobBytes": {
+            "median": 19857408,
+            "minimum": 19857408,
+            "maximum": 19857408
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 18882560,
+            "minimum": 18882560,
+            "maximum": 18882560
+          }
+        }
+      }
+    },
+    "stored-256MiB-reserve": {
+      "source_before": {
+        "bytes": 100663416,
+        "sha256": "acb10bd9cc8d776d86679a8070fe32eb6ea55de4480c79949a0cdd8064008f73"
+      },
+      "expected": {
+        "payload.bin": {
+          "bytes": 100663296,
+          "sha256": "fd29ac095c00ff44feacfb990799ae437b6c3ff7db112119c47d7405d8884402"
+        }
+      },
+      "commands": {
+        "eof": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--keep-free",
+          "268435456",
+          "--eof-only",
+          "--yes"
+        ],
+        "least-space": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--keep-free",
+          "268435456",
+          "--yes"
+        ]
+      },
+      "rows": [
+        {
+          "profile": "eof",
+          "round": 1,
+          "seconds": 2.333847199974116,
+          "peakWorkingSetBytes": 8704000,
+          "peakAdditionalJobBytes": 100790272,
+          "peakVolumeUsedDeltaBytes": 100794368,
+          "strategy": "Reverse truncation",
+          "samples": [
+            [
+              0,
+              422226694144,
+              100667392
+            ],
+            [
+              0.0700512999901548,
+              422226694144,
+              100667392
+            ],
+            [
+              0.13226189999841154,
+              422226694144,
+              100667392
+            ],
+            [
+              0.19397649995516986,
+              422224719872,
+              104734720
+            ],
+            [
+              0.2494967999518849,
+              422220001280,
+              107356160
+            ],
+            [
+              0.30516679998254403,
+              422217379840,
+              109977600
+            ],
+            [
+              0.3687407999532297,
+              422213709824,
+              113647616
+            ],
+            [
+              0.4231372000067495,
+              422211088384,
+              116269056
+            ],
+            [
+              0.4787364999647252,
+              422207418368,
+              119939072
+            ],
+            [
+              0.5295196999795735,
+              422204796928,
+              122560512
+            ],
+            [
+              0.5827993999700993,
+              422202175488,
+              125181952
+            ],
+            [
+              0.6329073999659158,
+              422199619584,
+              127737856
+            ],
+            [
+              0.6881974999560043,
+              422196277248,
+              131080192
+            ],
+            [
+              0.7498136999784037,
+              422193655808,
+              133701632
+            ],
+            [
+              0.8051997000002302,
+              422190657536,
+              136699904
+            ],
+            [
+              0.8608356000040658,
+              422187888640,
+              139468800
+            ],
+            [
+              0.9161937999888323,
+              422183170048,
+              144187392
+            ],
+            [
+              0.9718025999609381,
+              422180548608,
+              146808832
+            ],
+            [
+              1.0271665999898687,
+              422177927168,
+              149430272
+            ],
+            [
+              1.0828385999775492,
+              422175305728,
+              152051712
+            ],
+            [
+              1.1388300999533385,
+              422172684288,
+              154673152
+            ],
+            [
+              1.2079489000025205,
+              422167441408,
+              159916032
+            ],
+            [
+              1.2635625999537297,
+              422164819968,
+              162537472
+            ],
+            [
+              1.3136573999654502,
+              422164295680,
+              163061760
+            ],
+            [
+              1.367855199961923,
+              422162198528,
+              165158912
+            ],
+            [
+              1.4232327999779955,
+              422158921728,
+              168435712
+            ],
+            [
+              1.478816699993331,
+              422156300288,
+              171057152
+            ],
+            [
+              1.5346697999630123,
+              422154530816,
+              173015040
+            ],
+            [
+              1.5850816000020131,
+              422151614464,
+              175742976
+            ],
+            [
+              1.644501400005538,
+              422148042752,
+              179314688
+            ],
+            [
+              1.695144800003618,
+              422146273280,
+              181084160
+            ],
+            [
+              1.7496247999952175,
+              422143848448,
+              183508992
+            ],
+            [
+              1.8003347999765538,
+              422141816832,
+              185540608
+            ],
+            [
+              1.8537490000016987,
+              422138474496,
+              188882944
+            ],
+            [
+              1.909562399960123,
+              422135590912,
+              191766528
+            ],
+            [
+              1.9647565999766812,
+              422132707328,
+              194650112
+            ],
+            [
+              2.020440399996005,
+              422130544640,
+              196812800
+            ],
+            [
+              2.0764016999746673,
+              422127136768,
+              200220672
+            ],
+            [
+              2.1313690999522805,
+              422125899776,
+              201457664
+            ],
+            [
+              2.1938666999922134,
+              422125899776,
+              201457664
+            ],
+            [
+              2.249479499994777,
+              422126022656,
+              201334784
+            ],
+            [
+              2.2998756999731995,
+              422126022656,
+              201334784
+            ],
+            [
+              2.334064099995885,
+              422226685952,
+              100671488
+            ]
+          ],
+          "source_after": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "released_bytes": 100667392,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "durable_appends": 4,
+              "parallel_disabled_worker_limit": 1,
+              "preflight_calls": 2,
+              "published_entries": 1,
+              "released_source_bytes": 100663416,
+              "synced_releases": 1
+            },
+            "first_publish_ns": 2212175600,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 28,
+                "elapsed_ns": 3100,
+                "exclusive_ns": 3100
+              },
+              "decoder_read": {
+                "bytes": 100663296,
+                "calls": 769,
+                "elapsed_ns": 24137300,
+                "exclusive_ns": 189000
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 15,
+                "elapsed_ns": 8855500,
+                "exclusive_ns": 8855500
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 3025300,
+                "exclusive_ns": 3025300
+              },
+              "initial_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 4017100,
+                "exclusive_ns": 4017100
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 12407200,
+                "exclusive_ns": 60000
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 4735500,
+                "exclusive_ns": 1326100
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 6424500,
+                "exclusive_ns": 6424500
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 5,
+                "elapsed_ns": 214200,
+                "exclusive_ns": 214000
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 59008900,
+                "exclusive_ns": 140800
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 783,
+                "elapsed_ns": 161900,
+                "exclusive_ns": 161900
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 14142100,
+                "exclusive_ns": 1810800
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 97628800,
+                "exclusive_ns": 1453200
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2188023200,
+                "exclusive_ns": 4917500
+              },
+              "source_fingerprint": {
+                "bytes": 100663416,
+                "calls": 1,
+                "elapsed_ns": 58868100,
+                "exclusive_ns": 58868100
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 10662700,
+                "exclusive_ns": 10662700
+              },
+              "source_read": {
+                "bytes": 100663296,
+                "calls": 769,
+                "elapsed_ns": 23949100,
+                "exclusive_ns": 23949100
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 46877000,
+                "exclusive_ns": 46877000
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 782,
+                "elapsed_ns": 1883448600,
+                "exclusive_ns": 1883448600
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 11,
+                "elapsed_ns": 22450600,
+                "exclusive_ns": 22450600
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 49525700,
+                "exclusive_ns": 49525700
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 768,
+                "elapsed_ns": 37106100,
+                "exclusive_ns": 37106100
+              },
+              "staging": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2052131700,
+                "exclusive_ns": 1785100
+              },
+              "verify_output": {
+                "bytes": 201326592,
+                "calls": 2,
+                "elapsed_ns": 80345500,
+                "exclusive_ns": 80345500
+              },
+              "verify_payload": {
+                "bytes": 0,
+                "calls": 768,
+                "elapsed_ns": 25516000,
+                "exclusive_ns": 25516000
+              },
+              "verify_source": {
+                "bytes": 100663416,
+                "calls": 1,
+                "elapsed_ns": 38312900,
+                "exclusive_ns": 38312900
+              }
+            },
+            "wall_ns": 2315463900,
+            "worker_decode_ns": 0
+          }
+        },
+        {
+          "profile": "least-space",
+          "round": 1,
+          "seconds": 0.7545631999964826,
+          "peakWorkingSetBytes": 9134080,
+          "peakAdditionalJobBytes": 19070976,
+          "peakVolumeUsedDeltaBytes": 19075072,
+          "strategy": "Member streaming",
+          "samples": [
+            [
+              0,
+              422226694144,
+              100667392
+            ],
+            [
+              0.06561539997346699,
+              422226694144,
+              100667392
+            ],
+            [
+              0.11803879996296018,
+              422226694144,
+              100667392
+            ],
+            [
+              0.17243679997045547,
+              422226694144,
+              100667392
+            ],
+            [
+              0.22815909999189898,
+              422226685952,
+              100671488
+            ],
+            [
+              0.29168269998626783,
+              422209449984,
+              117907456
+            ],
+            [
+              0.3461052000056952,
+              422208274432,
+              119083008
+            ],
+            [
+              0.4017600999795832,
+              422208737280,
+              118620160
+            ],
+            [
+              0.4583475000108592,
+              422225514496,
+              101842944
+            ],
+            [
+              0.5129135999595746,
+              422207619072,
+              119738368
+            ],
+            [
+              0.5684131999732926,
+              422207942656,
+              119414784
+            ],
+            [
+              0.6328605000162497,
+              422208598016,
+              118759424
+            ],
+            [
+              0.6862464000005275,
+              422208794624,
+              118562816
+            ],
+            [
+              0.7488467000075616,
+              422225571840,
+              101785600
+            ],
+            [
+              0.7548011000035331,
+              422225567744,
+              101789696
+            ]
+          ],
+          "source_after": {
+            "bytes": 100663416,
+            "sha256": "bc47982ff89cf2a39a7f86290c74ad02d483c4cec3f01703c8ef4d1c5a80e24a"
+          },
+          "released_bytes": 99553280,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "adaptive_batch_checkpoints": 6,
+              "durable_appends": 14,
+              "parallel_disabled_worker_limit": 1,
+              "parallel_streaming_members": 1,
+              "preflight_calls": 3,
+              "published_entries": 1,
+              "released_source_bytes": 99614720,
+              "synced_releases": 6
+            },
+            "first_publish_ns": 654179100,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 98,
+                "elapsed_ns": 13600,
+                "exclusive_ns": 13600
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 65,
+                "elapsed_ns": 32865500,
+                "exclusive_ns": 32865500
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 41247600,
+                "exclusive_ns": 3284300
+              },
+              "initial_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 44991200,
+                "exclusive_ns": 7180900
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 14,
+                "elapsed_ns": 49050500,
+                "exclusive_ns": 240500
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 4999000,
+                "exclusive_ns": 1465000
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 16,
+                "elapsed_ns": 18123100,
+                "exclusive_ns": 18123100
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 15,
+                "elapsed_ns": 420000,
+                "exclusive_ns": 419300
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 60980600,
+                "exclusive_ns": 162000
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 787,
+                "elapsed_ns": 308000,
+                "exclusive_ns": 308000
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 12989100,
+                "exclusive_ns": 2138100
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 232608100,
+                "exclusive_ns": 11326800
+              },
+              "restart_index": {
+                "bytes": 201326592,
+                "calls": 2,
+                "elapsed_ns": 75773600,
+                "exclusive_ns": 46214700
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 528249000,
+                "exclusive_ns": 33731900
+              },
+              "source_fingerprint": {
+                "bytes": 100663416,
+                "calls": 1,
+                "elapsed_ns": 60818600,
+                "exclusive_ns": 60818600
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 12,
+                "elapsed_ns": 8979800,
+                "exclusive_ns": 8979800
+              },
+              "source_read": {
+                "bytes": 301989888,
+                "calls": 2312,
+                "elapsed_ns": 48696600,
+                "exclusive_ns": 48696600
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 13,
+                "elapsed_ns": 56125600,
+                "exclusive_ns": 56125600
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 128,
+                "elapsed_ns": 78828400,
+                "exclusive_ns": 78828400
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 9,
+                "elapsed_ns": 22283400,
+                "exclusive_ns": 22283400
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 7,
+                "elapsed_ns": 64953000,
+                "exclusive_ns": 64953000
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 768,
+                "elapsed_ns": 27053300,
+                "exclusive_ns": 27053300
+              },
+              "verify_output": {
+                "bytes": 285212672,
+                "calls": 12,
+                "elapsed_ns": 138062900,
+                "exclusive_ns": 138062900
+              },
+              "verify_source": {
+                "bytes": 199229440,
+                "calls": 12,
+                "elapsed_ns": 68915900,
+                "exclusive_ns": 68915900
+              }
+            },
+            "wall_ns": 736337300,
+            "worker_decode_ns": 0
+          }
+        }
+      ],
+      "summary": {
+        "eof": {
+          "seconds": {
+            "median": 2.333847199974116,
+            "minimum": 2.333847199974116,
+            "maximum": 2.333847199974116
+          },
+          "peakWorkingSetBytes": {
+            "median": 8704000,
+            "minimum": 8704000,
+            "maximum": 8704000
+          },
+          "peakAdditionalJobBytes": {
+            "median": 100790272,
+            "minimum": 100790272,
+            "maximum": 100790272
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 100794368,
+            "minimum": 100794368,
+            "maximum": 100794368
+          }
+        },
+        "least-space": {
+          "seconds": {
+            "median": 0.7545631999964826,
+            "minimum": 0.7545631999964826,
+            "maximum": 0.7545631999964826
+          },
+          "peakWorkingSetBytes": {
+            "median": 9134080,
+            "minimum": 9134080,
+            "maximum": 9134080
+          },
+          "peakAdditionalJobBytes": {
+            "median": 19070976,
+            "minimum": 19070976,
+            "maximum": 19070976
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 19075072,
+            "minimum": 19075072,
+            "maximum": 19075072
+          }
+        }
+      }
+    },
+    "deflate-0MiB-reserve": {
+      "source_before": {
+        "bytes": 50489306,
+        "sha256": "95f53651104a86337508fbc70c12c9214f3b08333d858a902f4c17b9964ffc44"
+      },
+      "expected": {
+        "payload.bin": {
+          "bytes": 100663296,
+          "sha256": "b4082527f6f2384fe574b2bb792ed447bd809a24b90d538adbc3e28f99458a73"
+        }
+      },
+      "commands": {
+        "eof": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--eof-only",
+          "--yes"
+        ],
+        "least-space": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--yes"
+        ]
+      },
+      "rows": [
+        {
+          "profile": "eof",
+          "round": 1,
+          "seconds": 0.3856495000072755,
+          "peakWorkingSetBytes": 8654848,
+          "peakAdditionalJobBytes": 100667392,
+          "peakVolumeUsedDeltaBytes": 100671488,
+          "strategy": "Reverse truncation",
+          "samples": [
+            [
+              0,
+              422226313216,
+              50491392
+            ],
+            [
+              0.06265620002523065,
+              422226313216,
+              50491392
+            ],
+            [
+              0.11849540000548586,
+              422199304192,
+              78217216
+            ],
+            [
+              0.17369770002551377,
+              422150807552,
+              127598592
+            ],
+            [
+              0.22942700004205108,
+              422125641728,
+              151158784
+            ],
+            [
+              0.29470780002884567,
+              422125641728,
+              151158784
+            ],
+            [
+              0.34750730002997443,
+              422125641728,
+              151158784
+            ],
+            [
+              0.3859071000479162,
+              422176129024,
+              100671488
+            ]
+          ],
+          "source_after": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "released_bytes": 50491392,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "durable_appends": 4,
+              "parallel_disabled_worker_limit": 1,
+              "preflight_calls": 1,
+              "published_entries": 1,
+              "released_source_bytes": 50489306,
+              "synced_releases": 1
+            },
+            "first_publish_ns": 286975300,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 28,
+                "elapsed_ns": 3000,
+                "exclusive_ns": 3000
+              },
+              "decoder_read": {
+                "bytes": 100663296,
+                "calls": 6535,
+                "elapsed_ns": 27551200,
+                "exclusive_ns": 7920800
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 15,
+                "elapsed_ns": 9950000,
+                "exclusive_ns": 9950000
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 3174800,
+                "exclusive_ns": 3174800
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 5438000,
+                "exclusive_ns": 66200
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2827600,
+                "exclusive_ns": 1334400
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 7835800,
+                "exclusive_ns": 7835800
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 5,
+                "elapsed_ns": 184000,
+                "exclusive_ns": 183700
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 29535400,
+                "exclusive_ns": 144200
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 6542,
+                "elapsed_ns": 294900,
+                "exclusive_ns": 294900
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 7591300,
+                "exclusive_ns": 2702700
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 79142900,
+                "exclusive_ns": 2897700
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 302239400,
+                "exclusive_ns": 3596100
+              },
+              "source_fingerprint": {
+                "bytes": 50489306,
+                "calls": 1,
+                "elapsed_ns": 29391200,
+                "exclusive_ns": 29391200
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 7102800,
+                "exclusive_ns": 7102800
+              },
+              "source_read": {
+                "bytes": 50489186,
+                "calls": 6165,
+                "elapsed_ns": 19631100,
+                "exclusive_ns": 19631100
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 24392600,
+                "exclusive_ns": 24392600
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 3843900,
+                "exclusive_ns": 3843900
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 9696500,
+                "exclusive_ns": 9696500
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 46918200,
+                "exclusive_ns": 46918200
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 6534,
+                "elapsed_ns": 47116400,
+                "exclusive_ns": 47116400
+              },
+              "staging": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 201563900,
+                "exclusive_ns": 1937100
+              },
+              "verify_output": {
+                "bytes": 201326592,
+                "calls": 2,
+                "elapsed_ns": 78294800,
+                "exclusive_ns": 78294800
+              },
+              "verify_payload": {
+                "bytes": 0,
+                "calls": 6534,
+                "elapsed_ns": 39073600,
+                "exclusive_ns": 39073600
+              },
+              "verify_source": {
+                "bytes": 50489306,
+                "calls": 1,
+                "elapsed_ns": 18574200,
+                "exclusive_ns": 18574200
+              }
+            },
+            "wall_ns": 370012900,
+            "worker_decode_ns": 0
+          }
+        },
+        {
+          "profile": "least-space",
+          "round": 1,
+          "seconds": 0.5878393999882974,
+          "peakWorkingSetBytes": 9211904,
+          "peakAdditionalJobBytes": 67600384,
+          "peakVolumeUsedDeltaBytes": 67604480,
+          "strategy": "Member streaming",
+          "samples": [
+            [
+              0,
+              422226378752,
+              50491392
+            ],
+            [
+              0.058141899993643165,
+              422226378752,
+              50491392
+            ],
+            [
+              0.11206329998094589,
+              422226378752,
+              50491392
+            ],
+            [
+              0.18148239998845384,
+              422226378752,
+              50491392
+            ],
+            [
+              0.24389059998793527,
+              422176759808,
+              102203392
+            ],
+            [
+              0.295329499989748,
+              422158774272,
+              118091776
+            ],
+            [
+              0.35582549998071045,
+              422158774272,
+              118091776
+            ],
+            [
+              0.4106523999944329,
+              422188912640,
+              89853952
+            ],
+            [
+              0.46266879996983334,
+              422174875648,
+              101990400
+            ],
+            [
+              0.5148087000125088,
+              422166040576,
+              110825472
+            ],
+            [
+              0.5702512999996543,
+              422166564864,
+              110301184
+            ],
+            [
+              0.588213499984704,
+              422174945280,
+              101920768
+            ]
+          ],
+          "source_after": {
+            "bytes": 50489306,
+            "sha256": "51438771a90ed5d618ae38068cdf48c946d5c30618b0c9147ea0d27dc097ca9c"
+          },
+          "released_bytes": 49246208,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "adaptive_batch_checkpoints": 6,
+              "deflate_indexes_reused": 1,
+              "durable_appends": 8,
+              "parallel_disabled_worker_limit": 1,
+              "parallel_streaming_members": 1,
+              "preflight_calls": 3,
+              "published_entries": 1,
+              "released_source_bytes": 49283072,
+              "synced_releases": 3
+            },
+            "first_publish_ns": 514663000,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 59,
+                "elapsed_ns": 6300,
+                "exclusive_ns": 6300
+              },
+              "decoder_read": {
+                "bytes": 0,
+                "calls": 7686,
+                "elapsed_ns": 15298500,
+                "exclusive_ns": 15298500
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 35,
+                "elapsed_ns": 19450900,
+                "exclusive_ns": 19450900
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 21645200,
+                "exclusive_ns": 3252700
+              },
+              "initial_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 80752500,
+                "exclusive_ns": 9094800
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 8,
+                "elapsed_ns": 9157600,
+                "exclusive_ns": 149400
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 2637600,
+                "exclusive_ns": 1503400
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 10,
+                "elapsed_ns": 10978300,
+                "exclusive_ns": 10978300
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 9,
+                "elapsed_ns": 287300,
+                "exclusive_ns": 287100
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 31927300,
+                "exclusive_ns": 192600
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 3855,
+                "elapsed_ns": 290100,
+                "exclusive_ns": 290100
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 6020800,
+                "exclusive_ns": 1878600
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 3,
+                "elapsed_ns": 133571900,
+                "exclusive_ns": 4898000
+              },
+              "restart_index": {
+                "bytes": 50489186,
+                "calls": 1,
+                "elapsed_ns": 71657700,
+                "exclusive_ns": 54722500
+              },
+              "restart_index_proof": {
+                "bytes": 50489186,
+                "calls": 1,
+                "elapsed_ns": 18392500,
+                "exclusive_ns": 11180500
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 392341700,
+                "exclusive_ns": 11277600
+              },
+              "source_fingerprint": {
+                "bytes": 50489306,
+                "calls": 1,
+                "elapsed_ns": 31734700,
+                "exclusive_ns": 31734700
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 9,
+                "elapsed_ns": 4074700,
+                "exclusive_ns": 4074700
+              },
+              "source_read": {
+                "bytes": 151467561,
+                "calls": 984,
+                "elapsed_ns": 26029800,
+                "exclusive_ns": 26029800
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 7,
+                "elapsed_ns": 37014100,
+                "exclusive_ns": 37014100
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 3,
+                "elapsed_ns": 6892900,
+                "exclusive_ns": 6892900
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 13504300,
+                "exclusive_ns": 13504300
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 59152300,
+                "exclusive_ns": 59152300
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 3842,
+                "elapsed_ns": 39845400,
+                "exclusive_ns": 39845400
+              },
+              "verify_output": {
+                "bytes": 285396528,
+                "calls": 18,
+                "elapsed_ns": 137445800,
+                "exclusive_ns": 137445800
+              },
+              "verify_payload": {
+                "bytes": 0,
+                "calls": 3842,
+                "elapsed_ns": 31454300,
+                "exclusive_ns": 31454300
+              },
+              "verify_source": {
+                "bytes": 98566144,
+                "calls": 12,
+                "elapsed_ns": 34363400,
+                "exclusive_ns": 34363400
+              }
+            },
+            "wall_ns": 570268200,
+            "worker_decode_ns": 0
+          }
+        }
+      ],
+      "summary": {
+        "eof": {
+          "seconds": {
+            "median": 0.3856495000072755,
+            "minimum": 0.3856495000072755,
+            "maximum": 0.3856495000072755
+          },
+          "peakWorkingSetBytes": {
+            "median": 8654848,
+            "minimum": 8654848,
+            "maximum": 8654848
+          },
+          "peakAdditionalJobBytes": {
+            "median": 100667392,
+            "minimum": 100667392,
+            "maximum": 100667392
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 100671488,
+            "minimum": 100671488,
+            "maximum": 100671488
+          }
+        },
+        "least-space": {
+          "seconds": {
+            "median": 0.5878393999882974,
+            "minimum": 0.5878393999882974,
+            "maximum": 0.5878393999882974
+          },
+          "peakWorkingSetBytes": {
+            "median": 9211904,
+            "minimum": 9211904,
+            "maximum": 9211904
+          },
+          "peakAdditionalJobBytes": {
+            "median": 67600384,
+            "minimum": 67600384,
+            "maximum": 67600384
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 67604480,
+            "minimum": 67604480,
+            "maximum": 67604480
+          }
+        }
+      }
+    },
+    "deflate-256MiB-reserve": {
+      "source_before": {
+        "bytes": 50489306,
+        "sha256": "95f53651104a86337508fbc70c12c9214f3b08333d858a902f4c17b9964ffc44"
+      },
+      "expected": {
+        "payload.bin": {
+          "bytes": 100663296,
+          "sha256": "b4082527f6f2384fe574b2bb792ed447bd809a24b90d538adbc3e28f99458a73"
+        }
+      },
+      "commands": {
+        "eof": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--keep-free",
+          "268435456",
+          "--eof-only",
+          "--yes"
+        ],
+        "least-space": [
+          "extract",
+          "sample.zip",
+          "-o",
+          "out",
+          "--journal",
+          "job.journal",
+          "--mode",
+          "max-space",
+          "--workers",
+          "1",
+          "--keep-free",
+          "268435456",
+          "--yes"
+        ]
+      },
+      "rows": [
+        {
+          "profile": "eof",
+          "round": 1,
+          "seconds": 15.730434600031003,
+          "peakWorkingSetBytes": 9166848,
+          "peakAdditionalJobBytes": 102240256,
+          "peakVolumeUsedDeltaBytes": 102322176,
+          "strategy": "Reverse truncation",
+          "samples": [
+            [
+              0,
+              422226378752,
+              50491392
+            ],
+            [
+              0.056117800006177276,
+              422226378752,
+              50491392
+            ],
+            [
+              0.11879510001745075,
+              422226370560,
+              50495488
+            ],
+            [
+              0.18271919997641817,
+              422226042880,
+              50823168
+            ],
+            [
+              0.23663920001126826,
+              422225911808,
+              50954240
+            ],
+            [
+              0.2869747999939136,
+              422224732160,
+              52133888
+            ],
+            [
+              0.34081100003095344,
+              422224732160,
+              52133888
+            ],
+            [
+              0.3963487999862991,
+              422224736256,
+              52133888
+            ],
+            [
+              0.45893720001913607,
+              422223687680,
+              53182464
+            ],
+            [
+              0.5145279000280425,
+              422223687680,
+              53182464
+            ],
+            [
+              0.5700365999946371,
+              422223687680,
+              53182464
+            ],
+            [
+              0.6257415000000037,
+              422222639104,
+              54231040
+            ],
+            [
+              0.6882875000010245,
+              422222639104,
+              54231040
+            ],
+            [
+              0.7436740000266582,
+              422222639104,
+              54231040
+            ],
+            [
+              0.7990995000000112,
+              422221852672,
+              55017472
+            ],
+            [
+              0.8569042999879457,
+              422221656064,
+              55214080
+            ],
+            [
+              0.910351799975615,
+              422219624448,
+              57245696
+            ],
+            [
+              0.9727114000124857,
+              422219624448,
+              57245696
+            ],
+            [
+              1.0283755999989808,
+              422219624448,
+              57245696
+            ],
+            [
+              1.0790522000170313,
+              422219624448,
+              57245696
+            ],
+            [
+              1.1325194999808446,
+              422219624448,
+              57245696
+            ],
+            [
+              1.1880510000046343,
+              422219554816,
+              57315328
+            ],
+            [
+              1.2516254999791272,
+              422217461760,
+              59408384
+            ],
+            [
+              1.3144326999899931,
+              422217461760,
+              59408384
+            ],
+            [
+              1.3686560000060126,
+              422217461760,
+              59408384
+            ],
+            [
+              1.4254457000060938,
+              422217461760,
+              59408384
+            ],
+            [
+              1.481182000017725,
+              422217461760,
+              59408384
+            ],
+            [
+              1.5493755000061356,
+              422215430144,
+              61440000
+            ],
+            [
+              1.6117643999750726,
+              422215430144,
+              61440000
+            ],
+            [
+              1.6675267000100575,
+              422215430144,
+              61440000
+            ],
+            [
+              1.7298637999920174,
+              422215430144,
+              61440000
+            ],
+            [
+              1.792366800014861,
+              422215430144,
+              61440000
+            ],
+            [
+              1.8478531999862753,
+              422213136384,
+              63733760
+            ],
+            [
+              1.903458699991461,
+              422213136384,
+              63733760
+            ],
+            [
+              1.9589955999981612,
+              422213136384,
+              63733760
+            ],
+            [
+              2.0216186000034213,
+              422213136384,
+              63733760
+            ],
+            [
+              2.0769496000139043,
+              422213136384,
+              63733760
+            ],
+            [
+              2.1396067999885418,
+              422211039232,
+              65830912
+            ],
+            [
+              2.195003699976951,
+              422211039232,
+              65830912
+            ],
+            [
+              2.251171500014607,
+              422211039232,
+              65830912
+            ],
+            [
+              2.306054899992887,
+              422211039232,
+              65830912
+            ],
+            [
+              2.3617624000180513,
+              422211039232,
+              65830912
+            ],
+            [
+              2.418769899988547,
+              422211039232,
+              65830912
+            ],
+            [
+              2.47971939999843,
+              422211039232,
+              65830912
+            ],
+            [
+              2.5359241000260226,
+              422209007616,
+              67862528
+            ],
+            [
+              2.5912381000234745,
+              422209007616,
+              67862528
+            ],
+            [
+              2.6464607000234537,
+              422209007616,
+              67862528
+            ],
+            [
+              2.706602499994915,
+              422209007616,
+              67862528
+            ],
+            [
+              2.7579902000143193,
+              422209007616,
+              67862528
+            ],
+            [
+              2.8130819000070915,
+              422209007616,
+              67862528
+            ],
+            [
+              2.869197799998801,
+              422207762432,
+              69107712
+            ],
+            [
+              2.920077399990987,
+              422207762432,
+              69107712
+            ],
+            [
+              2.9731103000231087,
+              422207762432,
+              69107712
+            ],
+            [
+              3.0354389999993145,
+              422205665280,
+              71204864
+            ],
+            [
+              3.0908700000145473,
+              422205665280,
+              71204864
+            ],
+            [
+              3.1463808999978937,
+              422205665280,
+              71204864
+            ],
+            [
+              3.202109300007578,
+              422205665280,
+              71204864
+            ],
+            [
+              3.2579074000241235,
+              422205665280,
+              71204864
+            ],
+            [
+              3.3143969000084326,
+              422203633664,
+              73236480
+            ],
+            [
+              3.3686060999752954,
+              422203633664,
+              73236480
+            ],
+            [
+              3.4244280999992043,
+              422203633664,
+              73236480
+            ],
+            [
+              3.479913300019689,
+              422203625472,
+              73236480
+            ],
+            [
+              3.535425000009127,
+              422203625472,
+              73236480
+            ],
+            [
+              3.5909029000322334,
+              422203625472,
+              73236480
+            ],
+            [
+              3.6416107999975793,
+              422202576896,
+              74285056
+            ],
+            [
+              3.7021777000045404,
+              422202576896,
+              74285056
+            ],
+            [
+              3.764624700008426,
+              422202576896,
+              74285056
+            ],
+            [
+              3.8222949000191875,
+              422201528320,
+              75333632
+            ],
+            [
+              3.8846749999793246,
+              422201528320,
+              75333632
+            ],
+            [
+              3.938202099991031,
+              422200545280,
+              76316672
+            ],
+            [
+              3.993705399974715,
+              422200545280,
+              76316672
+            ],
+            [
+              4.056682399997953,
+              422200545280,
+              76316672
+            ],
+            [
+              4.1187814000295475,
+              422198513664,
+              78348288
+            ],
+            [
+              4.17411030002404,
+              422198513664,
+              78348288
+            ],
+            [
+              4.229798600019421,
+              422198513664,
+              78348288
+            ],
+            [
+              4.285510900022928,
+              422198513664,
+              78348288
+            ],
+            [
+              4.341017000027932,
+              422198513664,
+              78348288
+            ],
+            [
+              4.396402799990028,
+              422196219904,
+              80642048
+            ],
+            [
+              4.454254099982791,
+              422196219904,
+              80642048
+            ],
+            [
+              4.5156446999753825,
+              422196219904,
+              80642048
+            ],
+            [
+              4.570136399997864,
+              422196219904,
+              80642048
+            ],
+            [
+              4.620896100008395,
+              422196219904,
+              80642048
+            ],
+            [
+              4.683198100014124,
+              422196219904,
+              80642048
+            ],
+            [
+              4.736656100023538,
+              422193991680,
+              82870272
+            ],
+            [
+              4.787400999979582,
+              422193991680,
+              82870272
+            ],
+            [
+              4.841382700018585,
+              422193991680,
+              82870272
+            ],
+            [
+              4.892035600030795,
+              422193991680,
+              82870272
+            ],
+            [
+              4.945021899999119,
+              422193991680,
+              82870272
+            ],
+            [
+              5.007740000030026,
+              422193991680,
+              82870272
+            ],
+            [
+              5.06340069998987,
+              422191894528,
+              84967424
+            ],
+            [
+              5.125755699991714,
+              422191894528,
+              84967424
+            ],
+            [
+              5.18302420002874,
+              422191894528,
+              84967424
+            ],
+            [
+              5.236838300013915,
+              422191894528,
+              84967424
+            ],
+            [
+              5.292304400005378,
+              422191894528,
+              84967424
+            ],
+            [
+              5.34814010001719,
+              422191702016,
+              85159936
+            ],
+            [
+              5.403438300010748,
+              422191501312,
+              85360640
+            ],
+            [
+              5.459214799979236,
+              422191239168,
+              85622784
+            ],
+            [
+              5.513498099986464,
+              422189207552,
+              87654400
+            ],
+            [
+              5.564327700005379,
+              422189207552,
+              87654400
+            ],
+            [
+              5.618708099995274,
+              422189207552,
+              87654400
+            ],
+            [
+              5.67410409997683,
+              422189203456,
+              87654400
+            ],
+            [
+              5.72979299997678,
+              422189203456,
+              87654400
+            ],
+            [
+              5.792344200017396,
+              422189072384,
+              87851008
+            ],
+            [
+              5.85513570002513,
+              422186909696,
+              89948160
+            ],
+            [
+              5.91271110001253,
+              422186909696,
+              89948160
+            ],
+            [
+              5.966082600003574,
+              422186909696,
+              89948160
+            ],
+            [
+              6.0165649999980815,
+              422186909696,
+              89948160
+            ],
+            [
+              6.0701133999973536,
+              422186909696,
+              89948160
+            ],
+            [
+              6.12610609998228,
+              422185598976,
+              91258880
+            ],
+            [
+              6.188441100006457,
+              422185598976,
+              91258880
+            ],
+            [
+              6.244103599980008,
+              422185598976,
+              91258880
+            ],
+            [
+              6.313215899979696,
+              422183567360,
+              93290496
+            ],
+            [
+              6.368944499990903,
+              422183567360,
+              93290496
+            ],
+            [
+              6.424713600019459,
+              422183567360,
+              93290496
+            ],
+            [
+              6.480300399998669,
+              422183567360,
+              93290496
+            ],
+            [
+              6.5309773000190035,
+              422183567360,
+              93290496
+            ],
+            [
+              6.584430099988822,
+              422183436288,
+              93290496
+            ],
+            [
+              6.639548100007232,
+              422182387712,
+              94339072
+            ],
+            [
+              6.694983099994715,
+              422182387712,
+              94339072
+            ],
+            [
+              6.750988900021184,
+              422182387712,
+              94339072
+            ],
+            [
+              6.813098200014792,
+              422181994496,
+              94732288
+            ],
+            [
+              6.8687592999776825,
+              422181797888,
+              94928896
+            ],
+            [
+              6.924943400023039,
+              422180552704,
+              96174080
+            ],
+            [
+              6.980441400024574,
+              422180552704,
+              96174080
+            ],
+            [
+              7.042270199977793,
+              422180552704,
+              96174080
+            ],
+            [
+              7.097892499994487,
+              422179569664,
+              97157120
+            ],
+            [
+              7.14803069998743,
+              422179569664,
+              97157120
+            ],
+            [
+              7.202090599981602,
+              422179569664,
+              97157120
+            ],
+            [
+              7.257660600007512,
+              422177538048,
+              99188736
+            ],
+            [
+              7.313075800018851,
+              422177538048,
+              99188736
+            ],
+            [
+              7.3756016999832354,
+              422177538048,
+              99188736
+            ],
+            [
+              7.431126600014977,
+              422177538048,
+              99188736
+            ],
+            [
+              7.486724600021262,
+              422177538048,
+              99188736
+            ],
+            [
+              7.542349199997261,
+              422177468416,
+              99258368
+            ],
+            [
+              7.597906399983913,
+              422175375360,
+              101351424
+            ],
+            [
+              7.653471400029957,
+              422175440896,
+              101351424
+            ],
+            [
+              7.717131300014444,
+              422175440896,
+              101351424
+            ],
+            [
+              7.771409299981315,
+              422175440896,
+              101351424
+            ],
+            [
+              7.8269773999927565,
+              422175440896,
+              101351424
+            ],
+            [
+              7.88382270000875,
+              422174130176,
+              102662144
+            ],
+            [
+              7.938111700001173,
+              422174130176,
+              102662144
+            ],
+            [
+              7.993675399979111,
+              422174130176,
+              102662144
+            ],
+            [
+              8.050496499985456,
+              422172229632,
+              104562688
+            ],
+            [
+              8.104891500028316,
+              422172229632,
+              104562688
+            ],
+            [
+              8.16043869999703,
+              422172229632,
+              104562688
+            ],
+            [
+              8.215952800004743,
+              422172229632,
+              104562688
+            ],
+            [
+              8.27842689998215,
+              422172229632,
+              104562688
+            ],
+            [
+              8.33408469997812,
+              422169804800,
+              106987520
+            ],
+            [
+              8.384726400021464,
+              422169804800,
+              106987520
+            ],
+            [
+              8.438189400010742,
+              422169804800,
+              106987520
+            ],
+            [
+              8.493641200009733,
+              422169804800,
+              106987520
+            ],
+            [
+              8.55048859998351,
+              422169804800,
+              106987520
+            ],
+            [
+              8.604862099979073,
+              422169804800,
+              106987520
+            ],
+            [
+              8.660444199980702,
+              422169575424,
+              107220992
+            ],
+            [
+              8.715826699975878,
+              422169391104,
+              107401216
+            ],
+            [
+              8.771467500017025,
+              422169186304,
+              107606016
+            ],
+            [
+              8.826995400013402,
+              422166986752,
+              109805568
+            ],
+            [
+              8.877882300002966,
+              422166986752,
+              109805568
+            ],
+            [
+              8.931175899982918,
+              422166986752,
+              109805568
+            ],
+            [
+              8.99368349998258,
+              422166986752,
+              109805568
+            ],
+            [
+              9.044545100012328,
+              422166986752,
+              109805568
+            ],
+            [
+              9.097779700008687,
+              422166659072,
+              112230400
+            ],
+            [
+              9.153532000025734,
+              422164561920,
+              112230400
+            ],
+            [
+              9.20922319998499,
+              422164561920,
+              112230400
+            ],
+            [
+              9.264591199986171,
+              422164561920,
+              112230400
+            ],
+            [
+              9.327178100007586,
+              422164561920,
+              112230400
+            ],
+            [
+              9.382942700001877,
+              422164561920,
+              112230400
+            ],
+            [
+              9.438215899979696,
+              422164561920,
+              112230400
+            ],
+            [
+              9.493628899974283,
+              422164103168,
+              112689152
+            ],
+            [
+              9.549181699985638,
+              422163906560,
+              112885760
+            ],
+            [
+              9.604985999991186,
+              422161874944,
+              114917376
+            ],
+            [
+              9.66047449997859,
+              422161874944,
+              114917376
+            ],
+            [
+              9.715909300022759,
+              422161874944,
+              114917376
+            ],
+            [
+              9.771510799997486,
+              422161874944,
+              114917376
+            ],
+            [
+              9.827086700010113,
+              422161874944,
+              114917376
+            ],
+            [
+              9.882700300018769,
+              422161874944,
+              115048448
+            ],
+            [
+              9.945209000026807,
+              422159450112,
+              117342208
+            ],
+            [
+              10.000690300017595,
+              422159450112,
+              117342208
+            ],
+            [
+              10.050974900019355,
+              422159450112,
+              117342208
+            ],
+            [
+              10.104949300002772,
+              422159450112,
+              117342208
+            ],
+            [
+              10.160481999977492,
+              422159450112,
+              117342208
+            ],
+            [
+              10.217743400018662,
+              422159122432,
+              117669888
+            ],
+            [
+              10.271539299981669,
+              422158925824,
+              117866496
+            ],
+            [
+              10.327183999994304,
+              422158663680,
+              118128640
+            ],
+            [
+              10.38267000002088,
+              422156632064,
+              120160256
+            ],
+            [
+              10.438307699980214,
+              422156632064,
+              120160256
+            ],
+            [
+              10.493816800008062,
+              422156632064,
+              120160256
+            ],
+            [
+              10.550472499977332,
+              422156632064,
+              120160256
+            ],
+            [
+              10.60491669998737,
+              422156632064,
+              120160256
+            ],
+            [
+              10.660454500000924,
+              422156500992,
+              120291328
+            ],
+            [
+              10.715975700004492,
+              422155190272,
+              121602048
+            ],
+            [
+              10.771395699994173,
+              422155190272,
+              121602048
+            ],
+            [
+              10.826996700023301,
+              422154141696,
+              122650624
+            ],
+            [
+              10.87789070000872,
+              422154141696,
+              122650624
+            ],
+            [
+              10.931170199997723,
+              422154141696,
+              122650624
+            ],
+            [
+              10.98680830001831,
+              422153158656,
+              123633664
+            ],
+            [
+              11.050836600014009,
+              422153158656,
+              123633664
+            ],
+            [
+              11.104738000023644,
+              422153150464,
+              123633664
+            ],
+            [
+              11.160541200020816,
+              422153084928,
+              123633664
+            ],
+            [
+              11.217528600012884,
+              422150856704,
+              125861888
+            ],
+            [
+              11.27151709998725,
+              422150856704,
+              125861888
+            ],
+            [
+              11.32703380001476,
+              422150856704,
+              125861888
+            ],
+            [
+              11.383923100016546,
+              422150856704,
+              125861888
+            ],
+            [
+              11.438254099979531,
+              422150856704,
+              125861888
+            ],
+            [
+              11.493784299993422,
+              422150856704,
+              125861888
+            ],
+            [
+              11.549204599985387,
+              422150856704,
+              125861888
+            ],
+            [
+              11.60498370003188,
+              422150602752,
+              126115840
+            ],
+            [
+              11.660395000013523,
+              422150578176,
+              126148608
+            ],
+            [
+              11.717516299977433,
+              422150324224,
+              126320640
+            ],
+            [
+              11.771505500015337,
+              422150189056,
+              126517248
+            ],
+            [
+              11.827102400013246,
+              422148157440,
+              128548864
+            ],
+            [
+              11.87834280001698,
+              422148173824,
+              128548864
+            ],
+            [
+              11.931356700020842,
+              422148161536,
+              128548864
+            ],
+            [
+              11.988840400008485,
+              422148177920,
+              128548864
+            ],
+            [
+              12.039708999975119,
+              422148177920,
+              128548864
+            ],
+            [
+              12.091162300028373,
+              422148173824,
+              128548864
+            ],
+            [
+              12.153635199996643,
+              422148173824,
+              128614400
+            ],
+            [
+              12.216066299995873,
+              422146797568,
+              129925120
+            ],
+            [
+              12.271520200010855,
+              422146797568,
+              129925120
+            ],
+            [
+              12.327075799985323,
+              422146797568,
+              129925120
+            ],
+            [
+              12.382664599979762,
+              422144765952,
+              132022272
+            ],
+            [
+              12.445181099988986,
+              422144765952,
+              132022272
+            ],
+            [
+              12.507664999982808,
+              422144765952,
+              132022272
+            ],
+            [
+              12.563705099979416,
+              422144765952,
+              132022272
+            ],
+            [
+              12.619026300031692,
+              422144765952,
+              132022272
+            ],
+            [
+              12.6745108999894,
+              422144397312,
+              132390912
+            ],
+            [
+              12.729852500022389,
+              422144176128,
+              132612096
+            ],
+            [
+              12.792248499987181,
+              422143963136,
+              132808704
+            ],
+            [
+              12.850394300010521,
+              422142668800,
+              134119424
+            ],
+            [
+              12.90345719998004,
+              422142668800,
+              134119424
+            ],
+            [
+              12.958989000006113,
+              422141489152,
+              135299072
+            ],
+            [
+              13.015711000014562,
+              422141489152,
+              135299072
+            ],
+            [
+              13.070001900021452,
+              422141489152,
+              135299072
+            ],
+            [
+              13.125670399982482,
+              422139392000,
+              137396224
+            ],
+            [
+              13.18219159997534,
+              422139392000,
+              137396224
+            ],
+            [
+              13.236925599980168,
+              422139392000,
+              137396224
+            ],
+            [
+              13.29235260002315,
+              422139392000,
+              137396224
+            ],
+            [
+              13.347879000008106,
+              422139392000,
+              137396224
+            ],
+            [
+              13.410404500027653,
+              422139015168,
+              137773056
+            ],
+            [
+              13.465970100020058,
+              422139015168,
+              137773056
+            ],
+            [
+              13.516419199993834,
+              422138802176,
+              137986048
+            ],
+            [
+              13.570108600019012,
+              422136573952,
+              140214272
+            ],
+            [
+              13.620981900021434,
+              422136573952,
+              140214272
+            ],
+            [
+              13.674427599995397,
+              422136573952,
+              140214272
+            ],
+            [
+              13.729833799996413,
+              422136573952,
+              140214272
+            ],
+            [
+              13.785430499992799,
+              422136557568,
+              140214272
+            ],
+            [
+              13.847855300002266,
+              422136573952,
+              140214272
+            ],
+            [
+              13.90359990001889,
+              422135132160,
+              141656064
+            ],
+            [
+              13.959191699977964,
+              422135132160,
+              141656064
+            ],
+            [
+              14.014494800008833,
+              422135132160,
+              141656064
+            ],
+            [
+              14.077101700007915,
+              422134083584,
+              142704640
+            ],
+            [
+              14.132590799999889,
+              422134083584,
+              142704640
+            ],
+            [
+              14.188308699987829,
+              422134083584,
+              142704640
+            ],
+            [
+              14.243860699993093,
+              422133821440,
+              142966784
+            ],
+            [
+              14.299357199983206,
+              422133559296,
+              143228928
+            ],
+            [
+              14.36183060001349,
+              422131331072,
+              145457152
+            ],
+            [
+              14.418516599980649,
+              422131331072,
+              145457152
+            ],
+            [
+              14.481075100018643,
+              422131331072,
+              145457152
+            ],
+            [
+              14.535526300023776,
+              422131331072,
+              145457152
+            ],
+            [
+              14.585670900007244,
+              422131331072,
+              145457152
+            ],
+            [
+              14.639695400022902,
+              422131331072,
+              145457152
+            ],
+            [
+              14.695152200001758,
+              422130675712,
+              146112512
+            ],
+            [
+              14.751931399980094,
+              422130413568,
+              146374656
+            ],
+            [
+              14.814540499995928,
+              422128103424,
+              148668416
+            ],
+            [
+              14.869406800018623,
+              422128119808,
+              148668416
+            ],
+            [
+              14.92502309998963,
+              422128119808,
+              148668416
+            ],
+            [
+              14.979905600019265,
+              422128119808,
+              148668416
+            ],
+            [
+              15.035424800007604,
+              422128119808,
+              148668416
+            ],
+            [
+              15.0911749000079,
+              422128119808,
+              148668416
+            ],
+            [
+              15.154689899994992,
+              422127529984,
+              149258240
+            ],
+            [
+              15.215946200012695,
+              422127333376,
+              149454848
+            ],
+            [
+              15.2714866999886,
+              422126153728,
+              150634496
+            ],
+            [
+              15.334195000003092,
+              422126153728,
+              150634496
+            ],
+            [
+              15.396757200011052,
+              422126153728,
+              150634496
+            ],
+            [
+              15.4602956000017,
+              422124056576,
+              152731648
+            ],
+            [
+              15.58528210001532,
+              422124056576,
+              152731648
+            ],
+            [
+              15.63976749998983,
+              422125629440,
+              151158784
+            ],
+            [
+              15.695182700001169,
+              422125629440,
+              151158784
+            ],
+            [
+              15.730708900024183,
+              422176116736,
+              100671488
+            ]
+          ],
+          "source_after": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "released_bytes": 50491392,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "durable_appends": 4,
+              "parallel_disabled_worker_limit": 1,
+              "preflight_calls": 2,
+              "published_entries": 1,
+              "released_source_bytes": 50489306,
+              "synced_releases": 1
+            },
+            "first_publish_ns": 15625912300,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 28,
+                "elapsed_ns": 4100,
+                "exclusive_ns": 4100
+              },
+              "decoder_read": {
+                "bytes": 100663296,
+                "calls": 6535,
+                "elapsed_ns": 57272800,
+                "exclusive_ns": 15692000
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 15,
+                "elapsed_ns": 8821000,
+                "exclusive_ns": 8821000
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 3395900,
+                "exclusive_ns": 3395900
+              },
+              "initial_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 5563100,
+                "exclusive_ns": 5563100
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 13144800,
+                "exclusive_ns": 60400
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 4385500,
+                "exclusive_ns": 1141900
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 6798000,
+                "exclusive_ns": 6798000
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 5,
+                "elapsed_ns": 153100,
+                "exclusive_ns": 152800
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 34595100,
+                "exclusive_ns": 155700
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 6602,
+                "elapsed_ns": 671800,
+                "exclusive_ns": 671800
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 13925800,
+                "exclusive_ns": 1748800
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 79144600,
+                "exclusive_ns": 1803900
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 15626513100,
+                "exclusive_ns": 6280900
+              },
+              "source_fingerprint": {
+                "bytes": 50489306,
+                "calls": 1,
+                "elapsed_ns": 34439400,
+                "exclusive_ns": 34439400
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 7992400,
+                "exclusive_ns": 7992400
+              },
+              "source_read": {
+                "bytes": 50489186,
+                "calls": 6165,
+                "elapsed_ns": 41581900,
+                "exclusive_ns": 41581900
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 2,
+                "elapsed_ns": 25686900,
+                "exclusive_ns": 25686900
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 6548,
+                "elapsed_ns": 14941499700,
+                "exclusive_ns": 14941499700
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 64,
+                "elapsed_ns": 137353400,
+                "exclusive_ns": 137353400
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 158305500,
+                "exclusive_ns": 158305500
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 6534,
+                "elapsed_ns": 152750400,
+                "exclusive_ns": 152750400
+              },
+              "staging": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 15501550500,
+                "exclusive_ns": 10880700
+              },
+              "verify_output": {
+                "bytes": 201326592,
+                "calls": 2,
+                "elapsed_ns": 76811800,
+                "exclusive_ns": 76811800
+              },
+              "verify_payload": {
+                "bytes": 0,
+                "calls": 6534,
+                "elapsed_ns": 47168900,
+                "exclusive_ns": 47168900
+              },
+              "verify_source": {
+                "bytes": 50489306,
+                "calls": 1,
+                "elapsed_ns": 19645400,
+                "exclusive_ns": 19645400
+              }
+            },
+            "wall_ns": 15710957500,
+            "worker_decode_ns": 0
+          }
+        },
+        {
+          "profile": "least-space",
+          "round": 1,
+          "seconds": 0.6234985999763012,
+          "peakWorkingSetBytes": 9248768,
+          "peakAdditionalJobBytes": 67637248,
+          "peakVolumeUsedDeltaBytes": 67641344,
+          "strategy": "Member streaming",
+          "samples": [
+            [
+              0,
+              422226300928,
+              50491392
+            ],
+            [
+              0.06733389996225014,
+              422226300928,
+              50491392
+            ],
+            [
+              0.12208880000980571,
+              422226300928,
+              50491392
+            ],
+            [
+              0.17743229999905452,
+              422226300928,
+              50491392
+            ],
+            [
+              0.23450709995813668,
+              422199619584,
+              77713408
+            ],
+            [
+              0.2884133000043221,
+              422158659584,
+              118128640
+            ],
+            [
+              0.3442945999559015,
+              422158659584,
+              118128640
+            ],
+            [
+              0.3995808999752626,
+              422158659584,
+              118128640
+            ],
+            [
+              0.45523149997461587,
+              422174154752,
+              102633472
+            ],
+            [
+              0.5109640999580733,
+              422169305088,
+              108924928
+            ],
+            [
+              0.5675052999868058,
+              422166482944,
+              110301184
+            ],
+            [
+              0.6220197000075132,
+              422174859264,
+              101924864
+            ],
+            [
+              0.6257121000089683,
+              422174859264,
+              101924864
+            ]
+          ],
+          "source_after": {
+            "bytes": 50489306,
+            "sha256": "51438771a90ed5d618ae38068cdf48c946d5c30618b0c9147ea0d27dc097ca9c"
+          },
+          "released_bytes": 49246208,
+          "timings": {
+            "batch_widths": {},
+            "counters": {
+              "adaptive_batch_checkpoints": 6,
+              "deflate_indexes_reused": 1,
+              "durable_appends": 8,
+              "parallel_disabled_worker_limit": 1,
+              "parallel_streaming_members": 1,
+              "preflight_calls": 3,
+              "published_entries": 1,
+              "released_source_bytes": 49283072,
+              "synced_releases": 3
+            },
+            "first_publish_ns": 537600000,
+            "schema": 1,
+            "stages": {
+              "checkpoint_callback": {
+                "bytes": 0,
+                "calls": 59,
+                "elapsed_ns": 7400,
+                "exclusive_ns": 7400
+              },
+              "decoder_read": {
+                "bytes": 0,
+                "calls": 7686,
+                "elapsed_ns": 15949900,
+                "exclusive_ns": 15949900
+              },
+              "directory_sync": {
+                "bytes": 0,
+                "calls": 35,
+                "elapsed_ns": 18942200,
+                "exclusive_ns": 18942200
+              },
+              "execution_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 22966700,
+                "exclusive_ns": 3243700
+              },
+              "initial_preflight": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 76544300,
+                "exclusive_ns": 7916500
+              },
+              "journal_append": {
+                "bytes": 0,
+                "calls": 8,
+                "elapsed_ns": 29035200,
+                "exclusive_ns": 151100
+              },
+              "journal_create": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 5259400,
+                "exclusive_ns": 1271500
+              },
+              "journal_sync": {
+                "bytes": 0,
+                "calls": 10,
+                "elapsed_ns": 12352000,
+                "exclusive_ns": 12352000
+              },
+              "journal_write": {
+                "bytes": 0,
+                "calls": 9,
+                "elapsed_ns": 334100,
+                "exclusive_ns": 334100
+              },
+              "prepare": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 34338700,
+                "exclusive_ns": 144200
+              },
+              "progress": {
+                "bytes": 0,
+                "calls": 3855,
+                "elapsed_ns": 695800,
+                "exclusive_ns": 695800
+              },
+              "publication": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 13137800,
+                "exclusive_ns": 1979100
+              },
+              "release_protocol": {
+                "bytes": 0,
+                "calls": 3,
+                "elapsed_ns": 149192000,
+                "exclusive_ns": 5315100
+              },
+              "restart_index": {
+                "bytes": 50489186,
+                "calls": 1,
+                "elapsed_ns": 68627800,
+                "exclusive_ns": 51939700
+              },
+              "restart_index_proof": {
+                "bytes": 50489186,
+                "calls": 1,
+                "elapsed_ns": 19723000,
+                "exclusive_ns": 11071600
+              },
+              "run": {
+                "bytes": 0,
+                "calls": 1,
+                "elapsed_ns": 429726200,
+                "exclusive_ns": 11114100
+              },
+              "source_fingerprint": {
+                "bytes": 50489306,
+                "calls": 1,
+                "elapsed_ns": 34194500,
+                "exclusive_ns": 34194500
+              },
+              "source_mutation": {
+                "bytes": 0,
+                "calls": 9,
+                "elapsed_ns": 4172600,
+                "exclusive_ns": 4172600
+              },
+              "source_read": {
+                "bytes": 151467561,
+                "calls": 984,
+                "elapsed_ns": 27847500,
+                "exclusive_ns": 27847500
+              },
+              "source_sync": {
+                "bytes": 0,
+                "calls": 7,
+                "elapsed_ns": 30507300,
+                "exclusive_ns": 30507300
+              },
+              "space_check": {
+                "bytes": 0,
+                "calls": 119,
+                "elapsed_ns": 56173500,
+                "exclusive_ns": 56173500
+              },
+              "space_sample": {
+                "bytes": 0,
+                "calls": 6,
+                "elapsed_ns": 11893900,
+                "exclusive_ns": 11893900
+              },
+              "stage_sync": {
+                "bytes": 0,
+                "calls": 4,
+                "elapsed_ns": 51546000,
+                "exclusive_ns": 51546000
+              },
+              "stage_write": {
+                "bytes": 100663296,
+                "calls": 3842,
+                "elapsed_ns": 42696200,
+                "exclusive_ns": 42696200
+              },
+              "verify_output": {
+                "bytes": 285396528,
+                "calls": 18,
+                "elapsed_ns": 133352800,
+                "exclusive_ns": 133352800
+              },
+              "verify_payload": {
+                "bytes": 0,
+                "calls": 3842,
+                "elapsed_ns": 32075200,
+                "exclusive_ns": 32075200
+              },
+              "verify_source": {
+                "bytes": 98566144,
+                "calls": 12,
+                "elapsed_ns": 33698500,
+                "exclusive_ns": 33698500
+              }
+            },
+            "wall_ns": 605250000,
+            "worker_decode_ns": 0
+          }
+        }
+      ],
+      "summary": {
+        "eof": {
+          "seconds": {
+            "median": 15.730434600031003,
+            "minimum": 15.730434600031003,
+            "maximum": 15.730434600031003
+          },
+          "peakWorkingSetBytes": {
+            "median": 9166848,
+            "minimum": 9166848,
+            "maximum": 9166848
+          },
+          "peakAdditionalJobBytes": {
+            "median": 102240256,
+            "minimum": 102240256,
+            "maximum": 102240256
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 102322176,
+            "minimum": 102322176,
+            "maximum": 102322176
+          }
+        },
+        "least-space": {
+          "seconds": {
+            "median": 0.6234985999763012,
+            "minimum": 0.6234985999763012,
+            "maximum": 0.6234985999763012
+          },
+          "peakWorkingSetBytes": {
+            "median": 9248768,
+            "minimum": 9248768,
+            "maximum": 9248768
+          },
+          "peakAdditionalJobBytes": {
+            "median": 67637248,
+            "minimum": 67637248,
+            "maximum": 67637248
+          },
+          "peakVolumeUsedDeltaBytes": {
+            "median": 67641344,
+            "minimum": 67641344,
+            "maximum": 67641344
+          }
+        }
+      }
+    }
+  }
+}

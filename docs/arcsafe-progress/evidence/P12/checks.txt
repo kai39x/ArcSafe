@@ -1,0 +1,17 @@
+docs/arcsafe-progress/evidence/P12/initial-release.txt exit=0 elapsed=41.69
+docs/arcsafe-progress/evidence/P12/initial-focused.txt exit=0 elapsed=21.09
+docs/arcsafe-progress/evidence/P12/initial-clippy.txt exit=101 elapsed=5.88
+docs/arcsafe-progress/evidence/P12/pilot.txt exit=0 elapsed=4.79
+docs/arcsafe-progress/evidence/P12/repeat-clippy.txt exit=0 elapsed=6.16
+docs/arcsafe-progress/evidence/P12/core-queue.txt exit=0 elapsed=11.38
+docs/arcsafe-progress/evidence/P12/fmt.txt exit=0 elapsed=0.72
+docs/arcsafe-progress/evidence/P12/clippy.txt exit=0 elapsed=3.54
+docs/arcsafe-progress/evidence/P12/release.txt exit=0 elapsed=53.46
+docs/arcsafe-progress/evidence/P12/worker.txt exit=1 elapsed=6.18
+docs/arcsafe-progress/evidence/P12/worker-final.txt exit=0 elapsed=6.12
+docs/arcsafe-progress/evidence/P12/worker-repeat.txt exit=0 elapsed=6.02
+docs/arcsafe-progress/evidence/P12/safe-smoke.txt exit=0 elapsed=1.4
+docs/arcsafe-progress/evidence/P12/safe-worker.txt exit=0 elapsed=5.09
+docs/arcsafe-progress/evidence/P12/workspace-tests.txt exit=0 elapsed=221.11
+docs/arcsafe-progress/evidence/P12/gui-queue.txt exit=0 elapsed=12.62
+docs/arcsafe-progress/evidence/P12/two-volumes.txt exit=0 elapsed=0.79

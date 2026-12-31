@@ -1,0 +1,2 @@
+cargo +stable build --release --locked -p arcsafe-cli -p arcsafe-gui
+    Finished `release` profile [optimized] target(s) in 0.66s

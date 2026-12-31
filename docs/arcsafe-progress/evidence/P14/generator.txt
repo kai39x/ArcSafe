@@ -1,0 +1,31 @@
+   Compiling rand_core v0.10.1
+   Compiling getrandom v0.4.3
+   Compiling windows-sys v0.61.2
+   Compiling num-traits v0.2.19
+   Compiling syn v3.0.10
+   Compiling bit-vec v0.10.2
+   Compiling wait-timeout v0.2.1
+   Compiling fnv v1.0.7
+   Compiling quick-error v1.2.3
+   Compiling unarray v0.1.4
+   Compiling regex-syntax v0.8.12
+   Compiling core_detect v1.0.0
+   Compiling chacha20 v0.10.2
+   Compiling rand_xorshift v0.5.0
+   Compiling bit-set v0.11.1
+   Compiling uuid v1.29.3
+   Compiling rand v0.10.4
+   Compiling sevenz-rust2 v0.21.6
+   Compiling chrono v0.4.45
+   Compiling tempfile v3.27.0
+   Compiling zip v9.9.0
+   Compiling arcsafe-ntfs v1.0.0 (<project>\crates\ntfs)
+   Compiling rusty-fork v0.3.1
+   Compiling serde_derive v1.0.230
+   Compiling rars v0.13.2
+   Compiling proptest v1.12.0
+   Compiling arcsafe-testsupport v1.0.0 (<project>\crates\testsupport)
+   Compiling serde v1.0.230
+   Compiling arcsafe-formats v1.0.0 (<project>\crates\formats)
+   Compiling arcsafe-core v1.0.0 (<project>\crates\core)
+    Finished `release` profile [optimized] target(s) in 47.42s

@@ -1,0 +1,4 @@
+fmt 0 0.86s
+clippy 0 8.68s
+workspace-tests 0 183.15s
+release 0 0.48s

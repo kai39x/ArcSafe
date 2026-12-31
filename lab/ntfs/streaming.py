@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 import zipfile
 
-from hole_punch import allocation, run
+from hole_punch import allocation, check_output_sizes, run
 
 MIB = 1024 * 1024
 
@@ -170,6 +170,7 @@ def exercise(cli, root, original, payload, batch, point, occurrence, tamper=Fals
     run(cli, "resume", journal, "--yes")
     final = json.loads(run(cli, "status", journal, "--verify-json"))
     assert final["done"] and source.stat().st_size == original.stat().st_size
+    check_output_sizes(output, {"payload.bin": payload.stat().st_size})
     final_hash = sha(output / "payload.bin")
     assert final_hash == sha(payload)
     assert final["recordedAllocatedRelease"] == before - allocation(source)
@@ -199,6 +200,7 @@ def exercise_budget(cli, root, original, payload):
     assert payload.stat().st_size > headroom and not journal.exists() and not output.exists()
     run(cli, "extract", *flags, "--stream=auto", "--yes")
     final = json.loads(run(cli, "status", journal, "--verify-json"))
+    check_output_sizes(output, {"payload.bin": payload.stat().st_size})
     free_after = shutil.disk_usage(root).free
     assert final["done"] and sha(output / "payload.bin") == sha(payload) and free_after >= reserve
     print(f"Streaming with {headroom} bytes of allowed headroom completed a {payload.stat().st_size}-byte member", flush=True)

@@ -68,6 +68,16 @@ pub struct AdaptiveEstimate {
     pub sparse_selected: bool,
 }
 
+/// Why an opt-in Max-Space review selected a strategy, or declined to do so.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReleaseRecommendation {
+    LessCheckpointWork,
+    FewerSpaceChecks,
+    OnlyFittingPlan,
+    LeastSpaceFallback,
+    NoFittingPlan,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SevenBlockSpace {
     pub unpacked_bytes: u64,

@@ -1,9 +1,10 @@
 //! Deflate restart index. A point is the compressed byte count, unused high
 //! bits of its preceding byte, and the decoded byte count at a block boundary.
 //! The dictionary is recovered from the verified durable output prefix.
+use crate::profile::{self, Stage};
 use anyhow::{Context, Result, ensure};
 use arcsafe_deflate::Decoder;
-use arcsafe_formats::{Check, Damage, Entry, Format, RarCut};
+use arcsafe_formats::{Check, Damage, Entry, Extent, Format, RarCut};
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 use std::ops::Range;
@@ -53,6 +54,38 @@ pub(crate) struct Chunk {
     pub output: u64,
     pub bits: u8,
     pub hash: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct DeflateProof {
+    extent: Extent,
+    size: u64,
+    check: Check,
+    target: u64,
+    packed_hash: String,
+}
+
+impl DeflateProof {
+    pub(crate) fn matches(
+        &self,
+        source: &mut (impl Read + Seek),
+        entry: &Entry,
+        target: u64,
+    ) -> Result<bool> {
+        if entry.extent.as_ref() != Some(&self.extent)
+            || entry.size != self.size
+            || entry.check != self.check
+            || target != self.target
+        {
+            return Ok(false);
+        }
+        let mut timing = profile::span(Stage::RestartIndexProof);
+        let mut source = profile::Reader(source);
+        source.seek(SeekFrom::Start(self.extent.data))?;
+        let (hash, bytes) = arcsafe_formats::hash_reader(&mut source.take(self.extent.packed))?;
+        timing.add_bytes(bytes);
+        Ok(bytes == self.extent.packed && hash == self.packed_hash)
+    }
 }
 
 pub(crate) fn split_stored_ranges(
@@ -118,6 +151,8 @@ pub(crate) fn index_split_stored(
     entry: &Entry,
     ranges: &[Range<u64>],
 ) -> Result<Vec<Chunk>> {
+    let mut timing = profile::span(Stage::RestartIndex);
+    let mut source = profile::Reader(source);
     let mut chunks = Vec::with_capacity(ranges.len());
     let mut buffer = vec![0; 128 * 1024];
     let mut output = 0u64;
@@ -134,6 +169,7 @@ pub(crate) fn index_split_stored(
             left -= n as u64;
         }
         output += range.end - range.start;
+        timing.add_bytes(range.end - range.start);
         chunks.push(Chunk {
             input: range.end,
             output,
@@ -194,13 +230,46 @@ pub(crate) fn index(
     entry: &Entry,
     target: u64,
 ) -> Result<Vec<Chunk>> {
+    Ok(index_with_proof(source, entry, target, false)?.0)
+}
+
+pub(crate) fn index_with_proof(
+    source: &mut (impl Read + Seek),
+    entry: &Entry,
+    target: u64,
+    prove: bool,
+) -> Result<(Vec<Chunk>, Option<DeflateProof>)> {
+    let mut timing = profile::span(Stage::RestartIndex);
     let extent = entry.extent.as_ref().context("Missing Deflate extent")?;
-    if let Some(format) = Format::from_single_method(extent.method) {
-        return index_single(source, entry, format);
-    }
-    if extent.method == 0 {
-        return index_stored(source, entry, target);
-    }
+    let mut source = profile::Reader(source);
+    let mut packed_hash = (prove && extent.method == 8).then(blake3::Hasher::new);
+    let chunks = if let Some(format) = Format::from_single_method(extent.method) {
+        index_single(&mut source, entry, format)
+    } else if extent.method == 0 {
+        index_stored(&mut source, entry, target)
+    } else {
+        index_deflate(&mut source, entry, extent, target, packed_hash.as_mut())
+    }?;
+    timing.add_bytes(extent.packed);
+    Ok((
+        chunks,
+        packed_hash.map(|hash| DeflateProof {
+            extent: extent.clone(),
+            size: entry.size,
+            check: entry.check.clone(),
+            target,
+            packed_hash: hash.finalize().to_hex().to_string(),
+        }),
+    ))
+}
+
+fn index_deflate(
+    source: &mut (impl Read + Seek),
+    entry: &Entry,
+    extent: &Extent,
+    target: u64,
+    mut packed_hash: Option<&mut blake3::Hasher>,
+) -> Result<Vec<Chunk>> {
     ensure!(extent.method == 8 && target > 0, "Invalid streaming member");
     source.seek(SeekFrom::Start(extent.data))?;
     let mut reader = BufReader::with_capacity(128 * 1024, source.take(extent.packed));
@@ -214,7 +283,13 @@ pub(crate) fn index(
     let mut hash = blake3::Hasher::new();
     let mut stalled = false;
     loop {
-        let step = decoder.step(reader.fill_buf()?, &mut buffer)?;
+        let input_bytes = reader.fill_buf()?;
+        let step = profile::measure(Stage::DecoderRead, || {
+            decoder.step(input_bytes, &mut buffer)
+        })?;
+        if let Some(hash) = &mut packed_hash {
+            hash.update(&input_bytes[..step.consumed]);
+        }
         reader.consume(step.consumed);
         input += step.consumed as u64;
         output += step.produced as u64;
@@ -391,6 +466,7 @@ pub(crate) fn decode(
     dictionary: &[u8],
     mut write: impl FnMut(&[u8]) -> Result<()>,
 ) -> Result<()> {
+    let mut source = profile::Reader(source);
     let extent = entry.extent.as_ref().context("Missing Deflate extent")?;
     let previous = index.checked_sub(1).map(|i| &chunks[i]);
     let start_in = previous.map_or(0, |p| p.input);
@@ -402,13 +478,13 @@ pub(crate) fn decode(
         let mut hash = blake3::Hasher::new();
         let mut buffer = vec![0; 128 * 1024];
         arcsafe_formats::compressed_tar::decode_single(
-            source,
+            &mut source,
             format,
             start_in,
             target.input,
             |reader| {
                 loop {
-                    let n = reader.read(&mut buffer)?;
+                    let n = profile::measure(Stage::DecoderRead, || reader.read(&mut buffer))?;
                     if n == 0 {
                         break;
                     }
@@ -434,7 +510,7 @@ pub(crate) fn decode(
     if extent.method == 0 {
         let target = &chunks[index];
         return decode_stored(
-            source,
+            &mut source,
             extent.data + start_in..extent.data + target.input,
             &target.hash,
             write,
@@ -463,7 +539,10 @@ pub(crate) fn decode(
     let mut hash = blake3::Hasher::new();
     let mut stalled = false;
     loop {
-        let step = decoder.step(reader.fill_buf()?, &mut buffer)?;
+        let input_bytes = reader.fill_buf()?;
+        let step = profile::measure(Stage::DecoderRead, || {
+            decoder.step(input_bytes, &mut buffer)
+        })?;
         reader.consume(step.consumed);
         input += step.consumed as u64;
         output += step.produced as u64;
@@ -472,7 +551,7 @@ pub(crate) fn decode(
             Damage("Deflate checkpoint bounds exceeded")
         );
         let bytes = &buffer[..step.produced];
-        hash.update(bytes);
+        profile::measure(Stage::VerifyPayload, || hash.update(bytes));
         write(bytes)?;
         if final_chunk && step.finished
             || !final_chunk

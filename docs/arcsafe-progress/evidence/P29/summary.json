@@ -1,0 +1,2429 @@
+{
+  "binaries": {
+    "after": "1a2fe990c71e8756941bcc1e76bd0ac9c7d224fe6c6b9c6f5a44cdcc1f09aed3",
+    "before": "e1da537bced980a25371568799da9f84c58732af4adc8b412d11a726a3cad50a",
+    "cli": "49e9f8213227255d895aae0643e085907146fe167e9572b0475f52908798e0be"
+  },
+  "groups": {
+    "cli/max/en/normal": {
+      "first": {
+        "after": [
+          28680,
+          32435,
+          36318
+        ],
+        "before": [
+          31576,
+          34064,
+          37218
+        ],
+        "reduction_pct": 4.78,
+        "wins": 5
+      },
+      "list": {
+        "after": [
+          23592,
+          25437,
+          25802
+        ],
+        "before": [
+          22782,
+          23428,
+          26062
+        ],
+        "reduction_pct": -8.58,
+        "wins": 1
+      },
+      "plan": {
+        "after": [
+          13096,
+          13595,
+          14136
+        ],
+        "before": [
+          13307,
+          14102,
+          15247
+        ],
+        "reduction_pct": 3.6,
+        "wins": 4
+      },
+      "wall": {
+        "after": [
+          1404340,
+          1410924,
+          1476049
+        ],
+        "before": [
+          1388184,
+          1471761,
+          1511595
+        ],
+        "reduction_pct": 4.13,
+        "wins": 3
+      }
+    },
+    "cli/safe/en/normal": {
+      "first": {
+        "after": [
+          21079,
+          21336,
+          21601
+        ],
+        "before": [
+          20550,
+          21429,
+          23317
+        ],
+        "reduction_pct": 0.43,
+        "wins": 3
+      },
+      "list": {
+        "after": [
+          21861,
+          24631,
+          311076
+        ],
+        "before": [
+          22104,
+          25126,
+          291359
+        ],
+        "reduction_pct": 1.97,
+        "wins": 2
+      },
+      "plan": {
+        "after": [
+          13914,
+          14028,
+          15684
+        ],
+        "before": [
+          13406,
+          13961,
+          14948
+        ],
+        "reduction_pct": -0.48,
+        "wins": 0
+      },
+      "wall": {
+        "after": [
+          431709,
+          440690,
+          465804
+        ],
+        "before": [
+          435846,
+          443913,
+          459944
+        ],
+        "reduction_pct": 0.73,
+        "wins": 3
+      }
+    },
+    "gui/max/ar/small": {
+      "batch_max": {
+        "after": [
+          3,
+          4,
+          4
+        ],
+        "before": [
+          4,
+          4,
+          4
+        ],
+        "reduction_pct": 0.0,
+        "wins": 2
+      },
+      "execute": {
+        "after": [
+          1459416,
+          1488939,
+          1501227
+        ],
+        "before": [
+          1454720,
+          1467963,
+          1522309
+        ],
+        "reduction_pct": -1.43,
+        "wins": 2
+      },
+      "first": {
+        "after": [
+          24295,
+          24707,
+          27683
+        ],
+        "before": [
+          24336,
+          26613,
+          27876
+        ],
+        "reduction_pct": 7.16,
+        "wins": 3
+      },
+      "frame": {
+        "after": [
+          156,
+          159.5,
+          170
+        ],
+        "before": [
+          240,
+          243.0,
+          261.5
+        ],
+        "reduction_pct": 34.36,
+        "wins": 5
+      },
+      "messages": {
+        "after": [
+          395,
+          395,
+          395
+        ],
+        "before": [
+          395,
+          395,
+          395
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "request": {
+        "after": [
+          1534922,
+          1590612,
+          1604389
+        ],
+        "before": [
+          1555847,
+          1583988,
+          1597907
+        ],
+        "reduction_pct": -0.42,
+        "wins": 2
+      },
+      "review": {
+        "after": [
+          75034,
+          102803,
+          104321
+        ],
+        "before": [
+          75223,
+          100765,
+          115649
+        ],
+        "reduction_pct": -2.02,
+        "wins": 3
+      },
+      "select": {
+        "after": [
+          359,
+          374,
+          487
+        ],
+        "before": [
+          362,
+          375,
+          404
+        ],
+        "reduction_pct": 0.27,
+        "wins": 3
+      },
+      "wall": {
+        "after": [
+          1867954,
+          1909472,
+          1954436
+        ],
+        "before": [
+          1892743,
+          1930311,
+          1942767
+        ],
+        "reduction_pct": 1.08,
+        "wins": 3
+      },
+      "warm": {
+        "after": [
+          55664,
+          60378,
+          61062
+        ],
+        "before": [
+          57471,
+          59683,
+          61077
+        ],
+        "reduction_pct": -1.16,
+        "wins": 2
+      }
+    },
+    "gui/max/en/small": {
+      "batch_max": {
+        "after": [
+          4,
+          4,
+          4
+        ],
+        "before": [
+          4,
+          4,
+          5
+        ],
+        "reduction_pct": 0.0,
+        "wins": 1
+      },
+      "execute": {
+        "after": [
+          1459777,
+          1469793,
+          1501107
+        ],
+        "before": [
+          1454050,
+          1474973,
+          1527118
+        ],
+        "reduction_pct": 0.35,
+        "wins": 4
+      },
+      "first": {
+        "after": [
+          24798,
+          25008,
+          27797
+        ],
+        "before": [
+          24622,
+          25033,
+          27759
+        ],
+        "reduction_pct": 0.1,
+        "wins": 3
+      },
+      "frame": {
+        "after": [
+          153,
+          160,
+          164
+        ],
+        "before": [
+          150.0,
+          154,
+          173
+        ],
+        "reduction_pct": -3.9,
+        "wins": 1
+      },
+      "messages": {
+        "after": [
+          395,
+          395,
+          395
+        ],
+        "before": [
+          395,
+          395,
+          395
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "request": {
+        "after": [
+          1562730,
+          1576569,
+          1604398
+        ],
+        "before": [
+          1555726,
+          1576717,
+          1625297
+        ],
+        "reduction_pct": 0.01,
+        "wins": 3
+      },
+      "review": {
+        "after": [
+          99447,
+          102913,
+          113287
+        ],
+        "before": [
+          97535,
+          101234,
+          107403
+        ],
+        "reduction_pct": -1.66,
+        "wins": 0
+      },
+      "select": {
+        "after": [
+          337,
+          378,
+          381
+        ],
+        "before": [
+          340,
+          357,
+          442
+        ],
+        "reduction_pct": -5.88,
+        "wins": 2
+      },
+      "wall": {
+        "after": [
+          1890749,
+          1920008,
+          1980991
+        ],
+        "before": [
+          1895585,
+          1909033,
+          1964084
+        ],
+        "reduction_pct": -0.57,
+        "wins": 2
+      },
+      "warm": {
+        "after": [
+          53488,
+          61161,
+          64891
+        ],
+        "before": [
+          54631,
+          58701,
+          63099
+        ],
+        "reduction_pct": -4.19,
+        "wins": 2
+      }
+    },
+    "gui/safe/ar/small": {
+      "batch_max": {
+        "after": [
+          6,
+          6,
+          6
+        ],
+        "before": [
+          6,
+          6,
+          6
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "execute": {
+        "after": [
+          392636,
+          399505,
+          420923
+        ],
+        "before": [
+          385904,
+          400134,
+          406518
+        ],
+        "reduction_pct": 0.16,
+        "wins": 2
+      },
+      "first": {
+        "after": [
+          13394,
+          14922,
+          15723
+        ],
+        "before": [
+          12682,
+          15431,
+          15953
+        ],
+        "reduction_pct": 3.3,
+        "wins": 3
+      },
+      "frame": {
+        "after": [
+          166.0,
+          171.5,
+          178.0
+        ],
+        "before": [
+          220.0,
+          228.5,
+          237
+        ],
+        "reduction_pct": 24.95,
+        "wins": 5
+      },
+      "messages": {
+        "after": [
+          290,
+          290,
+          290
+        ],
+        "before": [
+          290,
+          290,
+          290
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "preview": {
+        "after": [
+          100506,
+          101586,
+          105429
+        ],
+        "before": [
+          74836,
+          100415,
+          102154
+        ],
+        "reduction_pct": -1.17,
+        "wins": 1
+      },
+      "request": {
+        "after": [
+          507197,
+          514196,
+          534994
+        ],
+        "before": [
+          493287,
+          513823,
+          521088
+        ],
+        "reduction_pct": -0.07,
+        "wins": 1
+      },
+      "review": {
+        "after": [
+          8640,
+          12832,
+          13745
+        ],
+        "before": [
+          11574,
+          12255,
+          13836
+        ],
+        "reduction_pct": -4.71,
+        "wins": 4
+      },
+      "select": {
+        "after": [
+          349,
+          364,
+          440
+        ],
+        "before": [
+          343,
+          358,
+          362
+        ],
+        "reduction_pct": -1.68,
+        "wins": 0
+      },
+      "wall": {
+        "after": [
+          840278,
+          858420,
+          892385
+        ],
+        "before": [
+          822497,
+          846875,
+          880861
+        ],
+        "reduction_pct": -1.36,
+        "wins": 1
+      },
+      "warm": {
+        "after": [
+          57243,
+          60381,
+          61407
+        ],
+        "before": [
+          56740,
+          59235,
+          62575
+        ],
+        "reduction_pct": -1.93,
+        "wins": 2
+      }
+    },
+    "gui/safe/en/small": {
+      "batch_max": {
+        "after": [
+          6,
+          6,
+          6
+        ],
+        "before": [
+          6,
+          6,
+          6
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "execute": {
+        "after": [
+          392768,
+          400166,
+          441194
+        ],
+        "before": [
+          386254,
+          392901,
+          400385
+        ],
+        "reduction_pct": -1.85,
+        "wins": 2
+      },
+      "first": {
+        "after": [
+          12491,
+          14892,
+          17876
+        ],
+        "before": [
+          12657,
+          14687,
+          15516
+        ],
+        "reduction_pct": -1.4,
+        "wins": 2
+      },
+      "frame": {
+        "after": [
+          152.5,
+          170,
+          171
+        ],
+        "before": [
+          153,
+          163.0,
+          168
+        ],
+        "reduction_pct": -4.29,
+        "wins": 1
+      },
+      "messages": {
+        "after": [
+          290,
+          290,
+          290
+        ],
+        "before": [
+          290,
+          290,
+          290
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "preview": {
+        "after": [
+          97600,
+          98173,
+          102912
+        ],
+        "before": [
+          9577,
+          99746,
+          107013
+        ],
+        "reduction_pct": 1.58,
+        "wins": 1
+      },
+      "request": {
+        "after": [
+          501074,
+          513970,
+          548798
+        ],
+        "before": [
+          416991,
+          500153,
+          514163
+        ],
+        "reduction_pct": -2.76,
+        "wins": 0
+      },
+      "review": {
+        "after": [
+          8470,
+          9640,
+          13692
+        ],
+        "before": [
+          6682,
+          10544,
+          13900
+        ],
+        "reduction_pct": 8.57,
+        "wins": 3
+      },
+      "select": {
+        "after": [
+          340,
+          374,
+          398
+        ],
+        "before": [
+          345,
+          349,
+          436
+        ],
+        "reduction_pct": -7.16,
+        "wins": 2
+      },
+      "wall": {
+        "after": [
+          834739,
+          847780,
+          873248
+        ],
+        "before": [
+          761975,
+          842445,
+          848793
+        ],
+        "reduction_pct": -0.63,
+        "wins": 0
+      },
+      "warm": {
+        "after": [
+          55021,
+          57831,
+          63680
+        ],
+        "before": [
+          56295,
+          59979,
+          62975
+        ],
+        "reduction_pct": 3.58,
+        "wins": 3
+      }
+    },
+    "queue/max/ar/small": {
+      "add": {
+        "after": [
+          3746,
+          4297,
+          5070
+        ],
+        "before": [
+          4036,
+          4160,
+          4530
+        ],
+        "reduction_pct": -3.29,
+        "wins": 3
+      },
+      "batch_max": {
+        "after": [
+          1,
+          1,
+          1
+        ],
+        "before": [
+          1,
+          1,
+          1
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "dispatch": {
+        "after": [
+          87058,
+          108711,
+          114606
+        ],
+        "before": [
+          81269,
+          85475,
+          116923
+        ],
+        "reduction_pct": -27.18,
+        "wins": 1
+      },
+      "execute": {
+        "after": [
+          1508318,
+          1513922,
+          1550335
+        ],
+        "before": [
+          1515584,
+          1548422,
+          1574884
+        ],
+        "reduction_pct": 2.23,
+        "wins": 4
+      },
+      "first": {
+        "after": [
+          113146,
+          134178,
+          149428
+        ],
+        "before": [
+          108181,
+          112375,
+          142601
+        ],
+        "reduction_pct": -19.4,
+        "wins": 1
+      },
+      "frame": {
+        "after": [
+          161.5,
+          164.5,
+          167.0
+        ],
+        "before": [
+          268.0,
+          270.5,
+          279.0
+        ],
+        "reduction_pct": 39.19,
+        "wins": 5
+      },
+      "messages": {
+        "after": [
+          96,
+          96,
+          96
+        ],
+        "before": [
+          96,
+          96,
+          96
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "request": {
+        "after": [
+          1604524,
+          1626930,
+          1666215
+        ],
+        "before": [
+          1626701,
+          1633911,
+          1696337
+        ],
+        "reduction_pct": 0.43,
+        "wins": 4
+      },
+      "wall": {
+        "after": [
+          1930138,
+          1956835,
+          2014217
+        ],
+        "before": [
+          1950307,
+          1960779,
+          2040578
+        ],
+        "reduction_pct": 0.2,
+        "wins": 4
+      },
+      "warm": {
+        "after": [
+          54944,
+          59049,
+          62018
+        ],
+        "before": [
+          54415,
+          57792,
+          64115
+        ],
+        "reduction_pct": -2.18,
+        "wins": 2
+      },
+      "worker_recheck": {
+        "after": [
+          4165,
+          4557,
+          5026
+        ],
+        "before": [
+          4047,
+          4493,
+          5855
+        ],
+        "reduction_pct": -1.42,
+        "wins": 2
+      },
+      "worker_review": {
+        "after": [
+          4232,
+          4830,
+          4897
+        ],
+        "before": [
+          4353,
+          4928,
+          6010
+        ],
+        "reduction_pct": 1.99,
+        "wins": 3
+      }
+    },
+    "queue/max/en/small": {
+      "add": {
+        "after": [
+          3757,
+          4552,
+          15941
+        ],
+        "before": [
+          3916,
+          4131,
+          4197
+        ],
+        "reduction_pct": -10.19,
+        "wins": 1
+      },
+      "batch_max": {
+        "after": [
+          1,
+          1,
+          1
+        ],
+        "before": [
+          1,
+          1,
+          1
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "dispatch": {
+        "after": [
+          83607,
+          108208,
+          109844
+        ],
+        "before": [
+          106613,
+          108828,
+          112854
+        ],
+        "reduction_pct": 0.57,
+        "wins": 4
+      },
+      "execute": {
+        "after": [
+          1505402,
+          1515709,
+          1552082
+        ],
+        "before": [
+          1508646,
+          1519332,
+          1544758
+        ],
+        "reduction_pct": 0.24,
+        "wins": 3
+      },
+      "first": {
+        "after": [
+          118521,
+          134721,
+          135993
+        ],
+        "before": [
+          133619,
+          136884,
+          165108
+        ],
+        "reduction_pct": 1.58,
+        "wins": 4
+      },
+      "frame": {
+        "after": [
+          154.5,
+          162.0,
+          168.0
+        ],
+        "before": [
+          157.5,
+          160.0,
+          165.0
+        ],
+        "reduction_pct": -1.25,
+        "wins": 2
+      },
+      "messages": {
+        "after": [
+          96,
+          96,
+          96
+        ],
+        "before": [
+          96,
+          96,
+          96
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "request": {
+        "after": [
+          1596528,
+          1628418,
+          1662613
+        ],
+        "before": [
+          1623435,
+          1632232,
+          1657537
+        ],
+        "reduction_pct": 0.23,
+        "wins": 3
+      },
+      "wall": {
+        "after": [
+          1959377,
+          1960134,
+          1987707
+        ],
+        "before": [
+          1957035,
+          1962680,
+          1995340
+        ],
+        "reduction_pct": 0.13,
+        "wins": 3
+      },
+      "warm": {
+        "after": [
+          59832,
+          61993,
+          64409
+        ],
+        "before": [
+          56005,
+          57550,
+          59481
+        ],
+        "reduction_pct": -7.72,
+        "wins": 0
+      },
+      "worker_recheck": {
+        "after": [
+          4139,
+          4589,
+          5835
+        ],
+        "before": [
+          4011,
+          4327,
+          4994
+        ],
+        "reduction_pct": -6.06,
+        "wins": 2
+      },
+      "worker_review": {
+        "after": [
+          4011,
+          4899,
+          5082
+        ],
+        "before": [
+          4911,
+          5212,
+          5582
+        ],
+        "reduction_pct": 6.01,
+        "wins": 4
+      }
+    },
+    "queue/safe/ar/small": {
+      "add": {
+        "after": [
+          3902,
+          4314,
+          4752
+        ],
+        "before": [
+          4099,
+          4341,
+          7300
+        ],
+        "reduction_pct": 0.62,
+        "wins": 3
+      },
+      "batch_max": {
+        "after": [
+          12,
+          16,
+          18
+        ],
+        "before": [
+          12,
+          18,
+          19
+        ],
+        "reduction_pct": 11.11,
+        "wins": 3
+      },
+      "dispatch": {
+        "after": [
+          516890,
+          539706,
+          543735
+        ],
+        "before": [
+          520697,
+          536680,
+          565509
+        ],
+        "reduction_pct": -0.56,
+        "wins": 3
+      },
+      "first": {
+        "after": [
+          36910,
+          37357,
+          44694
+        ],
+        "before": [
+          37050,
+          37159,
+          44957
+        ],
+        "reduction_pct": -0.53,
+        "wins": 4
+      },
+      "frame": {
+        "after": [
+          162,
+          173.5,
+          207
+        ],
+        "before": [
+          269.0,
+          279,
+          299.0
+        ],
+        "reduction_pct": 37.81,
+        "wins": 5
+      },
+      "messages": {
+        "after": [
+          96,
+          96,
+          96
+        ],
+        "before": [
+          96,
+          96,
+          96
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "request": {
+        "after": [
+          521642,
+          543856,
+          548049
+        ],
+        "before": [
+          524850,
+          541037,
+          572809
+        ],
+        "reduction_pct": -0.52,
+        "wins": 3
+      },
+      "wall": {
+        "after": [
+          867236,
+          878457,
+          886891
+        ],
+        "before": [
+          850381,
+          888668,
+          905226
+        ],
+        "reduction_pct": 1.15,
+        "wins": 3
+      },
+      "warm": {
+        "after": [
+          59738,
+          62455,
+          68236
+        ],
+        "before": [
+          54479,
+          57309,
+          59419
+        ],
+        "reduction_pct": -8.98,
+        "wins": 0
+      },
+      "worker_plan": {
+        "after": [
+          4055,
+          4157,
+          5001
+        ],
+        "before": [
+          3296,
+          4195,
+          5506
+        ],
+        "reduction_pct": 0.91,
+        "wins": 2
+      }
+    },
+    "queue/safe/en/small": {
+      "add": {
+        "after": [
+          3733,
+          4096,
+          4514
+        ],
+        "before": [
+          4201,
+          4439,
+          5107
+        ],
+        "reduction_pct": 7.73,
+        "wins": 4
+      },
+      "batch_max": {
+        "after": [
+          17,
+          19,
+          19
+        ],
+        "before": [
+          12,
+          18,
+          21
+        ],
+        "reduction_pct": -5.56,
+        "wins": 1
+      },
+      "dispatch": {
+        "after": [
+          522822,
+          525168,
+          535178
+        ],
+        "before": [
+          529790,
+          540963,
+          571940
+        ],
+        "reduction_pct": 2.92,
+        "wins": 5
+      },
+      "first": {
+        "after": [
+          36948,
+          38035,
+          39002
+        ],
+        "before": [
+          35537,
+          37512,
+          39968
+        ],
+        "reduction_pct": -1.39,
+        "wins": 1
+      },
+      "frame": {
+        "after": [
+          158,
+          164,
+          172
+        ],
+        "before": [
+          160,
+          165,
+          193
+        ],
+        "reduction_pct": 0.61,
+        "wins": 4
+      },
+      "messages": {
+        "after": [
+          96,
+          96,
+          96
+        ],
+        "before": [
+          96,
+          96,
+          96
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "request": {
+        "after": [
+          526918,
+          529682,
+          539051
+        ],
+        "before": [
+          534547,
+          545164,
+          577047
+        ],
+        "reduction_pct": 2.84,
+        "wins": 5
+      },
+      "wall": {
+        "after": [
+          858083,
+          864036,
+          877024
+        ],
+        "before": [
+          860567,
+          870333,
+          919568
+        ],
+        "reduction_pct": 0.72,
+        "wins": 2
+      },
+      "warm": {
+        "after": [
+          58088,
+          59030,
+          62199
+        ],
+        "before": [
+          55208,
+          60735,
+          61244
+        ],
+        "reduction_pct": 2.81,
+        "wins": 2
+      },
+      "worker_plan": {
+        "after": [
+          3285,
+          3572,
+          4316
+        ],
+        "before": [
+          3330,
+          3696,
+          3963
+        ],
+        "reduction_pct": 3.35,
+        "wins": 3
+      }
+    },
+    "review/max/ar/normal": {
+      "chart_points": {
+        "after": [
+          98,
+          98,
+          98
+        ],
+        "before": [
+          98,
+          98,
+          98
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "destination": {
+        "after": [
+          29638,
+          29937,
+          36625
+        ],
+        "before": [
+          29509,
+          29874,
+          30013
+        ],
+        "reduction_pct": -0.21,
+        "wins": 2
+      },
+      "frame": {
+        "after": [
+          192,
+          198,
+          209
+        ],
+        "before": [
+          426,
+          444,
+          458
+        ],
+        "reduction_pct": 55.41,
+        "wins": 5
+      },
+      "gap": {
+        "after": [
+          6932,
+          6939,
+          6952
+        ],
+        "before": [
+          6940,
+          6941,
+          6944
+        ],
+        "reduction_pct": 0.03,
+        "wins": 3
+      },
+      "redraw": {
+        "after": [
+          481310,
+          481749,
+          487788
+        ],
+        "before": [
+          481838,
+          485594,
+          488071
+        ],
+        "reduction_pct": 0.79,
+        "wins": 4
+      },
+      "review": {
+        "after": [
+          100612,
+          101757,
+          109026
+        ],
+        "before": [
+          101022,
+          101913,
+          104645
+        ],
+        "reduction_pct": 0.15,
+        "wins": 2
+      },
+      "select": {
+        "after": [
+          340,
+          353,
+          571
+        ],
+        "before": [
+          317,
+          352,
+          378
+        ],
+        "reduction_pct": -0.28,
+        "wins": 2
+      },
+      "wall": {
+        "after": [
+          946296,
+          952023,
+          990726
+        ],
+        "before": [
+          957508,
+          968533,
+          979318
+        ],
+        "reduction_pct": 1.7,
+        "wins": 3
+      },
+      "warm": {
+        "after": [
+          55535,
+          58321,
+          60467
+        ],
+        "before": [
+          57688,
+          59462,
+          61575
+        ],
+        "reduction_pct": 1.92,
+        "wins": 3
+      }
+    },
+    "review/max/ar/small": {
+      "chart_points": {
+        "after": [
+          98,
+          98,
+          98
+        ],
+        "before": [
+          98,
+          98,
+          98
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "destination": {
+        "after": [
+          29410,
+          29569,
+          30201
+        ],
+        "before": [
+          29649,
+          30115,
+          37141
+        ],
+        "reduction_pct": 1.81,
+        "wins": 4
+      },
+      "frame": {
+        "after": [
+          175,
+          186,
+          208
+        ],
+        "before": [
+          410,
+          418,
+          498
+        ],
+        "reduction_pct": 55.5,
+        "wins": 5
+      },
+      "gap": {
+        "after": [
+          6932,
+          6943,
+          6950
+        ],
+        "before": [
+          6930,
+          6936,
+          6949
+        ],
+        "reduction_pct": -0.1,
+        "wins": 1
+      },
+      "redraw": {
+        "after": [
+          481828,
+          482785,
+          486935
+        ],
+        "before": [
+          482251,
+          485150,
+          491960
+        ],
+        "reduction_pct": 0.49,
+        "wins": 2
+      },
+      "review": {
+        "after": [
+          80241,
+          105345,
+          107570
+        ],
+        "before": [
+          80532,
+          104715,
+          108002
+        ],
+        "reduction_pct": -0.6,
+        "wins": 2
+      },
+      "select": {
+        "after": [
+          355,
+          478,
+          484
+        ],
+        "before": [
+          346,
+          349,
+          444
+        ],
+        "reduction_pct": -36.96,
+        "wins": 1
+      },
+      "wall": {
+        "after": [
+          933056,
+          963339,
+          980681
+        ],
+        "before": [
+          947123,
+          962071,
+          987910
+        ],
+        "reduction_pct": -0.13,
+        "wins": 2
+      },
+      "warm": {
+        "after": [
+          57452,
+          59083,
+          60462
+        ],
+        "before": [
+          55584,
+          57370,
+          64193
+        ],
+        "reduction_pct": -2.99,
+        "wins": 1
+      }
+    },
+    "review/max/en/normal": {
+      "chart_points": {
+        "after": [
+          98,
+          98,
+          98
+        ],
+        "before": [
+          98,
+          98,
+          98
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "destination": {
+        "after": [
+          29328,
+          29889,
+          30148
+        ],
+        "before": [
+          29658,
+          29768,
+          30838
+        ],
+        "reduction_pct": -0.41,
+        "wins": 2
+      },
+      "frame": {
+        "after": [
+          192,
+          193,
+          200
+        ],
+        "before": [
+          186,
+          198,
+          212
+        ],
+        "reduction_pct": 2.53,
+        "wins": 2
+      },
+      "gap": {
+        "after": [
+          6933,
+          6943,
+          6957
+        ],
+        "before": [
+          6933,
+          6946,
+          6957
+        ],
+        "reduction_pct": 0.04,
+        "wins": 2
+      },
+      "redraw": {
+        "after": [
+          481863,
+          482627,
+          486111
+        ],
+        "before": [
+          483597,
+          486480,
+          488503
+        ],
+        "reduction_pct": 0.79,
+        "wins": 4
+      },
+      "review": {
+        "after": [
+          98571,
+          100592,
+          110970
+        ],
+        "before": [
+          99430,
+          103678,
+          109971
+        ],
+        "reduction_pct": 2.98,
+        "wins": 4
+      },
+      "select": {
+        "after": [
+          349,
+          363,
+          425
+        ],
+        "before": [
+          318,
+          350,
+          384
+        ],
+        "reduction_pct": -3.71,
+        "wins": 1
+      },
+      "wall": {
+        "after": [
+          940256,
+          949472,
+          999416
+        ],
+        "before": [
+          960552,
+          971489,
+          995862
+        ],
+        "reduction_pct": 2.27,
+        "wins": 4
+      },
+      "warm": {
+        "after": [
+          57466,
+          60722,
+          64047
+        ],
+        "before": [
+          57081,
+          59623,
+          64765
+        ],
+        "reduction_pct": -1.84,
+        "wins": 2
+      }
+    },
+    "review/max/en/small": {
+      "chart_points": {
+        "after": [
+          98,
+          98,
+          98
+        ],
+        "before": [
+          98,
+          98,
+          98
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "destination": {
+        "after": [
+          29637,
+          30138,
+          30290
+        ],
+        "before": [
+          29628,
+          29864,
+          30007
+        ],
+        "reduction_pct": -0.92,
+        "wins": 1
+      },
+      "frame": {
+        "after": [
+          173,
+          183,
+          188
+        ],
+        "before": [
+          171,
+          182,
+          200
+        ],
+        "reduction_pct": -0.55,
+        "wins": 1
+      },
+      "gap": {
+        "after": [
+          6924,
+          6947,
+          6953
+        ],
+        "before": [
+          6936,
+          6940,
+          6952
+        ],
+        "reduction_pct": -0.1,
+        "wins": 1
+      },
+      "redraw": {
+        "after": [
+          481617,
+          484211,
+          486428
+        ],
+        "before": [
+          484506,
+          485340,
+          485772
+        ],
+        "reduction_pct": 0.23,
+        "wins": 4
+      },
+      "review": {
+        "after": [
+          99078,
+          101679,
+          105507
+        ],
+        "before": [
+          97985,
+          98806,
+          104518
+        ],
+        "reduction_pct": -2.91,
+        "wins": 1
+      },
+      "select": {
+        "after": [
+          352,
+          355,
+          476
+        ],
+        "before": [
+          339,
+          350,
+          366
+        ],
+        "reduction_pct": -1.43,
+        "wins": 2
+      },
+      "wall": {
+        "after": [
+          950389,
+          964005,
+          967371
+        ],
+        "before": [
+          947958,
+          959966,
+          971225
+        ],
+        "reduction_pct": -0.42,
+        "wins": 3
+      },
+      "warm": {
+        "after": [
+          54585,
+          58813,
+          63076
+        ],
+        "before": [
+          58054,
+          59424,
+          60205
+        ],
+        "reduction_pct": 1.03,
+        "wins": 2
+      }
+    },
+    "review/safe/ar/normal": {
+      "chart_points": {
+        "after": [
+          50,
+          50,
+          50
+        ],
+        "before": [
+          50,
+          50,
+          50
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "destination": {
+        "after": [
+          29563,
+          29840,
+          36452
+        ],
+        "before": [
+          29200,
+          29664,
+          36410
+        ],
+        "reduction_pct": -0.59,
+        "wins": 3
+      },
+      "frame": {
+        "after": [
+          218,
+          228,
+          261
+        ],
+        "before": [
+          360,
+          384,
+          447
+        ],
+        "reduction_pct": 40.62,
+        "wins": 5
+      },
+      "gap": {
+        "after": [
+          6938,
+          6951,
+          6957
+        ],
+        "before": [
+          6937,
+          6940,
+          6947
+        ],
+        "reduction_pct": -0.16,
+        "wins": 0
+      },
+      "preview": {
+        "after": [
+          101621,
+          104440,
+          110701
+        ],
+        "before": [
+          100404,
+          103359,
+          110044
+        ],
+        "reduction_pct": -1.05,
+        "wins": 2
+      },
+      "redraw": {
+        "after": [
+          489956,
+          490397,
+          490611
+        ],
+        "before": [
+          488842,
+          490677,
+          490814
+        ],
+        "reduction_pct": 0.06,
+        "wins": 3
+      },
+      "review": {
+        "after": [
+          29988,
+          31218,
+          32875
+        ],
+        "before": [
+          27794,
+          30788,
+          33654
+        ],
+        "reduction_pct": -1.4,
+        "wins": 2
+      },
+      "select": {
+        "after": [
+          344,
+          358,
+          461
+        ],
+        "before": [
+          326,
+          344,
+          572
+        ],
+        "reduction_pct": -4.07,
+        "wins": 2
+      },
+      "wall": {
+        "after": [
+          993256,
+          1001208,
+          1020164
+        ],
+        "before": [
+          996656,
+          1007811,
+          1025990
+        ],
+        "reduction_pct": 0.66,
+        "wins": 4
+      },
+      "warm": {
+        "after": [
+          57619,
+          61931,
+          64153
+        ],
+        "before": [
+          59760,
+          62680,
+          63329
+        ],
+        "reduction_pct": 1.19,
+        "wins": 3
+      }
+    },
+    "review/safe/ar/small": {
+      "chart_points": {
+        "after": [
+          50,
+          50,
+          50
+        ],
+        "before": [
+          50,
+          50,
+          50
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "destination": {
+        "after": [
+          29241,
+          29784,
+          30094
+        ],
+        "before": [
+          29566,
+          29669,
+          30102
+        ],
+        "reduction_pct": -0.39,
+        "wins": 3
+      },
+      "frame": {
+        "after": [
+          201,
+          211,
+          254
+        ],
+        "before": [
+          313,
+          342,
+          375
+        ],
+        "reduction_pct": 38.3,
+        "wins": 5
+      },
+      "gap": {
+        "after": [
+          6928,
+          6947,
+          6950
+        ],
+        "before": [
+          6930,
+          6936,
+          6950
+        ],
+        "reduction_pct": -0.16,
+        "wins": 1
+      },
+      "preview": {
+        "after": [
+          98463,
+          101998,
+          106026
+        ],
+        "before": [
+          80986,
+          103648,
+          121545
+        ],
+        "reduction_pct": 1.59,
+        "wins": 3
+      },
+      "redraw": {
+        "after": [
+          488920,
+          490389,
+          490759
+        ],
+        "before": [
+          489790,
+          489988,
+          490649
+        ],
+        "reduction_pct": -0.08,
+        "wins": 1
+      },
+      "review": {
+        "after": [
+          28438,
+          33128,
+          35333
+        ],
+        "before": [
+          30058,
+          32865,
+          41004
+        ],
+        "reduction_pct": -0.8,
+        "wins": 2
+      },
+      "select": {
+        "after": [
+          349,
+          412,
+          453
+        ],
+        "before": [
+          336,
+          419,
+          486
+        ],
+        "reduction_pct": 1.67,
+        "wins": 2
+      },
+      "wall": {
+        "after": [
+          1000094,
+          1013153,
+          1339333
+        ],
+        "before": [
+          988884,
+          1002073,
+          1278580
+        ],
+        "reduction_pct": -1.11,
+        "wins": 1
+      },
+      "warm": {
+        "after": [
+          59132,
+          61113,
+          65089
+        ],
+        "before": [
+          57456,
+          60986,
+          63022
+        ],
+        "reduction_pct": -0.21,
+        "wins": 1
+      }
+    },
+    "review/safe/en/normal": {
+      "chart_points": {
+        "after": [
+          50,
+          50,
+          50
+        ],
+        "before": [
+          50,
+          50,
+          50
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "destination": {
+        "after": [
+          29596,
+          29663,
+          29677
+        ],
+        "before": [
+          29359,
+          29723,
+          36585
+        ],
+        "reduction_pct": 0.2,
+        "wins": 4
+      },
+      "frame": {
+        "after": [
+          207,
+          225,
+          246
+        ],
+        "before": [
+          208,
+          224,
+          283
+        ],
+        "reduction_pct": -0.45,
+        "wins": 3
+      },
+      "gap": {
+        "after": [
+          6936,
+          6942,
+          6944
+        ],
+        "before": [
+          6937,
+          6944,
+          6958
+        ],
+        "reduction_pct": 0.03,
+        "wins": 4
+      },
+      "preview": {
+        "after": [
+          98179,
+          98490,
+          106643
+        ],
+        "before": [
+          102459,
+          102872,
+          103408
+        ],
+        "reduction_pct": 4.26,
+        "wins": 3
+      },
+      "redraw": {
+        "after": [
+          490450,
+          490693,
+          490772
+        ],
+        "before": [
+          490263,
+          490422,
+          490706
+        ],
+        "reduction_pct": -0.06,
+        "wins": 0
+      },
+      "review": {
+        "after": [
+          27547,
+          28742,
+          35717
+        ],
+        "before": [
+          30869,
+          31573,
+          32237
+        ],
+        "reduction_pct": 8.97,
+        "wins": 4
+      },
+      "select": {
+        "after": [
+          343,
+          364,
+          483
+        ],
+        "before": [
+          333,
+          339,
+          506
+        ],
+        "reduction_pct": -7.37,
+        "wins": 2
+      },
+      "wall": {
+        "after": [
+          989997,
+          1002574,
+          1004545
+        ],
+        "before": [
+          995331,
+          999841,
+          1022355
+        ],
+        "reduction_pct": -0.27,
+        "wins": 4
+      },
+      "warm": {
+        "after": [
+          53570,
+          58045,
+          61895
+        ],
+        "before": [
+          55663,
+          59579,
+          63604
+        ],
+        "reduction_pct": 2.57,
+        "wins": 3
+      }
+    },
+    "review/safe/en/small": {
+      "chart_points": {
+        "after": [
+          50,
+          50,
+          50
+        ],
+        "before": [
+          50,
+          50,
+          50
+        ],
+        "reduction_pct": 0.0,
+        "wins": 0
+      },
+      "destination": {
+        "after": [
+          29386,
+          30148,
+          37244
+        ],
+        "before": [
+          29407,
+          29921,
+          30056
+        ],
+        "reduction_pct": -0.76,
+        "wins": 2
+      },
+      "frame": {
+        "after": [
+          187,
+          193,
+          255
+        ],
+        "before": [
+          181,
+          186,
+          207
+        ],
+        "reduction_pct": -3.76,
+        "wins": 2
+      },
+      "gap": {
+        "after": [
+          6926,
+          6935,
+          6960
+        ],
+        "before": [
+          6937,
+          6946,
+          6960
+        ],
+        "reduction_pct": 0.16,
+        "wins": 3
+      },
+      "preview": {
+        "after": [
+          98029,
+          103027,
+          105502
+        ],
+        "before": [
+          78288,
+          97794,
+          103404
+        ],
+        "reduction_pct": -5.35,
+        "wins": 0
+      },
+      "redraw": {
+        "after": [
+          489874,
+          490261,
+          490544
+        ],
+        "before": [
+          489720,
+          490617,
+          490831
+        ],
+        "reduction_pct": 0.07,
+        "wins": 4
+      },
+      "review": {
+        "after": [
+          28830,
+          31065,
+          33099
+        ],
+        "before": [
+          27279,
+          29674,
+          32141
+        ],
+        "reduction_pct": -4.69,
+        "wins": 2
+      },
+      "select": {
+        "after": [
+          366,
+          407,
+          597
+        ],
+        "before": [
+          323,
+          357,
+          391
+        ],
+        "reduction_pct": -14.01,
+        "wins": 0
+      },
+      "wall": {
+        "after": [
+          998612,
+          1006031,
+          1068402
+        ],
+        "before": [
+          981316,
+          995744,
+          1014168
+        ],
+        "reduction_pct": -1.03,
+        "wins": 1
+      },
+      "warm": {
+        "after": [
+          57304,
+          59773,
+          60792
+        ],
+        "before": [
+          59898,
+          62801,
+          64938
+        ],
+        "reduction_pct": 4.82,
+        "wins": 5
+      }
+    }
+  },
+  "sources": {
+    "96": "ac0d28224348eee83f373098ed50a529dd6f935bda98193bba5153dc12a4cbc6",
+    "2048": "ba17ebd2b9977fac6b12b2a711e36c4153c5cadbae087718801f113174fc5b55"
+  }
+}

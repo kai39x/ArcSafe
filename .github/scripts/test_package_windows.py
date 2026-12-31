@@ -1,8 +1,11 @@
 """Check the signing contract without a certificate or timestamp service."""
 
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
+import io
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -20,7 +23,11 @@ class SigningTests(unittest.TestCase):
         self.archive = self.output / "ArcSafe-Windows-x64.zip"
         self.thumbprint = "A" * 40
         self.timestamp = "http://timestamp.example.test"
-        self.tool = "signtool.exe"
+        self.tool = workspace.resolve() / "signtool.exe"
+        self.wix = workspace.resolve() / "wix.exe"
+        self.tool.touch()
+        self.wix.touch()
+        self.installer = self.archive.with_suffix(".msi")
         for name in release.BINARY_NAMES:
             (self.binaries / name).write_bytes(name.encode("ascii"))
 
@@ -40,27 +47,8 @@ class SigningTests(unittest.TestCase):
             self.assertEqual(options, ["/pa", "/tw"])
             self.assertTrue(binary.read_bytes().endswith(b" signed"))
 
-    def sign(self):
-        release.sign_and_package(
-            self.binaries, self.output, self.tool, self.thumbprint, self.timestamp
-        )
-
     def test_packaged_files_and_manifest_come_from_verified_copies(self):
-        with patch.object(release.subprocess, "run", side_effect=self.fake_sign_tool) as tool:
-            self.sign()
-        self.assertEqual(
-            [(call.args[0][1], call.args[0][-1].name) for call in tool.call_args_list],
-            [(verb, name) for name in release.BINARY_NAMES for verb in ("sign", "verify")],
-        )
-        with zipfile.ZipFile(self.archive) as bundle:
-            manifest = bundle.read("SHA256SUMS.txt").decode("ascii").splitlines()
-            for name in release.BINARY_NAMES:
-                unsigned = name.encode("ascii")
-                signed = bundle.read(name)
-                self.assertEqual(signed, unsigned + b" signed")
-                self.assertEqual((self.binaries / name).read_bytes(), unsigned)
-                self.assertEqual((self.output / self.archive.stem / name).read_bytes(), signed)
-                self.assertIn(f"{hashlib.sha256(signed).hexdigest()}  {name}", manifest)
+        self.check_package(signed=True, full=False)
 
     def test_warning_for_gui_timestamp_preserves_existing_package(self):
         release.package(self.binaries, self.output)
@@ -73,43 +61,128 @@ class SigningTests(unittest.TestCase):
 
         with patch.object(release.subprocess, "run", side_effect=warn_on_gui_verification):
             with self.assertRaisesRegex(RuntimeError, r"signature and timestamp of arcsafe-gui\.exe"):
-                self.sign()
+                release.sign_and_package(
+                    self.binaries, self.output, self.tool, self.thumbprint, self.timestamp
+                )
         self.assertEqual(self.archive.read_bytes(), original)
         for name in release.BINARY_NAMES:
             self.assertEqual((self.output / self.archive.stem / name).read_bytes(), name.encode("ascii"))
 
-    def test_full_release_signs_msi_after_embedding_the_verified_binaries(self):
-        signed = []
+    def run_packager(self, *, signed, full, failure=None):
+        argv = ["package_windows.py", str(self.binaries), str(self.output)]
+        if full:
+            argv.extend(["--installer", "--wix", str(self.wix)])
+        if signed:
+            argv.extend(["--sign", "--signtool", str(self.tool),
+                         "--certificate-thumbprint", self.thumbprint,
+                         "--timestamp-url", self.timestamp])
+        events = []
+        expected = []
+        if signed:
+            expected.extend((verb, name) for name in release.BINARY_NAMES
+                            for verb in ("sign", "verify"))
+        expected.append(("manifest", "portable"))
+        if full:
+            expected.append(("build", self.installer.name))
+            if signed:
+                expected.extend((verb, self.installer.name) for verb in ("sign", "verify"))
+            expected.append(("manifest", "release"))
 
-        def sign(path):
-            signed.append(path.name)
-            path.write_bytes(path.read_bytes() + b" signed")
+        write_manifest = release.write_manifest
 
-        def build(_wix, payload, installer, _intermediate):
-            self.assertEqual(signed, list(release.BINARY_NAMES))
-            for name in release.BINARY_NAMES:
-                self.assertEqual((payload / name).read_bytes(), name.encode("ascii") + b" signed")
-            installer.write_bytes(b"installer")
+        def record_manifest(path, files):
+            kind = "portable" if path.parent.name == self.archive.stem else "release"
+            events.append(("manifest", kind))
+            write_manifest(path, files)
 
-        with patch.object(release, "build_installer", side_effect=build):
-            release.package_release(self.binaries, self.output, "wix.exe", sign)
-        self.assertEqual(signed, [*release.BINARY_NAMES, "ArcSafe-Windows-x64.msi"])
-        manifest = (self.output / "SHA256SUMS.txt").read_text(encoding="ascii")
-        for name in [*release.BINARY_NAMES, self.archive.name, "ArcSafe-Windows-x64.msi"]:
-            self.assertIn(f"{release.digest(self.output / name)}  {name}\n", manifest)
+        def run_tool(args, *, check):
+            self.assertTrue(check)
+            self.assertFalse(self.output.exists())
+            tool, verb, *_, path = args
+            events.append((verb, path.name))
+            if tool == self.wix:
+                self.assertEqual(verb, "build")
+                payload_arg = next(str(a) for a in args if str(a).startswith("Payload="))
+                payload = Path(payload_arg.removeprefix("Payload="))
+                for name in release.BINARY_NAMES:
+                    self.assertEqual((payload / name).read_bytes(), self.expected_exe(name, signed))
+                path.write_bytes(b"installer")
+            else:
+                self.fake_sign_tool(args, check=check)
+                if failure and events[-1] == failure[:2]:
+                    raise subprocess.CalledProcessError(failure[2], args)
 
-    def test_msi_signing_failure_publishes_no_release(self):
-        def sign(path):
-            if path.suffix == ".msi":
-                raise RuntimeError("Installer signature did not verify")
+        with (
+            patch.object(sys, "argv", argv),
+            patch.object(release.subprocess, "run", side_effect=run_tool),
+            patch.object(release, "write_manifest", record_manifest),
+            redirect_stdout(io.StringIO()) as stdout,
+            redirect_stderr(io.StringIO()) as stderr,
+        ):
+            if failure:
+                with self.assertRaises(SystemExit) as error:
+                    release.main()
+                self.assertEqual(error.exception.code, 1)
+                self.assertIn(f"{failure[1]} (exit {failure[2]})", stderr.getvalue())
+                self.assertEqual(stdout.getvalue(), "")
+                self.assertFalse(self.output.exists())
+                expected = expected[:expected.index(failure[:2]) + 1]
+            else:
+                release.main()
+                output = self.output if full else self.archive
+                self.assertEqual(stdout.getvalue().strip(), str(output.resolve()))
+        self.assertEqual(events, expected)
+        for name in release.BINARY_NAMES:
+            self.assertEqual((self.binaries / name).read_bytes(), name.encode("ascii"))
 
-        def build(_wix, _payload, installer, _intermediate):
-            installer.write_bytes(b"installer")
+    @staticmethod
+    def expected_exe(name, signed):
+        return name.encode("ascii") + (b" signed" if signed else b"")
 
-        with patch.object(release, "build_installer", side_effect=build):
-            with self.assertRaisesRegex(RuntimeError, "Installer signature"):
-                release.package_release(self.binaries, self.output, "wix.exe", sign)
-        self.assertFalse(self.output.exists())
+    def check_package(self, *, signed, full):
+        self.run_packager(signed=signed, full=full)
+        binaries = {name: self.expected_exe(name, signed) for name in release.BINARY_NAMES}
+
+        def check_manifest(data, files):
+            self.assertCountEqual(data.decode("ascii").splitlines(), [
+                f"{hashlib.sha256(contents).hexdigest()}  {name}"
+                for name, contents in files.items()
+            ])
+
+        with zipfile.ZipFile(self.archive) as bundle:
+            check_manifest(bundle.read("SHA256SUMS.txt"), binaries)
+            for name, contents in binaries.items():
+                self.assertEqual(bundle.read(name), contents)
+                self.assertEqual((self.output / self.archive.stem / name).read_bytes(), contents)
+        if full:
+            files = {**binaries, self.archive.name: self.archive.read_bytes(),
+                     self.installer.name: b"installer signed" if signed else b"installer"}
+            for name, contents in files.items():
+                self.assertEqual((self.output / name).read_bytes(), contents)
+            check_manifest((self.output / "SHA256SUMS.txt").read_bytes(), files)
+        else:
+            self.assertFalse(self.installer.exists())
+            self.assertFalse((self.output / "SHA256SUMS.txt").exists())
+
+    def test_full_release_verifies_exes_before_build_and_msi_before_final_hashes(self):
+        self.check_package(signed=True, full=True)
+
+    def test_unsigned_full_release_never_calls_signtool(self):
+        self.check_package(signed=False, full=True)
+
+    def test_unsigned_portable_never_calls_external_tools(self):
+        self.check_package(signed=False, full=False)
+
+    def test_signing_errors_verification_errors_and_warnings_publish_nothing(self):
+        for full in (False, True):
+            names = [*release.BINARY_NAMES]
+            if full:
+                names.append(self.installer.name)
+            for name in names:
+                for verb in ("sign", "verify"):
+                    for code in (1, 2):
+                        with self.subTest(full=full, name=name, verb=verb, code=code):
+                            self.run_packager(signed=True, full=full, failure=(verb, name, code))
 
 
 if __name__ == "__main__":

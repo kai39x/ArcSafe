@@ -1,0 +1,11 @@
+Diff in \\?\<root>\crates\core\tests\formats.rs:405:
+         arcsafe_core::ReleaseStrategy::AuthenticatedZip
+     );
+     let journal = review.journal.clone();
+-    let failure = arcsafe_core::extract_checked(&req, &review, true, Some(b"wrong"), |_| Ok(()))
+-        .unwrap_err();
++    let failure =
++        arcsafe_core::extract_checked(&req, &review, true, Some(b"wrong"), |_| Ok(())).unwrap_err();
+     assert_ambiguous_password(&failure);
+     assert_eq!(fs::read(&req.archive)?, original);
+     assert!(!journal.exists() && !req.output.exists());

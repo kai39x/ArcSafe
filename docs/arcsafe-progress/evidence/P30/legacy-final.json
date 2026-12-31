@@ -1,0 +1,24 @@
+{
+  "result": "PASS",
+  "oldBinarySha256": "9111a52f5cf4cfd22f9f5ca135aef7b63d250003636e4106e127c39978cc9d71",
+  "newBinarySha256": "49e9f8213227255d895aae0643e085907146fe167e9572b0475f52908798e0be",
+  "journalMagicHex": "41524353414645010a",
+  "interrupted": {
+    "completed": 1,
+    "done": false,
+    "index": null,
+    "pending": null,
+    "recordedLength": 451710
+  },
+  "finished": {
+    "completed": 2,
+    "done": true,
+    "index": null,
+    "pending": null,
+    "recordedLength": 0
+  },
+  "sha256": {
+    "head.bin": "8ddeef9b08df6ffa266a8889dc6a98ef994043ac0e854f25427624464b938f30",
+    "tail.bin": "a1481edb7b2ace263e0d33505746d531143824af424ddade996e8dadaa3a749f"
+  }
+}

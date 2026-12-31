@@ -94,12 +94,24 @@ pub(super) fn run_member(
     fsops::identity_matches(&staged, &path)?;
     fsops::single_link(&staged)?;
     fsops::same_device(source, &path)?;
+    let options = journal.plan.options;
+    // The staged handle stays open for the member. Reuse its volume name, but
+    // sample current caller-available space at every write guard.
+    let volume_space = if volumes.is_none()
+        && journal.plan.format == arcsafe_formats::Format::Zip
+        && options.extra_reserve_bytes != 0
+    {
+        arcsafe_ntfs::VolumeSpaceQuery::new(&staged).ok()
+    } else {
+        None
+    };
     // Build the whole-member digest from synchronized readbacks on this
     // writer-exclusive handle. Resume reconstructs it from the retained prefix.
     let mut whole = blake3::Hasher::new();
     let mut crc = crc32fast::Hasher::new();
     let mut buffer = vec![0u8; 256 * 1024];
     let mut readback = |staged: &mut File, index: usize| -> Result<()> {
+        let mut timing = profile::span(Stage::VerifyOutput);
         let start = index.checked_sub(1).map_or(0, |i| chunks[i].output);
         let mut left = chunks[index]
             .output
@@ -110,6 +122,7 @@ pub(super) fn run_member(
         while left != 0 {
             let n = left.min(buffer.len() as u64) as usize;
             staged.read_exact(&mut buffer[..n])?;
+            timing.add_bytes(n as u64);
             digest.update(&buffer[..n]);
             whole.update(&buffer[..n]);
             if matches!(entry.check, Check::Crc32(_)) {
@@ -131,7 +144,7 @@ pub(super) fn run_member(
         "Streamed staging is shorter than its checkpoint"
     );
     staged.set_len(checkpoint)?;
-    staged.sync_all()?;
+    profile::measure(Stage::StageSync, || staged.sync_all())?;
     observe_file(journal, &entry, observer)?;
     if checkpoint != 0 {
         observer(Event::Written(checkpoint))?;
@@ -150,7 +163,9 @@ pub(super) fn run_member(
     while journal.state.stream_count < chunks.len() {
         let first = journal.state.stream_count;
         let previous = first.checked_sub(1).map_or(0, |i| chunks[i].output);
-        let available = fs2::available_space(&journal.plan.output)?;
+        let available = profile::measure(Stage::SpaceCheck, || {
+            fs2::available_space(&journal.plan.output)
+        })?;
         let adaptive = journal.plan.options.adaptive;
         let end = if adaptive {
             let peak_room = journal
@@ -212,7 +227,9 @@ pub(super) fn run_member(
             {
                 dictionary.resize(previous.min(32768) as usize, 0);
                 staged.seek(SeekFrom::Start(previous - dictionary.len() as u64))?;
+                let mut timing = profile::span(Stage::VerifyOutput);
                 staged.read_exact(&mut dictionary)?;
+                timing.add_bytes(dictionary.len() as u64);
             }
             staged.seek(SeekFrom::Start(previous))?;
             let write = |data: &[u8]| {
@@ -220,13 +237,18 @@ pub(super) fn run_member(
                     let next = (bytes - written)
                         .min(crate::streaming::MIB)
                         .max(data.len() as u64);
-                    journal
-                        .plan
-                        .options
-                        .check_keep_free(&journal.plan.output, next, false)?;
+                    if let Some(volume) = &volume_space {
+                        options.check_keep_free_with(next, false, || volume.query())?;
+                    } else {
+                        options.check_keep_free(&journal.plan.output, next, false)?;
+                    }
                     checked_through = written + next;
                 }
-                staged.write_all(data)?;
+                {
+                    let mut timing = profile::span(Stage::StageWrite);
+                    staged.write_all(data)?;
+                    timing.add_bytes(data.len() as u64);
+                }
                 written += data.len() as u64;
                 observer(Event::Written(data.len() as u64))?;
                 if !writing_checkpoint && written >= crate::streaming::MIB {
@@ -237,7 +259,7 @@ pub(super) fn run_member(
             };
             if let Some(parts) = volumes.as_deref_mut() {
                 crate::streaming::decode_stored(
-                    &mut parts.reader()?,
+                    &mut profile::Reader(parts.reader()?),
                     crate::streaming::split_chunk_range(&chunks, chunk)?,
                     &chunks[chunk].hash,
                     write,
@@ -250,8 +272,10 @@ pub(super) fn run_member(
             stamp(source)? == expected,
             "Archive changed during streaming decode"
         );
-        staged.flush()?;
-        staged.sync_all()?;
+        profile::measure(Stage::StageSync, || -> io::Result<()> {
+            staged.flush()?;
+            staged.sync_all()
+        })?;
         ensure!(
             staged.metadata()?.len() == chunks[end - 1].output,
             "Unexpected streamed staging size"
@@ -300,6 +324,7 @@ pub(super) fn run_member(
 
 #[cfg(windows)]
 fn verify_chunk(staged: &mut File, chunks: &[crate::streaming::Chunk], chunk: usize) -> Result<()> {
+    let mut timing = profile::span(Stage::VerifyOutput);
     let start = chunk.checked_sub(1).map_or(0, |i| chunks[i].output);
     let expected = &chunks[chunk];
     ensure!(
@@ -308,6 +333,7 @@ fn verify_chunk(staged: &mut File, chunks: &[crate::streaming::Chunk], chunk: us
     );
     staged.seek(SeekFrom::Start(start))?;
     let (hash, bytes) = arcsafe_formats::hash_reader(&mut staged.take(expected.output - start))?;
+    timing.add_bytes(bytes);
     ensure!(
         hash == expected.hash && bytes == expected.output - start,
         "Streamed staging checksum differs"
@@ -325,6 +351,7 @@ fn release_chunk(
     observer: Observer<'_>,
     hook: Hook<'_>,
 ) -> Result<()> {
+    let _timing = profile::span(Stage::ReleaseProtocol);
     let index = journal.state.count;
     let chunk = journal.state.stream_count;
     let through = journal.state.authorized_stream_count();
@@ -424,15 +451,17 @@ fn release_chunk(
 fn punch_ranges(file: &File, ranges: &[(u64, u64)], hook: Hook<'_>) -> Result<()> {
     let length = file.metadata()?.len();
     if ranges.iter().any(|(start, end)| start < end) {
-        arcsafe_ntfs::mark_sparse(file)?;
-        file.sync_all()?;
+        profile::measure(Stage::SourceMutation, || arcsafe_ntfs::mark_sparse(file))?;
+        profile::measure(Stage::SourceSync, || file.sync_all())?;
         hook(Boundary::StreamSparseMarked)?;
         for &(start, end) in ranges.iter().filter(|(start, end)| start < end) {
-            arcsafe_ntfs::punch(file, start, end)?;
+            profile::measure(Stage::SourceMutation, || {
+                arcsafe_ntfs::punch(file, start, end)
+            })?;
             hook(Boundary::StreamHoleZeroed)?;
         }
     }
-    file.sync_all()?;
+    profile::measure(Stage::SourceSync, || file.sync_all())?;
     ensure!(
         file.metadata()?.len() == length,
         "Sparse release changed EOF"

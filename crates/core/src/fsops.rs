@@ -1,4 +1,7 @@
-use crate::{Refusal, RefusalKind};
+use crate::{
+    Refusal, RefusalKind,
+    profile::{self, Stage},
+};
 #[cfg(not(windows))]
 use anyhow::bail;
 use anyhow::{Context, Result, ensure};
@@ -108,8 +111,8 @@ fn open_archive(path: &Path, write: bool, stable_read: bool, deletable: bool) ->
 pub fn sync_dir(path: &Path) -> Result<()> {
     #[cfg(unix)]
     {
-        File::open(path)?
-            .sync_all()
+        let dir = File::open(path)?;
+        profile::measure(Stage::DirectorySync, || dir.sync_all())
             .with_context(|| format!("Cannot sync directory {}", path.display()))?;
     }
     #[cfg(not(unix))]
@@ -118,6 +121,7 @@ pub fn sync_dir(path: &Path) -> Result<()> {
 }
 
 pub fn create_dir(path: &Path) -> Result<()> {
+    let _timing = profile::span(Stage::CreateDirectory);
     let builder = &mut fs::DirBuilder::new();
     #[cfg(unix)]
     {
@@ -313,7 +317,7 @@ pub fn flush_dir(source: &File, path: &Path) -> Result<()> {
         arcsafe_ntfs::local_volume(source)? == arcsafe_ntfs::local_volume(&dir)?,
         "Directory crosses NTFS volumes"
     );
-    dir.sync_all()
+    profile::measure(Stage::DirectorySync, || dir.sync_all())
         .with_context(|| format!("Cannot synchronize NTFS directory {}", path.display()))
 }
 

@@ -15,7 +15,7 @@ import threading
 import time
 import zipfile
 
-from hole_punch import allocation, digest, run
+from hole_punch import allocation, check_output_sizes, digest, run
 
 MIB = 1024 * 1024
 
@@ -92,6 +92,7 @@ def status(cli, journal):
 
 
 def final_hashes(output, entries):
+    check_output_sizes(output, {name: len(data) for name, data in entries.items()})
     actual = {name: hash_file(output / name) for name in entries}
     assert actual == {name: digest(data) for name, data in entries.items()}
     return actual

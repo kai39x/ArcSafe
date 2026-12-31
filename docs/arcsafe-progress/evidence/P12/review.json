@@ -1,0 +1,112 @@
+{
+  "compared_with_P11": 103,
+  "changed_in_manifest": [
+    "crates/core/src/checksum.rs",
+    "crates/core/src/engine.rs",
+    "crates/core/src/lib.rs",
+    "crates/gui/src/main.rs",
+    "crates/gui/src/queue.rs",
+    "crates/gui/src/queue/batch.rs",
+    "crates/gui/src/queue/worker.rs",
+    "crates/gui/src/space.rs",
+    "crates/gui/src/translations.rs"
+  ],
+  "whitespace_checks": "PASS",
+  "changes": [
+    {
+      "file": "ARCHITECTURE.md",
+      "before": "1d80c23d5becfb331a9388a9fbfe46248ce9b06e03ee1785a8ec4b0ba2b9df74",
+      "after": "d5954456792ee5f3f192b2e3d7d0169c4df5373a880418e37a9f8e5e2c4fb9cf"
+    },
+    {
+      "file": "crates/core/src/checksum.rs",
+      "before": "3e99e23638c45a1917a19d1504468f94944108615ef2a667d6220a7cbe3c0e17",
+      "after": "07275f03cd8e234469e26146269e767cf6dd8a2d2cf7acbde9e762e75e517c26"
+    },
+    {
+      "file": "crates/core/src/engine.rs",
+      "before": "8e93b225410d6fde53d8ef64897f4af52994a06691482fd6d977ca2d4ae1bc3d",
+      "after": "b6fb21b2ceaeabfd40ea4fefe9d8db1a25f3791b6b9687cfa9cf08fb1a42d9cd"
+    },
+    {
+      "file": "crates/core/src/lib.rs",
+      "before": "17b31cdbbaf8eaf9da10cb3d9fc6c2b69fdb94767ba869b3f36055a9c1c5f7a1",
+      "after": "bfa984e04633f6dab638cfb195bc9698dbcb198dda68d1f660ad0c57a6878a9b"
+    },
+    {
+      "file": "crates/gui/src/main.rs",
+      "before": "db65006f6ae0556a8fb6df707f26767464824d5887c6227afd9021b2f630ee41",
+      "after": "77aeaa82cd9d9c85ff43f453921de8e5610474ffd4249ed1b197f763113b5490"
+    },
+    {
+      "file": "crates/gui/src/queue/batch.rs",
+      "before": "0251aaf9f58aa729da99683fb60360f9d51980027b20e5e0752e170504088a1b",
+      "after": "558e569f6399ae46d01ad0d3940d07b1c579064e93e2117237766e534bb2cdd3"
+    },
+    {
+      "file": "crates/gui/src/queue/worker.rs",
+      "before": "857b9a60ad4fba2a69575aff6861794e86f5a9c1ebed91dc14f12098e2cf542f",
+      "after": "3df427ea22106b19f062c30587354403638323dfd18659351afc5a07099afcad"
+    },
+    {
+      "file": "crates/gui/src/queue.rs",
+      "before": "5dd5a6ec653434008deb6ff155e964fa8a2426905665ce8eb526bde75befe029",
+      "after": "0b225eac07eec548f44b41518f3dc2ba713e4a41c736363e9ab739415b715298"
+    },
+    {
+      "file": "crates/gui/src/space.rs",
+      "before": "6d4f0819507e09b32aaf8c5c0586a2c226c5d5f39dbef10dcd7ef6797a708bec",
+      "after": "f8a8d64fbcf260c9425e742701f79844bb11f365c94cd8e67f24dda389f173d0"
+    },
+    {
+      "file": "crates/gui/src/translations.rs",
+      "before": "ecdbdc2a690566c1ff157656c4140ab73f2b6bc59e0ef580b8af0393e11e2975",
+      "after": "23997443efa0a30b2a596617b15ffb2afc88d6600099743e72e7bfe91f36ee73"
+    },
+    {
+      "file": "docs/REFERENCE.ar.md",
+      "before": "89dd86dcf576c4cef633aa46dad1fe59a86467054645fc8802b77831d2d07970",
+      "after": "298a4f93761f8b79f7c347d80fe40fa9be6021492a1f76c3c4924a2afed3eda6"
+    },
+    {
+      "file": "docs/REFERENCE.md",
+      "before": "07678a90482295d8eed2de29900012f684d563378e9190166db32fadc28fdf34",
+      "after": "67e6be57122aa96deb04649a02f8f4736442c59510d6aa3824f617bc75e8fa46"
+    },
+    {
+      "file": "docs/WINDOWS-ar.md",
+      "before": "d1526f3b34cc90beb7eb7111b4c4ef2d96b0278ff70d1d826154e1c366dcae3a",
+      "after": "aa80ccabccd25dbd3719b87e0bf70f8ef1f9bdd7e4b9860f1c289facfb21d4eb"
+    },
+    {
+      "file": "LIMITATIONS.md",
+      "before": "49c12cefe9314bd6401156d8ac75ee6d80fb350cbcb1c2ba66615a904a904d4d",
+      "after": "e972d97bc90f8b929081c85fc58e7e6aa550a86f3b48bfd0ed54a7be2b318d41"
+    },
+    {
+      "file": "README.ar.md",
+      "before": "7abbfe250f873b63b86c22bab1c89a118700e1e0ec5e213df1ac1a90ade58b2a",
+      "after": "132c1fc9e3567e10abf0f320de6c341a68e4bc38a75fad8af5d478034994c3c7"
+    },
+    {
+      "file": "README.md",
+      "before": "ed503bcb20835319736159d82b7ba9448e2c55265c62e15b0900c92c887f309a",
+      "after": "e7c411f4f148d4ffe77d0b52612c45c259a9050ff05f9fb4a81dcb929a5c9d76"
+    },
+    {
+      "file": "crates/core/src/engine/queue.rs",
+      "before": null,
+      "after": "b4f468003f61319543b0ab991033785f8c2f11bacdc51b915f4da017f3d1908f"
+    },
+    {
+      "file": "crates/gui/src/queue/approval.rs",
+      "before": null,
+      "after": "9ec95cfdeaed5662e77855d6fc456668ec2e2fe5bbac409cefa17fa5a9126667"
+    },
+    {
+      "file": "lab/ntfs/p12_queue.py",
+      "before": null,
+      "after": "b243ab8b856b567f8989b006d0ad57fa2978bcca6f7ca1c491a20229a69e90e1"
+    }
+  ]
+}

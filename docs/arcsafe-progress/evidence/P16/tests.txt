@@ -1,0 +1,71 @@
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.559s
+
+OK
+exit=0
+repeat=1
+test_full_release_verifies_exes_before_build_and_msi_before_final_hashes (__main__.SigningTests.test_full_release_verifies_exes_before_build_and_msi_before_final_hashes) ... ok
+test_packaged_files_and_manifest_come_from_verified_copies (__main__.SigningTests.test_packaged_files_and_manifest_come_from_verified_copies) ... ok
+test_signing_errors_verification_errors_and_warnings_publish_nothing (__main__.SigningTests.test_signing_errors_verification_errors_and_warnings_publish_nothing) ... ok
+test_unsigned_full_release_never_calls_signtool (__main__.SigningTests.test_unsigned_full_release_never_calls_signtool) ... ok
+test_unsigned_portable_never_calls_external_tools (__main__.SigningTests.test_unsigned_portable_never_calls_external_tools) ... ok
+test_warning_for_gui_timestamp_preserves_existing_package (__main__.SigningTests.test_warning_for_gui_timestamp_preserves_existing_package) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.569s
+
+OK
+exit=0
+repeat=2
+test_full_release_verifies_exes_before_build_and_msi_before_final_hashes (__main__.SigningTests.test_full_release_verifies_exes_before_build_and_msi_before_final_hashes) ... ok
+test_packaged_files_and_manifest_come_from_verified_copies (__main__.SigningTests.test_packaged_files_and_manifest_come_from_verified_copies) ... ok
+test_signing_errors_verification_errors_and_warnings_publish_nothing (__main__.SigningTests.test_signing_errors_verification_errors_and_warnings_publish_nothing) ... ok
+test_unsigned_full_release_never_calls_signtool (__main__.SigningTests.test_unsigned_full_release_never_calls_signtool) ... ok
+test_unsigned_portable_never_calls_external_tools (__main__.SigningTests.test_unsigned_portable_never_calls_external_tools) ... ok
+test_warning_for_gui_timestamp_preserves_existing_package (__main__.SigningTests.test_warning_for_gui_timestamp_preserves_existing_package) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.567s
+
+OK
+exit=0
+repeat=3
+test_full_release_verifies_exes_before_build_and_msi_before_final_hashes (__main__.SigningTests.test_full_release_verifies_exes_before_build_and_msi_before_final_hashes) ... ok
+test_packaged_files_and_manifest_come_from_verified_copies (__main__.SigningTests.test_packaged_files_and_manifest_come_from_verified_copies) ... ok
+test_signing_errors_verification_errors_and_warnings_publish_nothing (__main__.SigningTests.test_signing_errors_verification_errors_and_warnings_publish_nothing) ... ok
+test_unsigned_full_release_never_calls_signtool (__main__.SigningTests.test_unsigned_full_release_never_calls_signtool) ... ok
+test_unsigned_portable_never_calls_external_tools (__main__.SigningTests.test_unsigned_portable_never_calls_external_tools) ... ok
+test_warning_for_gui_timestamp_preserves_existing_package (__main__.SigningTests.test_warning_for_gui_timestamp_preserves_existing_package) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.590s
+
+OK
+exit=0
+repeat=4
+test_full_release_verifies_exes_before_build_and_msi_before_final_hashes (__main__.SigningTests.test_full_release_verifies_exes_before_build_and_msi_before_final_hashes) ... ok
+test_packaged_files_and_manifest_come_from_verified_copies (__main__.SigningTests.test_packaged_files_and_manifest_come_from_verified_copies) ... ok
+test_signing_errors_verification_errors_and_warnings_publish_nothing (__main__.SigningTests.test_signing_errors_verification_errors_and_warnings_publish_nothing) ... ok
+test_unsigned_full_release_never_calls_signtool (__main__.SigningTests.test_unsigned_full_release_never_calls_signtool) ... ok
+test_unsigned_portable_never_calls_external_tools (__main__.SigningTests.test_unsigned_portable_never_calls_external_tools) ... ok
+test_warning_for_gui_timestamp_preserves_existing_package (__main__.SigningTests.test_warning_for_gui_timestamp_preserves_existing_package) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.552s
+
+OK
+exit=0
+repeat=5
+test_full_release_verifies_exes_before_build_and_msi_before_final_hashes (__main__.SigningTests.test_full_release_verifies_exes_before_build_and_msi_before_final_hashes) ... ok
+test_packaged_files_and_manifest_come_from_verified_copies (__main__.SigningTests.test_packaged_files_and_manifest_come_from_verified_copies) ... ok
+test_signing_errors_verification_errors_and_warnings_publish_nothing (__main__.SigningTests.test_signing_errors_verification_errors_and_warnings_publish_nothing) ... ok
+test_unsigned_full_release_never_calls_signtool (__main__.SigningTests.test_unsigned_full_release_never_calls_signtool) ... ok
+test_unsigned_portable_never_calls_external_tools (__main__.SigningTests.test_unsigned_portable_never_calls_external_tools) ... ok
+test_warning_for_gui_timestamp_preserves_existing_package (__main__.SigningTests.test_warning_for_gui_timestamp_preserves_existing_package) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.579s
+
+OK
+exit=0

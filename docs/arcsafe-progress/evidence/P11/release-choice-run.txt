@@ -1,0 +1,1 @@
+python -B -X utf8 lab/performance/p09_release_choice.py --binary target/release/arcsafe.exe --older target/p09/before/arcsafe.exe --work target/p11 --output docs/arcsafe-progress/evidence/P11/release-choice.json

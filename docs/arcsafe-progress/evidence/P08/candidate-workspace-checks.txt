@@ -1,0 +1,4 @@
+cargo +stable fmt --all --check | exit 0 | 0.85s
+cargo +stable clippy --locked --workspace --all-targets --keep-going -- -D warnings | exit 0 | 8.39s
+cargo +stable test --locked --workspace -- --test-threads=1 | exit 0 | 188.07s
+cargo +stable build --release --locked -p arcsafe-cli | exit 0 | 0.60s

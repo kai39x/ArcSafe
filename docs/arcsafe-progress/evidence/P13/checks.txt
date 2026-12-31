@@ -1,0 +1,7 @@
+fmt exit=0
+clippy exit=0
+solid tests exit=0
+build exit=0
+workspace tests exit=0
+final model exit=0
+repeat model exit=0

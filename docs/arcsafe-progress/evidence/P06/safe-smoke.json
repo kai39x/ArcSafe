@@ -1,0 +1,45 @@
+{
+  "cli_version": "ArcSafe 1.0.0",
+  "cli_sha256": "1663aef14fb885a9e4ec7c40701679eb11b2337eeab1b513037ceffe38cabc83",
+  "command": [
+    "extract",
+    "sample.zip",
+    "-o",
+    "out",
+    "--journal",
+    "safe.journal"
+  ],
+  "exit_code": 0,
+  "extract_elapsed_seconds": 0.53,
+  "journal": {
+    "mode": "Safe",
+    "completed": 2,
+    "released_bytes": 0,
+    "done": true
+  },
+  "source": {
+    "bytes": 33022,
+    "sha256_before": "f83c0b07de8303b349e35e22e92f727bdf8751492620f3ed967d1a180e30adbb",
+    "sha256_after": "f83c0b07de8303b349e35e22e92f727bdf8751492620f3ed967d1a180e30adbb"
+  },
+  "expected": {
+    "readme.txt": {
+      "bytes": 30,
+      "sha256": "5a8d77db555380aca1d40df3d6dd76e8bb8436601f6e652b36a0a4ecdba3a568"
+    },
+    "nested/data.bin": {
+      "bytes": 32768,
+      "sha256": "e11360251d1173650cdcd20f111d8f1ca2e412f572e8b36a4dc067121c1799b8"
+    }
+  },
+  "extracted": {
+    "nested/data.bin": {
+      "bytes": 32768,
+      "sha256": "e11360251d1173650cdcd20f111d8f1ca2e412f572e8b36a4dc067121c1799b8"
+    },
+    "readme.txt": {
+      "bytes": 30,
+      "sha256": "5a8d77db555380aca1d40df3d6dd76e8bb8436601f6e652b36a0a4ecdba3a568"
+    }
+  }
+}

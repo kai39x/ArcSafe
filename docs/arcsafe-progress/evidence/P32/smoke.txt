@@ -1,0 +1,10 @@
+stored.zip: Safe, NTFS Max-Space, refusal checks and resume passed
+forced-zip64.zip: Safe, NTFS Max-Space, refusal checks and resume passed
+split-zip: Safe, confirmation, NTFS release and verified journal passed
+split-zip64: Safe, confirmation, NTFS release and verified journal passed
+disk-zip: Safe, confirmation, NTFS release and verified journal passed
+disk-zip64: Safe, confirmation, NTFS release and verified journal passed
+Plain TAR on NTFS, payload fingerprints and extended header refusal passed
+ZIP64 Max-Space shortfall rejected before creating output or journal
+Safe keep-free budgeting and source preservation passed
+SHA-256 and SFV preflight, Safe preservation, Max-Space refusal and verified release passed

@@ -1,0 +1,578 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "free_bytes": 417760985088,
+  "cli": "arcsafe 1.0.0",
+  "cli_sha256": "b089c77a79a1406ab91afe5e441f3b25e6c86c5f4abeb5c1d50e8d068910c9fb",
+  "seven": "7-Zip 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06",
+  "seven_sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+  "seed": 1313,
+  "cases": [
+    {
+      "case": "boundary",
+      "flags": [
+        "-t7z",
+        "-m0=LZMA2:d=1m:c=6m",
+        "-mmt=2",
+        "-mx=1",
+        "-ms=on",
+        "-mhc=off",
+        "-mtm=off",
+        "-mta=off",
+        "-mtc=off"
+      ],
+      "source_sha256": "7a14371eed9d983f9edbf1c1f00e8b5c4be42e69d5a02aa0a399c51c0fcc78c1",
+      "source_unchanged": true,
+      "method": "LZMA2:20",
+      "packed_end": 9581333,
+      "current": {
+        "plan_ns": 647220200,
+        "safe_ns": 524088200,
+        "verified_intervals": 3,
+        "fallback_blocks": 0,
+        "safe_and_7zip_match": true
+      },
+      "member_sizes": [
+        6291456,
+        6291456,
+        6291456
+      ],
+      "members_sha256": {
+        "a.bin": "1e31dd7f0e299e1578b7f34721d9e863bb269dcbd43b4d70bd1e64eee0556c98",
+        "b.bin": "c3c4f7d981ee83cca8d0e1e5b51085ce14ba32b8bfcb22f6ebc0a0441907d99e",
+        "c.bin": "95a80961c71594f69952e43abe77d6906f8356261f0934cbfbfd784c898e83be"
+      },
+      "reference_sha256": "a8e74417a0c5549ec8f32da96701104b873d02671250e284fc7e6bb91d0d7656",
+      "packet_counts": {
+        "0xe1": 3,
+        "0x81": 192
+      },
+      "candidates": [
+        [
+          32,
+          0
+        ],
+        [
+          3193773,
+          6291456
+        ],
+        [
+          6387445,
+          12582912
+        ]
+      ],
+      "scan_ns": 199000,
+      "proof_ns": 475249800,
+      "full_raw_decode_ns": 453845400,
+      "decision": "verified",
+      "negative_checks": {},
+      "resumes": [
+        {
+          "state": {
+            "version": "lab-p13-1",
+            "method": "LZMA2",
+            "dictionary": 1048576,
+            "block": 0,
+            "offset": 3193773,
+            "end": 9581333,
+            "decoded": 6291456,
+            "total": 18874368,
+            "control": "0xe1",
+            "member": 1,
+            "prefix_size": 0,
+            "prefix_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "completed_sha256": "1e31dd7f0e299e1578b7f34721d9e863bb269dcbd43b4d70bd1e64eee0556c98",
+            "lengths": [
+              9581451
+            ],
+            "input_sha256": "018c28f8135044c683154015356eae2e1dcce35833a81b7a344d7c255cc67ffe",
+            "output_sha256": "01baa122eba88b8f8cf1db214ca926920f3d73bac3b884ecec6532fd561379cd"
+          },
+          "reads": [
+            [
+              1,
+              3193773,
+              9581333
+            ]
+          ],
+          "worker_stopped": true,
+          "rejected": {},
+          "resume_ns": 353829400,
+          "result_sha256": "a8e74417a0c5549ec8f32da96701104b873d02671250e284fc7e6bb91d0d7656",
+          "matched": true
+        },
+        {
+          "state": {
+            "version": "lab-p13-1",
+            "method": "LZMA2",
+            "dictionary": 1048576,
+            "block": 0,
+            "offset": 6387445,
+            "end": 9581333,
+            "decoded": 12582912,
+            "total": 18874368,
+            "control": "0xe1",
+            "member": 2,
+            "prefix_size": 0,
+            "prefix_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "completed_sha256": "b211174fca0f3189e128f900734774cc00b5e6e0e5f532e22d3157a05c79ec09",
+            "lengths": [
+              9581451
+            ],
+            "input_sha256": "a3538064600269b4c87136f8615576bf4c8ac9acec0ad3d75ec374fe96f4bdc8",
+            "output_sha256": "95a80961c71594f69952e43abe77d6906f8356261f0934cbfbfd784c898e83be"
+          },
+          "reads": [
+            [
+              1,
+              6387445,
+              9581333
+            ]
+          ],
+          "worker_stopped": true,
+          "rejected": {},
+          "resume_ns": 203890200,
+          "result_sha256": "a8e74417a0c5549ec8f32da96701104b873d02671250e284fc7e6bb91d0d7656",
+          "matched": true
+        }
+      ],
+      "current_payload_model": 14811136,
+      "trial_payload_model": 14811136
+    },
+    {
+      "case": "inside",
+      "flags": [
+        "-t7z",
+        "-m0=LZMA2:d=1m:c=6m",
+        "-mmt=2",
+        "-mx=1",
+        "-ms=on",
+        "-mhc=off",
+        "-mtm=off",
+        "-mta=off",
+        "-mtc=off"
+      ],
+      "source_sha256": "5abff881199ad232356c8eba7336f90b681f083e93b7c19bc9eef95a5f8b6215",
+      "source_unchanged": true,
+      "method": "LZMA2:20",
+      "packed_end": 9581333,
+      "current": {
+        "plan_ns": 17098600,
+        "safe_ns": 375927300,
+        "verified_intervals": 0,
+        "fallback_blocks": 1,
+        "safe_and_7zip_match": true
+      },
+      "member_sizes": [
+        2097152,
+        14680064,
+        2097152
+      ],
+      "members_sha256": {
+        "a.bin": "3b4b7302ca8a83233bfef016294a268de2a1c8d9cab0a506062ff72fa8a0a61a",
+        "b.bin": "49746046b13551cc94ccc50a372b47f592a777efc56290add1912a9ad3adc202",
+        "c.bin": "bcf92ef679f03bb20723c320cca789e7f4f74b4492275bd28ec53e237070d65d"
+      },
+      "reference_sha256": "a8e74417a0c5549ec8f32da96701104b873d02671250e284fc7e6bb91d0d7656",
+      "packet_counts": {
+        "0xe1": 3,
+        "0x81": 192
+      },
+      "candidates": [
+        [
+          32,
+          0
+        ],
+        [
+          3193773,
+          6291456
+        ],
+        [
+          6387445,
+          12582912
+        ]
+      ],
+      "scan_ns": 240400,
+      "proof_ns": 452909100,
+      "full_raw_decode_ns": 450368700,
+      "decision": "verified",
+      "negative_checks": {
+        "truncated": "Packet exceeds block",
+        "bad_control": "Bad packet",
+        "bad_payload": "Corrupt input data",
+        "dependent_packet": "fresh decoder rejected"
+      },
+      "resumes": [
+        {
+          "state": {
+            "version": "lab-p13-1",
+            "method": "LZMA2",
+            "dictionary": 1048576,
+            "block": 0,
+            "offset": 3193773,
+            "end": 9581333,
+            "decoded": 6291456,
+            "total": 18874368,
+            "control": "0xe1",
+            "member": 1,
+            "prefix_size": 4194304,
+            "prefix_sha256": "06aef198c78663e6975aef5e07de4855a21d535f1ad303b58be003ae2c080a5d",
+            "completed_sha256": "3b4b7302ca8a83233bfef016294a268de2a1c8d9cab0a506062ff72fa8a0a61a",
+            "lengths": [
+              9581451
+            ],
+            "input_sha256": "018c28f8135044c683154015356eae2e1dcce35833a81b7a344d7c255cc67ffe",
+            "output_sha256": "01baa122eba88b8f8cf1db214ca926920f3d73bac3b884ecec6532fd561379cd"
+          },
+          "reads": [
+            [
+              1,
+              3193773,
+              9581333
+            ]
+          ],
+          "worker_stopped": true,
+          "rejected": {},
+          "resume_ns": 355642300,
+          "result_sha256": "a8e74417a0c5549ec8f32da96701104b873d02671250e284fc7e6bb91d0d7656",
+          "matched": true
+        },
+        {
+          "state": {
+            "version": "lab-p13-1",
+            "method": "LZMA2",
+            "dictionary": 1048576,
+            "block": 0,
+            "offset": 6387445,
+            "end": 9581333,
+            "decoded": 12582912,
+            "total": 18874368,
+            "control": "0xe1",
+            "member": 1,
+            "prefix_size": 10485760,
+            "prefix_sha256": "df10a7cb62da9486e7cdf83d8264ccd38b8974673f2bedadb3906480b42587a7",
+            "completed_sha256": "3b4b7302ca8a83233bfef016294a268de2a1c8d9cab0a506062ff72fa8a0a61a",
+            "lengths": [
+              9581451
+            ],
+            "input_sha256": "a3538064600269b4c87136f8615576bf4c8ac9acec0ad3d75ec374fe96f4bdc8",
+            "output_sha256": "95a80961c71594f69952e43abe77d6906f8356261f0934cbfbfd784c898e83be"
+          },
+          "reads": [
+            [
+              1,
+              6387445,
+              9581333
+            ]
+          ],
+          "worker_stopped": true,
+          "rejected": {},
+          "resume_ns": 201081400,
+          "result_sha256": "a8e74417a0c5549ec8f32da96701104b873d02671250e284fc7e6bb91d0d7656",
+          "matched": true
+        },
+        {
+          "state": {
+            "version": "lab-p13-1",
+            "method": "LZMA2",
+            "dictionary": 1048576,
+            "block": 0,
+            "offset": 3193773,
+            "end": 9581333,
+            "decoded": 6291456,
+            "total": 18874368,
+            "control": "0xe1",
+            "member": 1,
+            "prefix_size": 4194304,
+            "prefix_sha256": "06aef198c78663e6975aef5e07de4855a21d535f1ad303b58be003ae2c080a5d",
+            "completed_sha256": "3b4b7302ca8a83233bfef016294a268de2a1c8d9cab0a506062ff72fa8a0a61a",
+            "lengths": [
+              3193775,
+              6387676
+            ],
+            "input_sha256": "018c28f8135044c683154015356eae2e1dcce35833a81b7a344d7c255cc67ffe",
+            "output_sha256": "01baa122eba88b8f8cf1db214ca926920f3d73bac3b884ecec6532fd561379cd"
+          },
+          "reads": [
+            [
+              1,
+              3193773,
+              3193775
+            ],
+            [
+              2,
+              0,
+              6387558
+            ]
+          ],
+          "worker_stopped": true,
+          "rejected": {
+            "bit_flip": "Staged prefix changed",
+            "short": "Staged prefix changed",
+            "extra_tail": "Staged prefix changed",
+            "absent": "Missing volume",
+            "replacement": "Packed suffix changed",
+            "offset": "Checkpoint changed"
+          },
+          "resume_ns": 366249200,
+          "result_sha256": "a8e74417a0c5549ec8f32da96701104b873d02671250e284fc7e6bb91d0d7656",
+          "matched": true
+        }
+      ],
+      "current_payload_model": 18874368,
+      "trial_payload_model": 14811136
+    },
+    {
+      "case": "none",
+      "flags": [
+        "-t7z",
+        "-m0=LZMA2:d=1m",
+        "-mmt=1",
+        "-mx=1",
+        "-ms=on",
+        "-mhc=off",
+        "-mtm=off",
+        "-mta=off",
+        "-mtc=off"
+      ],
+      "source_sha256": "2653814bac96a3a1ca4df45b5a0b5616054a52881ff29525a0b0d2bc2f51fed5",
+      "source_unchanged": true,
+      "method": "LZMA2:20",
+      "packed_end": 9581085,
+      "current": {
+        "plan_ns": 14730300,
+        "safe_ns": 384268600,
+        "verified_intervals": 0,
+        "fallback_blocks": 1,
+        "safe_and_7zip_match": true
+      },
+      "member_sizes": [
+        2097152,
+        14680064,
+        2097152
+      ],
+      "members_sha256": {
+        "a.bin": "3b4b7302ca8a83233bfef016294a268de2a1c8d9cab0a506062ff72fa8a0a61a",
+        "b.bin": "49746046b13551cc94ccc50a372b47f592a777efc56290add1912a9ad3adc202",
+        "c.bin": "bcf92ef679f03bb20723c320cca789e7f4f74b4492275bd28ec53e237070d65d"
+      },
+      "reference_sha256": "a8e74417a0c5549ec8f32da96701104b873d02671250e284fc7e6bb91d0d7656",
+      "packet_counts": {
+        "0xe1": 1,
+        "0x81": 194
+      },
+      "candidates": [
+        [
+          32,
+          0
+        ]
+      ],
+      "scan_ns": 179200,
+      "proof_ns": 182000,
+      "full_raw_decode_ns": 449079700,
+      "decision": "no internal dictionary reset",
+      "negative_checks": {},
+      "resumes": [],
+      "current_payload_model": 18874368,
+      "trial_payload_model": 18874368
+    },
+    {
+      "case": "filter",
+      "flags": [
+        "-t7z",
+        "-m0=BCJ",
+        "-m1=LZMA2:d=1m:c=6m",
+        "-mmt=2",
+        "-mx=1",
+        "-ms=on",
+        "-mhc=off",
+        "-mtm=off",
+        "-mta=off",
+        "-mtc=off"
+      ],
+      "source_sha256": "8660592d2ef7cb83ac54ae47aa0a63a5ce401a16ec8de3f4d69d4e3c40c0c9b3",
+      "source_unchanged": true,
+      "method": "LZMA2:20 BCJ",
+      "packed_end": 9584078,
+      "current": {
+        "plan_ns": 14457100,
+        "safe_ns": 394426100,
+        "verified_intervals": 0,
+        "fallback_blocks": 1,
+        "safe_and_7zip_match": true
+      },
+      "member_sizes": [
+        2097152,
+        14680064,
+        2097152
+      ],
+      "members_sha256": {
+        "a.bin": "3b4b7302ca8a83233bfef016294a268de2a1c8d9cab0a506062ff72fa8a0a61a",
+        "b.bin": "49746046b13551cc94ccc50a372b47f592a777efc56290add1912a9ad3adc202",
+        "c.bin": "bcf92ef679f03bb20723c320cca789e7f4f74b4492275bd28ec53e237070d65d"
+      },
+      "reference_sha256": "a8e74417a0c5549ec8f32da96701104b873d02671250e284fc7e6bb91d0d7656",
+      "packet_counts": {
+        "0xe1": 3,
+        "0x81": 192
+      },
+      "candidates": [
+        [
+          32,
+          0
+        ],
+        [
+          3194737,
+          6291456
+        ],
+        [
+          6389273,
+          12582912
+        ]
+      ],
+      "scan_ns": 188800,
+      "proof_ns": 600,
+      "full_raw_decode_ns": null,
+      "decision": "unsupported coder chain or dictionary",
+      "negative_checks": {
+        "ignoring_bcj": "suffix bytes differ"
+      },
+      "resumes": [],
+      "current_payload_model": 18874368,
+      "trial_payload_model": 18874368
+    },
+    {
+      "case": "raw",
+      "flags": [
+        "-t7z",
+        "-m0=LZMA2:d=1m:c=6m",
+        "-mmt=2",
+        "-mx=1",
+        "-ms=on",
+        "-mhc=off",
+        "-mtm=off",
+        "-mta=off",
+        "-mtc=off"
+      ],
+      "source_sha256": "ca38b9257fb347889e88d76f1a0f5ad7f925334bfce98eb1224aa3f5a0de1ce9",
+      "source_unchanged": true,
+      "method": "LZMA2:20",
+      "packed_end": 18875571,
+      "current": {
+        "plan_ns": 14683800,
+        "safe_ns": 103742500,
+        "verified_intervals": 0,
+        "fallback_blocks": 1,
+        "safe_and_7zip_match": true
+      },
+      "member_sizes": [
+        2097152,
+        14680064,
+        2097152
+      ],
+      "members_sha256": {
+        "a.bin": "fcf07ceedd6ee042c2bf91e25d7faf00eaace35aa19c077947ed28c3a1429279",
+        "b.bin": "03657ceb58d80260c2244ad82733f0aa53d8d351fe7215ab96d8d8be77c3299e",
+        "c.bin": "8dc34cf05390b30330e579e3db9e5ccbe3e1d088824c516a2513b897b8216b79"
+      },
+      "reference_sha256": "e14f6e0b542e4895389b60f8a7acc0f686e1959de7a569ffc128559fc94df91d",
+      "packet_counts": {
+        "0x1": 3,
+        "0x2": 387
+      },
+      "candidates": [
+        [
+          32,
+          0
+        ],
+        [
+          6291878,
+          6291456
+        ],
+        [
+          12583724,
+          12582912
+        ]
+      ],
+      "scan_ns": 258500,
+      "proof_ns": 27467800,
+      "full_raw_decode_ns": 14685000,
+      "decision": "verified",
+      "negative_checks": {
+        "wrong_output": "Independent bytes differ"
+      },
+      "resumes": [
+        {
+          "state": {
+            "version": "lab-p13-1",
+            "method": "LZMA2",
+            "dictionary": 1048576,
+            "block": 0,
+            "offset": 6291878,
+            "end": 18875571,
+            "decoded": 6291456,
+            "total": 18874368,
+            "control": "0x1",
+            "member": 1,
+            "prefix_size": 4194304,
+            "prefix_sha256": "bb86bbb7a673ce9c8bd0a10e990f2bfad83370cbcc6bde11d68b1f169071aaf4",
+            "completed_sha256": "fcf07ceedd6ee042c2bf91e25d7faf00eaace35aa19c077947ed28c3a1429279",
+            "lengths": [
+              18875689
+            ],
+            "input_sha256": "788308bd22151d1d831ec926aaced8cf20389082e7b820b78c52851d0d4dd431",
+            "output_sha256": "f4e7a47b0755b825469714f21e12ad7474a80823583fd07b4d9e4a36c837a532"
+          },
+          "reads": [
+            [
+              1,
+              6291878,
+              18875571
+            ]
+          ],
+          "worker_stopped": true,
+          "rejected": {},
+          "resume_ns": 88266700,
+          "result_sha256": "e14f6e0b542e4895389b60f8a7acc0f686e1959de7a569ffc128559fc94df91d",
+          "matched": true
+        },
+        {
+          "state": {
+            "version": "lab-p13-1",
+            "method": "LZMA2",
+            "dictionary": 1048576,
+            "block": 0,
+            "offset": 12583724,
+            "end": 18875571,
+            "decoded": 12582912,
+            "total": 18874368,
+            "control": "0x1",
+            "member": 1,
+            "prefix_size": 10485760,
+            "prefix_sha256": "0d0be1d5b50e1bdad9573caaacd776a782b2d8e9582d8254d869935d02cd4ae9",
+            "completed_sha256": "fcf07ceedd6ee042c2bf91e25d7faf00eaace35aa19c077947ed28c3a1429279",
+            "lengths": [
+              18875689
+            ],
+            "input_sha256": "a58eb4107cda363dc1266fd0f5f87861cea5a4f2fe5681f7f0b1ccf890db309f",
+            "output_sha256": "90942d4e9a9822c3d316f3793346d0edb206e693fe10f888ce913829f020f2fc"
+          },
+          "reads": [
+            [
+              1,
+              12583724,
+              18875571
+            ]
+          ],
+          "worker_stopped": true,
+          "rejected": {},
+          "resume_ns": 66952900,
+          "result_sha256": "e14f6e0b542e4895389b60f8a7acc0f686e1959de7a569ffc128559fc94df91d",
+          "matched": true
+        }
+      ],
+      "current_payload_model": 18874368,
+      "trial_payload_model": 8519680
+    }
+  ]
+}

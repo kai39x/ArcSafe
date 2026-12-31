@@ -110,7 +110,14 @@ pub(crate) fn inspect(file: &File) -> io::Result<FilesystemCapabilities> {
         .take_while(|&&c| c != 0)
         .map(|&c| c as u8)
         .collect();
-    let mut caps = FilesystemCapabilities::unknown(String::from_utf8_lossy(&name).into_owned());
+    Ok(macos_capabilities(
+        String::from_utf8_lossy(&name).into_owned(),
+    ))
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn macos_capabilities(name: String) -> FilesystemCapabilities {
+    let mut caps = FilesystemCapabilities::unknown(name);
     match caps.name.as_str() {
         "apfs" => {
             caps.sparse_files = Some(true);
@@ -127,7 +134,7 @@ pub(crate) fn inspect(file: &File) -> io::Result<FilesystemCapabilities> {
         }
         _ => {}
     }
-    Ok(caps)
+    caps
 }
 
 #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
@@ -146,6 +153,14 @@ pub(crate) fn at_path(path: &Path) -> anyhow::Result<FilesystemCapabilities> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn apfs_features_do_not_qualify_source_release() {
+        let caps = macos_capabilities("apfs".into());
+        assert_eq!(caps.sparse_files, Some(true));
+        assert_eq!(caps.hard_links, Some(true));
+        assert!(!caps.truncation && !caps.hole_punching && !caps.allocation_credit);
+    }
 
     #[test]
     fn fat_limit_and_release_qualification_are_independent() {

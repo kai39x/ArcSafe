@@ -1,0 +1,53 @@
+diff --git a/crates/core/src/streaming.rs b/crates/core/src/streaming.rs
+index d3128f4..305e4f9 100644
+--- a/crates/core/src/streaming.rs
++++ b/crates/core/src/streaming.rs
+@@ -534,6 +534,9 @@ pub(crate) fn decode(
+     let mut reader = BufReader::with_capacity(128 * 1024, source.take(target.input - start_in));
+     let mut decoder = Decoder::new(dictionary, bits, preceding)?;
+     let mut buffer = vec![0; 128 * 1024];
++    // Keep the same buffer across small Deflate blocks, but never carry
++    // pending output across a verified restart checkpoint.
++    let mut pending = 0;
+     let mut input = start_in;
+     let mut output = start_out;
+     let mut hash = blake3::Hasher::new();
+@@ -541,7 +544,7 @@ pub(crate) fn decode(
+     loop {
+         let input_bytes = reader.fill_buf()?;
+         let step = profile::measure(Stage::DecoderRead, || {
+-            decoder.step(input_bytes, &mut buffer)
++            decoder.step(input_bytes, &mut buffer[pending..])
+         })?;
+         reader.consume(step.consumed);
+         input += step.consumed as u64;
+@@ -550,16 +553,22 @@ pub(crate) fn decode(
+             input <= target.input && output <= target.output,
+             Damage("Deflate checkpoint bounds exceeded")
+         );
+-        let bytes = &buffer[..step.produced];
+-        profile::measure(Stage::VerifyPayload, || hash.update(bytes));
+-        write(bytes)?;
+-        if final_chunk && step.finished
+-            || !final_chunk
+-                && step.boundary
++        pending += step.produced;
++        let reached = if final_chunk {
++            step.finished
++        } else {
++            step.boundary
+                 && input == target.input
+                 && output == target.output
+                 && step.unused_bits == target.bits
+-        {
++        };
++        if pending == buffer.len() || (reached && pending != 0) {
++            let bytes = &buffer[..pending];
++            profile::measure(Stage::VerifyPayload, || hash.update(bytes));
++            write(bytes)?;
++            pending = 0;
++        }
++        if reached {
+             break;
+         }
+         ensure!(!step.finished, Damage("Deflate ended before checkpoint"));

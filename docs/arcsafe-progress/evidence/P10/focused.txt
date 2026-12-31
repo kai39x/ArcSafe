@@ -1,0 +1,13 @@
+   Compiling arcsafe-gui v1.0.0 (<workspace>\crates\gui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.22s
+     Running unittests src\main.rs (target\debug\build\arcsafe-gui/2be2030a90e177a3\out\arcsafe_gui-2be2030a90e177a3.exe)
+
+running 5 tests
+test extract_ui::progress::tests::eta_requires_stable_recent_writes_excluding_the_resume_checkpoint ... ok
+test extract_ui::tests::actual_space_samples_have_distinct_labels_from_the_estimate ... ok
+test extract_ui::tests::decision_shows_fitting_and_refused_plans_at_narrow_width_in_all_languages ... ok
+test extract_ui::tests::progress_hides_eta_while_waiting_verifying_or_paused_and_resamples_on_resume ... ok
+test extract_ui::tests::speed_preference_and_resume_require_explicit_consent_on_generated_ntfs_zip ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 1.21s
+

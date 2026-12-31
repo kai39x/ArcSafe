@@ -1,58 +1,103 @@
+pub(crate) mod volume;
+
 use crate::{bytes, locale::Language};
 use arcsafe_core::{MaxSpaceReport, RefusalKind, SpaceEstimate, SpacePhase, SpaceSimulation};
 use eframe::egui;
 
 pub fn summary(ui: &mut egui::Ui, lang: Language, plan: &arcsafe_core::Preflight) {
-    let values = [
-        (
-            lang.text("Archive size", "حجم الأرشيف"),
-            Some(plan.original_bytes),
+    amount(
+        ui,
+        lang,
+        "Free space at check",
+        "المتاح وقت الفحص",
+        Some(plan.free_bytes),
+    );
+    amount(
+        ui,
+        lang,
+        "Required free space (estimate)",
+        "المساحة الحرة المطلوبة (تقدير)",
+        plan.peak_extra_bytes,
+    );
+    ui.horizontal_wrapped(|ui| {
+        ui.label(lang.text("Lowest projected free space", "أقل مساحة حرة متوقعة"));
+        if let Some(simulation) = &plan.simulation {
+            ui.strong(signed_bytes(simulation.lowest_free_bytes));
+        } else {
+            ui.weak(lang.text("Unavailable", "غير متاح"));
+        }
+    });
+    ui.label(if plan.mode == arcsafe_core::Mode::Safe || !plan.can_start() {
+        lang.text("The original archive stays intact.", "يبقى الأرشيف الأصلي سليمًا.")
+    } else if cfg!(windows) {
+        lang.text(
+            "With your approval, archive data is released during extraction and the archive and its parts are deleted after verification.",
+            "بموافقتك، تُحرّر بيانات الأرشيف أثناء الاستخراج، ويُحذف الأرشيف وأجزاؤه بعد التحقق.",
+        )
+    } else {
+        lang.text(
+            "With your approval, data is permanently removed from the original archive during extraction.",
+            "بموافقتك، تُزال بيانات الأرشيف الأصلي نهائيًا أثناء الاستخراج.",
+        )
+    });
+}
+
+pub fn preference_action(lang: Language, prefer_speed: bool) -> std::borrow::Cow<'static, str> {
+    if prefer_speed {
+        lang.text("Prefer lower space use", "فضّل استخدام مساحة أقل")
+    } else {
+        lang.text("Prefer speed (experimental)", "فضّل السرعة (تجريبي)")
+    }
+}
+
+pub fn preference(ui: &mut egui::Ui, lang: Language, plan: &arcsafe_core::Preflight) {
+    use arcsafe_core::ReleaseRecommendation::*;
+    if !plan.speed_preference_available {
+        return;
+    }
+    let description = match plan.release_recommendation {
+        Some(FewerSpaceChecks) => lang.text(
+            "Speed preference selected streaming for fewer disk-space checks.",
+            "اختار تفضيل السرعة التدفق لتقليل فحوص مساحة القرص.",
         ),
-        (
-            lang.text("Output size", "حجم المخرجات"),
-            Some(plan.output_bytes),
+        Some(LessCheckpointWork) => lang.text(
+            "Speed preference selected truncation for less checkpoint work.",
+            "اختار تفضيل السرعة القص لتقليل عمليات نقاط الاستئناف.",
         ),
-        (
-            lang.text("Free space at check", "المتاح وقت الفحص"),
-            Some(plan.free_bytes),
-        ),
-        (
-            lang.text("Estimated peak extra space", "ذروة المساحة الإضافية المقدرة"),
-            plan.peak_extra_bytes,
-        ),
-        (
-            lang.text("Estimated disk space recovered", "المساحة المتوقع تحريرها"),
-            if plan.mode == arcsafe_core::Mode::Safe {
-                Some(0)
-            } else {
-                plan.estimated_allocated_release
-            },
-        ),
-        (
-            lang.text("Space shortfall", "المساحة الناقصة"),
-            plan.simulation.as_ref().map(|s| s.shortfall_bytes),
-        ),
-    ];
-    let columns = if ui.available_width() < 555.0 { 2 } else { 3 };
-    for group in values.chunks(columns) {
-        ui.columns(columns, |cells| {
-            for (i, (label, value)) in group.iter().enumerate() {
-                let cell = &mut cells[if lang.arabic() { columns - i - 1 } else { i }];
-                egui::Frame::new()
-                    .fill(cell.visuals().extreme_bg_color)
-                    .inner_margin(12)
-                    .corner_radius(10)
-                    .show(cell, |ui| {
-                        ui.set_min_width(ui.available_width());
-                        ui.with_layout(egui::Layout::top_down(lang.align()), |ui| {
-                            ui.spacing_mut().item_spacing.y = 3.0;
-                            ui.weak(label.as_ref());
-                            let amount = value.map(bytes).unwrap_or_else(|| "—".into());
-                            ui.label(egui::RichText::new(amount).size(18.0).strong());
-                        });
-                    });
-            }
-        });
+        _ => return,
+    };
+    ui.label(description);
+    ui.weak(lang.text("Experimental, low confidence", "تجريبي، ثقة منخفضة"));
+}
+
+pub fn observed(
+    ui: &mut egui::Ui,
+    lang: Language,
+    estimate: Option<SpaceEstimate>,
+    sample: Option<arcsafe_core::SpaceSample>,
+) {
+    amount(
+        ui,
+        lang,
+        "Required free space (estimate)",
+        "المساحة الحرة المطلوبة (تقدير)",
+        estimate.and_then(|estimate| estimate.peak_required_bytes),
+    );
+    if let Some(sample) = sample {
+        amount(
+            ui,
+            lang,
+            "Observed peak drop in free space (this attempt)",
+            "أكبر انخفاض مرصود في المساحة الحرة (هذه المحاولة)",
+            Some(sample.observed_peak_extra_bytes),
+        );
+        amount(
+            ui,
+            lang,
+            "Latest free space",
+            "آخر قياس للمساحة الحرة",
+            Some(sample.available_bytes),
+        );
     }
 }
 
@@ -127,7 +172,14 @@ fn chart(ui: &mut egui::Ui, lang: Language, simulation: &SpaceSimulation) {
     );
     let plot = rect.shrink(8.0);
     let y = |free: i128| plot.bottom() - ((free - low) as f32 / span) * plot.height();
-    let x = |step| plot.left() + (step as f32 / end.step.max(1) as f32) * plot.width();
+    let x = |step| {
+        let offset = (step as f32 / end.step.max(1) as f32) * plot.width();
+        if lang.arabic() {
+            plot.right() - offset
+        } else {
+            plot.left() + offset
+        }
+    };
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, 5.0, ui.visuals().faint_bg_color);
     let floor = i128::from(simulation.floor_bytes);
@@ -211,31 +263,33 @@ fn signed_bytes(value: i128) -> String {
     }
 }
 
+pub(super) fn strategy_name(lang: Language, strategy: arcsafe_core::ReleaseStrategy) -> String {
+    use arcsafe_core::ReleaseStrategy::*;
+    let arabic = match strategy {
+        ReverseTruncation => "تقليص الأرشيف من نهايته",
+        SplitVolumes => "تقليص الأجزاء وحذفها عند انتهاء الحاجة إليها",
+        HolePunching => "تحرير مساحة داخل الأرشيف",
+        MemberStreaming => "تحرير مساحة من الملف على دفعات",
+        HybridMemberStreaming => "تحرير الدفعات والملفات المكتملة",
+        SolidStreaming => "تحرير مساحة من كتل الضغط المتصل على دفعات",
+        SplitRarStreaming => {
+            "تحرير مساحة من أرشيف RAR على دفعات وحذف الأجزاء عند انتهاء الحاجة إليها"
+        }
+        CompressedTarGroups => "تحرير مساحة من مجموعات أرشيف TAR المضغوط",
+        AuthenticatedZip => "تحرير مساحة من ملفات ZIP بعد التحقق من أصالتها",
+    };
+    let english = strategy.to_string();
+    lang.text(&english, arabic).into_owned()
+}
+
 pub fn report(
     ui: &mut egui::Ui,
     lang: Language,
     estimate: Option<SpaceEstimate>,
     measured: Option<MaxSpaceReport>,
-    sample: Option<arcsafe_core::SpaceSample>,
 ) {
-    ui.label(egui::RichText::new(lang.text("Max-Space report", "تقرير مساحة Max-Space")).strong());
     if let Some(budget) = estimate.and_then(|value| value.budget) {
-        use arcsafe_core::ReleaseStrategy::*;
-        let arabic = match budget.strategy {
-            ReverseTruncation => "تقليص الأرشيف من نهايته",
-            SplitVolumes => "تقليص الأجزاء وحذفها عند انتهاء الحاجة إليها",
-            HolePunching => "تحرير مساحة داخل الأرشيف",
-            MemberStreaming => "تحرير مساحة من الملف على دفعات",
-            HybridMemberStreaming => "تحرير الدفعات والملفات المكتملة",
-            SolidStreaming => "تحرير مساحة من كتل الضغط المتصل على دفعات",
-            SplitRarStreaming => {
-                "تحرير مساحة من أرشيف RAR على دفعات وحذف الأجزاء عند انتهاء الحاجة إليها"
-            }
-            CompressedTarGroups => "تحرير مساحة من مجموعات أرشيف TAR المضغوط",
-            AuthenticatedZip => "تحرير مساحة من ملفات ZIP بعد التحقق من أصالتها",
-        };
-        let english = budget.strategy.to_string();
-        ui.label(lang.text(&english, arabic));
+        ui.label(strategy_name(lang, budget.strategy));
         for (en, ar, bytes) in [
             (
                 "Disk space occupied by the archive at check",
@@ -277,22 +331,6 @@ pub fn report(
                 Some(initial.saturating_sub(released)),
             );
         }
-    }
-    if let Some(sample) = sample {
-        amount(
-            ui,
-            lang,
-            "Latest free space",
-            "آخر قياس للمساحة الحرة",
-            Some(sample.available_bytes),
-        );
-        amount(
-            ui,
-            lang,
-            "Peak extra disk space used in this attempt",
-            "أقصى مساحة إضافية استُخدمت في هذه المحاولة",
-            Some(sample.observed_peak_extra_bytes),
-        );
     }
     if let Some(choice) = estimate.and_then(|value| value.adaptive) {
         ui.label(if choice.sparse_selected {
@@ -383,7 +421,13 @@ pub fn report(
     }
 }
 
-pub fn refusal(ui: &mut egui::Ui, lang: Language, kind: Option<RefusalKind>, details: &str) {
+pub fn refusal(
+    ui: &mut egui::Ui,
+    lang: Language,
+    kind: Option<RefusalKind>,
+    details: &str,
+    mode: arcsafe_core::Mode,
+) {
     use RefusalKind::*;
     let (en, ar) = match kind {
         Some(SplitArchive) => (
@@ -465,10 +509,14 @@ pub fn refusal(ui: &mut egui::Ui, lang: Language, kind: Option<RefusalKind>, det
     };
     ui.colored_label(
         ui.visuals().error_fg_color,
-        lang.text(
-            "Max-Space cannot continue",
-            "تعذر المتابعة في وضع Max-Space",
-        ),
+        if mode == arcsafe_core::Mode::MaxSpace {
+            lang.text(
+                "Max-Space cannot continue",
+                "تعذر المتابعة في وضع Max-Space",
+            )
+        } else {
+            lang.text("Preflight check failed", "تعذر بدء الاستخراج بعد الفحص")
+        },
     );
     ui.label(lang.text(en, ar));
     if let Some(
@@ -482,18 +530,40 @@ pub fn refusal(ui: &mut egui::Ui, lang: Language, kind: Option<RefusalKind>, det
         },
     ) = kind
     {
-        amount(
-            ui,
-            lang,
-            "Space shortfall",
-            "المساحة الناقصة",
-            Some(required.saturating_sub(available)),
-        );
+        shortfall(ui, lang, available, required);
+        ui.label(if matches!(kind, Some(JournalSpace { .. })) {
+            lang.text(
+                "Free space on the journal volume or choose a different journal location.",
+                "حرّر مساحة على وحدة السجل أو اختر موقعًا آخر للسجل.",
+            )
+        } else if mode == arcsafe_core::Mode::MaxSpace {
+            lang.text(
+                "Free space on the destination volume and check again.",
+                "حرّر مساحة على وحدة الوجهة وأعد الفحص.",
+            )
+        } else {
+            lang.text(
+                "Free space on the destination volume or choose a different destination.",
+                "حرّر مساحة على وحدة الوجهة أو اختر وجهة أخرى.",
+            )
+        });
     }
     crate::locale::technical_details(ui, lang, details);
 }
 
-fn amount(ui: &mut egui::Ui, lang: Language, en: &str, ar: &str, value: Option<u64>) {
+pub(crate) fn shortfall(ui: &mut egui::Ui, lang: Language, available: u64, required: u64) {
+    if required > available {
+        amount(
+            ui,
+            lang,
+            "Additional space needed",
+            "المساحة الإضافية اللازمة",
+            Some(required - available),
+        );
+    }
+}
+
+fn amount(ui: &mut egui::Ui, lang: Language, en: &str, ar: &'static str, value: Option<u64>) {
     ui.horizontal_wrapped(|ui| {
         ui.label(lang.text(en, ar));
         if let Some(value) = value {
@@ -530,7 +600,7 @@ mod tests {
             let _logo = crate::appearance::setup(&context, crate::settings::Theme::Obsidian);
             let rendered = context.run(egui::RawInput::default(), |ctx| {
                 egui::CentralPanel::default().show(ctx, |ui| {
-                    crate::report_ui(ui, Language::English, &report);
+                    super::simulation(ui, Language::English, report.simulation.as_ref());
                 });
             });
             let chart_color = context.style().visuals.hyperlink_color;
@@ -606,11 +676,21 @@ mod tests {
                 });
             });
             let chart_color = context.style().visuals.hyperlink_color;
-            assert_eq!(
-                rendered.shapes.iter().filter(|shape| {
-                    matches!(&shape.shape, egui::Shape::LineSegment { stroke, .. } if stroke.color == chart_color)
-                }).count(),
-                3
+            let segments: Vec<_> = rendered
+                .shapes
+                .iter()
+                .filter_map(|shape| match &shape.shape {
+                    egui::Shape::LineSegment { points, stroke } if stroke.color == chart_color => {
+                        Some(points)
+                    }
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(segments.len(), 3);
+            assert!(
+                segments
+                    .iter()
+                    .all(|[from, to]| (from.x > to.x) == language.arabic())
             );
         }
     }

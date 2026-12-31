@@ -1,0 +1,4 @@
+python -B -X utf8 lab/performance/p02_benchmark.py --baseline lab/performance/baselines/P01/arcsafe.exe --candidate target/release/arcsafe.exe --hatchzip hatchzip --work target/p11 --mode safe --mode max-space --mode smart --output docs/arcsafe-progress/evidence/P11/common-reserve.json
+Running stored
+Running deflate
+Running small-files

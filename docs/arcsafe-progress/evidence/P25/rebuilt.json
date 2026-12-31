@@ -1,0 +1,65 @@
+{
+  "images": [
+    {
+      "file": {
+        "bytes": 14220288,
+        "sha256": "67329ebb615af74ff0ed78abc7ac2918799aaae8ab32e42c0b34d47a91f5062a"
+      },
+      "timestamps": [
+        272,
+        12538004,
+        12538032,
+        12538060
+      ],
+      "guid": 12538384,
+      "normalized": "b7822a4c4cb2e2ad488b15e39b562da345c28b2dcd8b4669747225e3842103f2"
+    },
+    {
+      "file": {
+        "bytes": 14220288,
+        "sha256": "d69335ed53ec1243e122587d75bf2abbb1dc2bb72ecb7ca66c4bbf4f69cfc114"
+      },
+      "timestamps": [
+        272,
+        12538004,
+        12538032,
+        12538060
+      ],
+      "guid": 12538384,
+      "normalized": "b7822a4c4cb2e2ad488b15e39b562da345c28b2dcd8b4669747225e3842103f2"
+    }
+  ],
+  "archive": {
+    "bytes": 100663416,
+    "sha256": "acb10bd9cc8d776d86679a8070fe32eb6ea55de4480c79949a0cdd8064008f73"
+  },
+  "expected": {
+    "payload.bin": {
+      "bytes": 100663296,
+      "sha256": "fd29ac095c00ff44feacfb990799ae437b6c3ff7db112119c47d7405d8884402"
+    }
+  },
+  "smoke": [
+    {
+      "mode": "safe",
+      "returncode": 0,
+      "seconds": 1.20553460001247,
+      "peakWorkingSetBytes": 8048640,
+      "samples": 12,
+      "peakVolumeUsedDeltaBytes": 335822848,
+      "peakAdditionalJobBytes": 100913152,
+      "verified": 1
+    },
+    {
+      "mode": "max-space",
+      "returncode": 0,
+      "seconds": 1.411029700015206,
+      "peakWorkingSetBytes": 8237056,
+      "samples": 21,
+      "peakVolumeUsedDeltaBytes": 19226624,
+      "peakAdditionalJobBytes": 19202048,
+      "released": 99553280,
+      "verified": 1
+    }
+  ]
+}

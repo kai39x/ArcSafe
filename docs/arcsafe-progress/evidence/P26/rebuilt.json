@@ -1,0 +1,65 @@
+{
+  "rebuilt": {
+    "bytes": 14220288,
+    "sha256": "0bed45ccf338d48615d565551091c7677bfeafbe01d5e747423dda6c3a9e96bf"
+  },
+  "archive": {
+    "bytes": 50489306,
+    "sha256": "95f53651104a86337508fbc70c12c9214f3b08333d858a902f4c17b9964ffc44"
+  },
+  "expected": {
+    "payload.bin": {
+      "bytes": 100663296,
+      "sha256": "b4082527f6f2384fe574b2bb792ed447bd809a24b90d538adbc3e28f99458a73"
+    }
+  },
+  "safe": {
+    "cmd": [
+      "extract",
+      "sample.zip",
+      "-o",
+      "out",
+      "--mode",
+      "safe",
+      "--journal",
+      "job.journal",
+      "--keep-free",
+      "268435456",
+      "--workers",
+      "1"
+    ],
+    "returncode": 0,
+    "seconds": 0.9623580999905244,
+    "peakWorkingSetBytes": 7925760,
+    "samples": 10,
+    "peakVolumeUsedDeltaBytes": 101081088,
+    "peakAdditionalJobBytes": 101060608,
+    "verified": 1
+  },
+  "max-space": {
+    "cmd": [
+      "extract",
+      "sample.zip",
+      "-o",
+      "out",
+      "--mode",
+      "max-space",
+      "--journal",
+      "job.journal",
+      "--keep-free",
+      "268435456",
+      "--workers",
+      "1",
+      "--yes",
+      "--stream=16"
+    ],
+    "returncode": 0,
+    "seconds": 1.2264824999729171,
+    "peakWorkingSetBytes": 8212480,
+    "samples": 22,
+    "peakVolumeUsedDeltaBytes": 60366848,
+    "peakAdditionalJobBytes": 60338176,
+    "released": 49246208,
+    "verified": 1
+  }
+}

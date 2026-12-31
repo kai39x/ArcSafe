@@ -1,0 +1,3 @@
+default {'ok': 120, 'refused': 0, 'failed': 0, 'preserved': 75, 'released': 45}
+common-reserve {'ok': 120, 'refused': 0, 'failed': 0, 'preserved': 75, 'released': 45}
+zip64-10g {'ok': 15, 'refused': 0, 'failed': 0, 'preserved': 0, 'released': 15}

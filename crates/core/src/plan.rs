@@ -1,7 +1,10 @@
 use crate::{
-    Refusal, RefusalKind, SevenBlockSpace, SpaceEstimate, SpacePhase, SpaceSimulation, fsops,
+    Refusal, RefusalKind, ReleaseRecommendation, SevenBlockSpace, SpaceEstimate, SpacePhase,
+    SpaceSimulation, fsops,
+    profile::{self, Stage},
     simulation::Trace,
     split::{Manifest, NtfsPartId, PartStamp, Volumes, cut_disabled},
+    streaming::DeflateProof,
 };
 use anyhow::{Context, Result, bail, ensure};
 use arcsafe_formats::{Check, Entry, Extent, Format, Inspection};
@@ -89,6 +92,9 @@ pub struct ExtractionOptions {
     /// Compare the qualified release profiles before opening a destructive job.
     #[serde(skip)]
     pub auto_max_space: bool,
+    /// Prefer less extraction work when comparing qualified plans that fit.
+    #[serde(skip)]
+    pub prefer_speed: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub wait_for_space: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -113,6 +119,7 @@ impl Default for ExtractionOptions {
             adaptive: false,
             limit_streaming_peak: false,
             auto_max_space: false,
+            prefer_speed: false,
             wait_for_space: false,
             rar_split: false,
             encrypted_zip: false,
@@ -172,6 +179,16 @@ impl ExtractionOptions {
             "Adaptive release requires Max-Space mode"
         );
         ensure!(
+            !self.prefer_speed
+                || (mode == Mode::MaxSpace
+                    && (self.auto_max_space || self.adaptive)
+                    && !self.game
+                    && !self.hole_punch
+                    && !self.rar_split
+                    && !self.encrypted_zip),
+            "The experimental speed preference requires Max-Space strategy comparison"
+        );
+        ensure!(
             !self.limit_streaming_peak || self.adaptive,
             "Streaming peak limits require an adaptive release plan"
         );
@@ -196,16 +213,27 @@ impl ExtractionOptions {
     }
 
     pub(crate) fn check_keep_free(self, directory: &Path, bytes: u64, journal: bool) -> Result<()> {
+        self.check_keep_free_with(bytes, journal, || {
+            let stats = fs2::statvfs(directory)?;
+            Ok((stats.available_space(), stats.allocation_granularity()))
+        })
+    }
+
+    pub(crate) fn check_keep_free_with(
+        self,
+        bytes: u64,
+        journal: bool,
+        query: impl FnOnce() -> std::io::Result<(u64, u64)>,
+    ) -> Result<()> {
         if self.extra_reserve_bytes == 0 {
             return Ok(());
         }
-        let stats = fs2::statvfs(directory)?;
-        let unit = stats.allocation_granularity().max(512);
+        let (available, unit) = profile::measure(Stage::SpaceCheck, query)?;
+        let unit = unit.max(512);
         let required = round_up(bytes, unit)?
             .checked_add(unit)
             .and_then(|allocation| allocation.checked_add(self.extra_reserve_bytes))
             .context("Keep-free requirement overflow")?;
-        let available = stats.available_space();
         ensure!(
             available >= required,
             Refusal::new(
@@ -252,6 +280,9 @@ pub struct Preflight {
     pub largest_seven_block: Option<SevenBlockSpace>,
     pub(crate) adaptive_estimate: Option<crate::report::AdaptiveEstimate>,
     pub(crate) budget: Option<crate::SpaceBudget>,
+    pub release_recommendation: Option<ReleaseRecommendation>,
+    /// Both Max-Space strategies fit and the experimental timing model can rank them.
+    pub speed_preference_available: bool,
     pub smart: Option<crate::smart::Decision>,
     pub simulation: Option<SpaceSimulation>,
     pub refusal: Option<String>,
@@ -265,7 +296,14 @@ pub struct Preflight {
     pub(crate) destinations: BTreeMap<usize, Destination>,
     pub(crate) source_checks: Option<crate::checksum::Checks>,
     pub(crate) stream_chunks: BTreeMap<usize, Vec<crate::streaming::Chunk>>,
+    deflate_review: Option<DeflateReview>,
     pub(crate) solid_segments: Vec<crate::solid::Segment>,
+}
+
+#[derive(Clone, Debug)]
+struct DeflateReview {
+    source: NtfsPartId,
+    proofs: BTreeMap<usize, DeflateProof>,
 }
 
 impl Preflight {
@@ -807,6 +845,7 @@ fn plan_with_selection(
     parts: &[PathBuf],
     password: Option<&[u8]>,
 ) -> Result<Preflight> {
+    let _timing = profile::span(Stage::InitialPreflight);
     let paths = paths_with_options(req, options)?;
     ensure!(
         parts.is_empty() || !options.archive_parent,
@@ -818,6 +857,7 @@ fn plan_with_selection(
         Some(Volumes::open_explicit_rar(&paths.0, parts)?)
     };
     let automatic = std::mem::take(&mut options.auto_max_space);
+    let prefer_speed = std::mem::take(&mut options.prefer_speed);
     if automatic
         && cfg!(all(windows, feature = "windows-ntfs-rar"))
         && !options.hole_punch
@@ -852,7 +892,11 @@ fn plan_with_selection(
         selection.clone(),
         options,
         password,
+        None,
     )?;
+    let mut sparse = None;
+    let mut legacy_sparse_selected = false;
+    let mut compare_peaks = false;
     if automatic
         && cfg!(all(windows, feature = "windows-ntfs"))
         && report.inspection.format == Format::Zip
@@ -875,6 +919,7 @@ fn plan_with_selection(
                 ..options
             },
             password,
+            None,
         )?;
     } else if (automatic || options.adaptive)
         && !options.hole_punch
@@ -882,7 +927,6 @@ fn plan_with_selection(
         && !options.encrypted_zip
     {
         let truncation_required = report.peak_extra_bytes;
-        let mut sparse_required = None;
         let format = report.inspection.format;
         let compressed_tar = automatic && format.compressed_tar();
         let single_compressed = automatic && format.single_compressed();
@@ -919,28 +963,39 @@ fn plan_with_selection(
                     ..options
                 },
                 password,
+                None,
             )?;
-            sparse_required = candidate.peak_extra_bytes;
-            if (candidate.refusal.is_none()
+            legacy_sparse_selected = ((candidate.refusal.is_none()
                 || matches!(
                     candidate.refusal_kind,
                     Some(RefusalKind::OutputSpace { .. })
                 ))
-                && sparse_required.is_some_and(|s| truncation_required.is_none_or(|t| s < t))
-            {
-                report = candidate;
-            } else if truncation_required.is_none() && (compressed_tar || single_compressed) {
+                && candidate.peak_extra_bytes.is_some_and(|s| truncation_required.is_none_or(|t| s < t)))
                 // Only the sparse profile can diagnose these formats' release layout.
-                report = candidate;
-            }
+                || (truncation_required.is_none() && (compressed_tar || single_compressed));
+            sparse = Some(candidate);
         }
-        if options.adaptive || sparse_required.is_some() {
-            report.adaptive_estimate = Some(crate::report::AdaptiveEstimate {
-                truncation_required,
-                sparse_required,
-                sparse_selected: report.options.hole_punch,
-            });
-        }
+        compare_peaks = true;
+    }
+    let truncation_required = report.peak_extra_bytes;
+    let sparse_required = sparse
+        .as_ref()
+        .and_then(|candidate| candidate.peak_extra_bytes);
+    let speed_preference_available = sparse.as_ref().is_some_and(|candidate| {
+        crate::release_choice::speed_preference_available(&report, candidate)
+    });
+    if prefer_speed {
+        report = crate::release_choice::prefer_speed(report, sparse, legacy_sparse_selected);
+    } else if legacy_sparse_selected {
+        report = sparse.expect("Selected sparse plan was evaluated");
+    }
+    report.speed_preference_available = speed_preference_available;
+    if compare_peaks && (options.adaptive || sparse_required.is_some()) {
+        report.adaptive_estimate = Some(crate::report::AdaptiveEstimate {
+            truncation_required,
+            sparse_required,
+            sparse_selected: report.options.hole_punch,
+        });
     }
     report.source_checks = source_checks;
     Ok(report)
@@ -970,6 +1025,7 @@ pub(crate) fn open_source(path: &Path, write: bool, volumes: Option<&Volumes>) -
     }
 }
 
+#[expect(clippy::too_many_arguments)]
 pub(crate) fn preflight(
     source: &mut File,
     mut volumes: Option<&mut Volumes>,
@@ -978,7 +1034,9 @@ pub(crate) fn preflight(
     selection: Option<Selection>,
     options: ExtractionOptions,
     password: Option<&[u8]>,
+    reviewed: Option<&Preflight>,
 ) -> Result<Preflight> {
+    profile::count("preflight_calls", 1);
     ensure!(
         selection.is_none() || mode == Mode::Safe,
         "Selective extraction requires Safe mode"
@@ -1332,6 +1390,7 @@ pub(crate) fn preflight(
     let mut estimated_allocated_release = None;
     let mut largest_seven_block = None;
     let mut stream_chunks = BTreeMap::new();
+    let mut deflate_review = None;
     let mut solid_segments = Vec::new();
     if refusal.is_none() && compressed_tar {
         match crate::compressed_tar::preflight(
@@ -1415,6 +1474,32 @@ pub(crate) fn preflight(
             }
         } else if let Some(mib) = options.stream_chunk_mib {
             let usable = free_bytes.saturating_sub(options.reserve());
+            // The execution handle denies writes and deletion on Windows. Limit
+            // reuse to single-volume, unencrypted NTFS ZIPs on that handle.
+            #[cfg(windows)]
+            let deflate_source = (mode == Mode::MaxSpace
+                && inspection.format == Format::Zip
+                && inspection.encrypted == Some(false)
+                && !inspection.split
+                && volumes.is_none()
+                && source_filesystem.name.eq_ignore_ascii_case("NTFS")
+                && inspection.entries.iter().any(|entry| {
+                    entry
+                        .extent
+                        .as_ref()
+                        .is_some_and(|extent| extent.method == 8)
+                }))
+            .then(|| fsops::ntfs_id(source).ok())
+            .flatten();
+            #[cfg(not(windows))]
+            let deflate_source: Option<NtfsPartId> = None;
+            let prior = reviewed.filter(|report| {
+                report
+                    .deflate_review
+                    .as_ref()
+                    .is_some_and(|review| deflate_source.as_ref() == Some(&review.source))
+            });
+            let mut proofs = BTreeMap::new();
             for (index, entry) in inspection.entries.iter().enumerate() {
                 if !entry.directory
                     && entry
@@ -1429,9 +1514,33 @@ pub(crate) fn preflight(
                     } else {
                         crate::streaming::batch_target(mib, usable, entry.size)
                     };
-                    stream_chunks.insert(index, crate::streaming::index(source, entry, target)?);
+                    if let Some(prior) = prior
+                        && let Some(proof) = prior
+                            .deflate_review
+                            .as_ref()
+                            .and_then(|review| review.proofs.get(&index))
+                        && let Some(chunks) = prior.stream_chunks.get(&index)
+                        && proof.matches(source, entry, target)?
+                    {
+                        profile::count("deflate_indexes_reused", 1);
+                        stream_chunks.insert(index, chunks.clone());
+                        continue;
+                    }
+                    let (chunks, proof) = crate::streaming::index_with_proof(
+                        source,
+                        entry,
+                        target,
+                        deflate_source.is_some() && reviewed.is_none(),
+                    )?;
+                    stream_chunks.insert(index, chunks);
+                    if let Some(proof) = proof {
+                        proofs.insert(index, proof);
+                    }
                 }
             }
+            deflate_review = deflate_source
+                .filter(|_| !proofs.is_empty())
+                .map(|source| DeflateReview { source, proofs });
             warnings.push(
                 "Streaming preflight verified the payloads and indexed restartable checkpoints."
                     .into(),
@@ -1716,6 +1825,8 @@ pub(crate) fn preflight(
         largest_seven_block,
         adaptive_estimate: None,
         budget,
+        release_recommendation: None,
+        speed_preference_available: false,
         smart: None,
         simulation,
         refusal_kind: refusal.as_ref().map(|refusal| refusal.kind),
@@ -1729,6 +1840,7 @@ pub(crate) fn preflight(
         destinations,
         source_checks: None,
         stream_chunks,
+        deflate_review,
         solid_segments,
     })
 }
@@ -2114,6 +2226,7 @@ pub(crate) fn prepare(
     volumes: Option<&mut Volumes>,
     report: Preflight,
 ) -> Result<Plan> {
+    let _timing = profile::span(Stage::Prepare);
     let meta = source.metadata()?;
     ensure!(
         volumes
@@ -2155,7 +2268,7 @@ pub(crate) fn prepare(
                 volumes.stamps() == report.volume_stamps,
                 "Invalid split archive extraction plan"
             );
-            let manifest = volumes.fingerprint()?;
+            let manifest = profile::measure(Stage::SourceFingerprint, || volumes.fingerprint())?;
             if report.mode == Mode::MaxSpace {
                 ensure!(volumes.cut_candidate(), cut_disabled());
                 split_cut_ids = Some(volumes.ids()?);
@@ -2266,6 +2379,7 @@ fn fingerprint(
     file: &mut (impl Read + Seek),
     ends: impl IntoIterator<Item = u64>,
 ) -> Result<(String, Vec<Fingerprint>)> {
+    let mut timing = profile::span(Stage::SourceFingerprint);
     file.rewind()?;
     let mut overall = blake3::Hasher::new();
     let mut result = Vec::new();
@@ -2287,6 +2401,7 @@ fn fingerprint(
         });
         prev = end;
     }
+    timing.add_bytes(prev);
     Ok((overall.finalize().to_hex().to_string(), result))
 }
 
@@ -2674,6 +2789,7 @@ pub(crate) fn verify_zero_range(
     start: u64,
     end: u64,
 ) -> Result<()> {
+    let mut timing = profile::span(Stage::VerifySource);
     source.seek(SeekFrom::Start(start))?;
     let mut buffer = vec![0u8; 128 * 1024];
     static ZERO_BLOCK: [u8; 128 * 1024] = [0; 128 * 1024];
@@ -2681,6 +2797,7 @@ pub(crate) fn verify_zero_range(
     while left > 0 {
         let n = left.min(buffer.len() as u64) as usize;
         source.read_exact(&mut buffer[..n])?;
+        timing.add_bytes(n as u64);
         ensure!(
             buffer[..n] == ZERO_BLOCK[..n],
             "Released sparse range contains data"
@@ -3393,6 +3510,7 @@ impl Plan {
         if start == end {
             return Ok(());
         }
+        let mut timing = profile::span(Stage::VerifySource);
         let index = self
             .extents
             .binary_search_by_key(&end, |range| range.end)
@@ -3406,6 +3524,7 @@ impl Plan {
         );
         source.seek(SeekFrom::Start(start))?;
         let (hash, bytes) = arcsafe_formats::hash_reader(&mut source.take(end - start))?;
+        timing.add_bytes(bytes);
         ensure!(
             bytes == end - start && hash == self.extents[index].hash,
             "Archive bytes scheduled for sparse release changed"
@@ -3548,6 +3667,7 @@ impl Plan {
         len: u64,
         target: u64,
     ) -> Result<()> {
+        let mut timing = profile::span(Stage::VerifySource);
         let boundary = |offset| -> Result<usize> {
             if offset == 0 {
                 return Ok(0);
@@ -3572,6 +3692,7 @@ impl Plan {
                 "Archive bytes scheduled for release changed"
             );
             at = range.end;
+            timing.add_bytes(size);
         }
         Ok(())
     }

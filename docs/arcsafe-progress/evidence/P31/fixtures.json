@@ -1,0 +1,3784 @@
+{
+  "runs": {
+    "zip": {
+      "hashes": {
+        "p30": "49e9f8213227255d895aae0643e085907146fe167e9572b0475f52908798e0be",
+        "pre20": "9111a52f5cf4cfd22f9f5ca135aef7b63d250003636e4106e127c39978cc9d71",
+        "hatchzip": "65c14ae0aa00d754a4e506269dd852894581a701b4b08b5dce5dfcefb08c3850"
+      },
+      "windows": "10.0.26300",
+      "python": "3.12.10",
+      "rounds": 10,
+      "negative": {
+        "missing": "Output names differ; missing=['data.bin'], extra=[]",
+        "wrongSize": "Output size differs: data.bin",
+        "wrongHashSameSize": "Output SHA-256 differs: data.bin"
+      }
+    },
+    "packed": {
+      "hashes": {
+        "p30": "49e9f8213227255d895aae0643e085907146fe167e9572b0475f52908798e0be",
+        "pre20": "9111a52f5cf4cfd22f9f5ca135aef7b63d250003636e4106e127c39978cc9d71",
+        "hatchzip": "65c14ae0aa00d754a4e506269dd852894581a701b4b08b5dce5dfcefb08c3850"
+      },
+      "windows": "10.0.26300",
+      "python": "3.12.10",
+      "rounds": 10,
+      "negative": {
+        "missing": "Output names differ; missing=['data.bin'], extra=[]",
+        "wrongSize": "Output size differs: data.bin",
+        "wrongHashSameSize": "Output SHA-256 differs: data.bin"
+      }
+    },
+    "small": {
+      "hashes": {
+        "p30": "49e9f8213227255d895aae0643e085907146fe167e9572b0475f52908798e0be",
+        "pre20": "9111a52f5cf4cfd22f9f5ca135aef7b63d250003636e4106e127c39978cc9d71",
+        "hatchzip": "65c14ae0aa00d754a4e506269dd852894581a701b4b08b5dce5dfcefb08c3850"
+      },
+      "windows": "10.0.26300",
+      "python": "3.12.10",
+      "rounds": 10,
+      "negative": {
+        "missing": "Output names differ; missing=['data.bin'], extra=[]",
+        "wrongSize": "Output size differs: data.bin",
+        "wrongHashSameSize": "Output SHA-256 differs: data.bin"
+      }
+    },
+    "large": {
+      "hashes": {
+        "p30": "49e9f8213227255d895aae0643e085907146fe167e9572b0475f52908798e0be",
+        "pre20": "9111a52f5cf4cfd22f9f5ca135aef7b63d250003636e4106e127c39978cc9d71",
+        "hatchzip": "65c14ae0aa00d754a4e506269dd852894581a701b4b08b5dce5dfcefb08c3850"
+      },
+      "windows": "10.0.26300",
+      "python": "3.12.10",
+      "rounds": 2,
+      "negative": {
+        "missing": "Output names differ; missing=['data.bin'], extra=[]",
+        "wrongSize": "Output size differs: data.bin",
+        "wrongHashSameSize": "Output SHA-256 differs: data.bin"
+      }
+    }
+  },
+  "fixtures": {
+    "stored": {
+      "case": "stored",
+      "source": {
+        "sample.zip": {
+          "bytes": 67108984,
+          "sha256": "9016f266a4d77fa1a32db7a6298c062a2b678702f532f628f19771f9ec839dea"
+        }
+      },
+      "expected": {
+        "payload.bin": {
+          "bytes": 67108864,
+          "sha256": "73b356b3ebcefdad8dbbd45bddcedae2a18e61c7b7295e635d03c977915c186f"
+        }
+      },
+      "pack": [],
+      "commands": {
+        "arcsafe/safe/default": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ]
+        ],
+        "hatchzip/safe/default": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/safe/268435456": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ]
+        ],
+        "hatchzip/safe/268435456": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/max-space/default": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/default": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--yes"
+          ]
+        ],
+        "arcsafe/max-space/268435456": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/268435456": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--yes"
+          ]
+        ]
+      }
+    },
+    "deflate": {
+      "case": "deflate",
+      "source": {
+        "sample.zip": {
+          "bytes": 25242614,
+          "sha256": "dd54fad7effd9a9ff88e992cbc84cf1cd4010080b3b06c890681d6204860e053"
+        }
+      },
+      "expected": {
+        "group-0/data-00.bin": {
+          "bytes": 4194304,
+          "sha256": "2cd6f4cd69f76a9b96e7d02faee08ac8a27b510cebb43f122c40d401b73cb17f"
+        },
+        "group-0/data-01.bin": {
+          "bytes": 4194304,
+          "sha256": "335a63c6bd3ec971bea5b444412c292e758465b4dade8c8106f9409f3efbb6d6"
+        },
+        "group-0/data-02.bin": {
+          "bytes": 4194304,
+          "sha256": "132d35f7a158f537429c8310183eb4e91d90d2bc9033679e56c01b035191e03b"
+        },
+        "group-0/data-03.bin": {
+          "bytes": 4194304,
+          "sha256": "c31159e9df358dbc8542fd7bf9edfa6f2ab82d368eaf4399056d2c643502e6be"
+        },
+        "group-1/data-04.bin": {
+          "bytes": 4194304,
+          "sha256": "ac6385c0e6018be6b38a32e260219713c9d94da9797665e2e642a8e8cd954f53"
+        },
+        "group-1/data-05.bin": {
+          "bytes": 4194304,
+          "sha256": "ae89fbdcb0cd51518e0c95caa7b32bb1b6ab408cf315d0de55c95a7a339f4e65"
+        },
+        "group-1/data-06.bin": {
+          "bytes": 4194304,
+          "sha256": "8e57a7749f2b006dabf6584bd47fd0df66cef47a11c2fde67e7484ac112e2b81"
+        },
+        "group-1/data-07.bin": {
+          "bytes": 4194304,
+          "sha256": "3412ba0386bd3025dba9140fdf6b181ef4137b32d96d704ec9acf4051e59b6a8"
+        },
+        "group-2/data-08.bin": {
+          "bytes": 4194304,
+          "sha256": "7359f18fb32b27c8a87729f8aaf3710ce1fb693762931357ad0d80994617e890"
+        },
+        "group-2/data-09.bin": {
+          "bytes": 4194304,
+          "sha256": "e3b9688688f637e81d24400431527c70e7a2954479b1d4ca17ee5d828bf72511"
+        },
+        "group-2/data-10.bin": {
+          "bytes": 4194304,
+          "sha256": "f3fadc7fa50807024859d368a0da0dfbb1c95273d613f12c62a533fac545d01d"
+        },
+        "group-2/data-11.bin": {
+          "bytes": 4194304,
+          "sha256": "569ed35c87b65970a70351e643fb490753cefdfee90b45de1dae10545b6eeade"
+        }
+      },
+      "pack": [],
+      "commands": {
+        "arcsafe/safe/default": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ]
+        ],
+        "hatchzip/safe/default": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/safe/268435456": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ]
+        ],
+        "hatchzip/safe/268435456": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/max-space/default": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/default": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--yes"
+          ]
+        ],
+        "arcsafe/max-space/268435456": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/268435456": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--yes"
+          ]
+        ]
+      }
+    },
+    "mixed": {
+      "case": "mixed",
+      "source": {
+        "sample.zip": {
+          "bytes": 11087224,
+          "sha256": "652e47d48efdab364f06d9df456812a5b36f86bcb5d15bdd7aaa42c40480740e"
+        }
+      },
+      "expected": {
+        "بيانات/part-0.bin": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "بيانات/part-1.bin": {
+          "bytes": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+        },
+        "بيانات/part-2.bin": {
+          "bytes": 4095,
+          "sha256": "38c6ad0f27f1c7444fe7bff5d88b7fb3dd46f4fbf58f06483c18a85689d9e2ab"
+        },
+        "بيانات/part-3.bin": {
+          "bytes": 4097,
+          "sha256": "404d16e056b475a6ec8fc40ec6bdb10e1fb1648885b945b031c805a6e61bad90"
+        },
+        "بيانات/part-4.bin": {
+          "bytes": 65537,
+          "sha256": "fc844f7dae0c7ea25ddb4508680ec8be9c23231091577cba00115223d772703e"
+        },
+        "بيانات/part-5.bin": {
+          "bytes": 3145728,
+          "sha256": "1f4bfaf3cb2ec9a5121377cdcc701ea8fee782a50df7293aef4f9bd3e9705e2b"
+        },
+        "بيانات/part-6.bin": {
+          "bytes": 9437184,
+          "sha256": "3ef190876a6dec13046d2f20afe2f5d8adf707826de3a30a96eac5111ed67b3d"
+        }
+      },
+      "pack": [],
+      "commands": {
+        "arcsafe/safe/default": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ]
+        ],
+        "hatchzip/safe/default": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/safe/268435456": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ]
+        ],
+        "hatchzip/safe/268435456": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/max-space/default": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/default": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--yes"
+          ]
+        ],
+        "arcsafe/max-space/268435456": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/268435456": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--yes"
+          ]
+        ]
+      }
+    },
+    "text": {
+      "case": "text",
+      "source": {
+        "sample.zip": {
+          "bytes": 40856,
+          "sha256": "1e12e4fbcde4dfb3c9d6680818898477701fbb70d16ad65cbb32d74c3a1a7e2b"
+        }
+      },
+      "expected": {
+        "events.log": {
+          "bytes": 16777216,
+          "sha256": "c39e6de35a893a0c21fc63b6158a920a1c141db0361899b5325849ceed7fe097"
+        }
+      },
+      "pack": [],
+      "commands": {
+        "arcsafe/safe/default": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ]
+        ],
+        "hatchzip/safe/default": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/safe/268435456": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ]
+        ],
+        "hatchzip/safe/268435456": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/max-space/default": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/default": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--yes"
+          ]
+        ],
+        "arcsafe/max-space/268435456": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/268435456": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--yes"
+          ]
+        ]
+      }
+    },
+    "solid-7z": {
+      "case": "solid-7z",
+      "source": {
+        "sample.7z": {
+          "bytes": 8400738,
+          "sha256": "4e28c6cf5644fd2f142fbc8317fe38698881c555a3020040e230bc5ea8cf96cd"
+        }
+      },
+      "expected": {
+        "data-0.bin": {
+          "bytes": 4194304,
+          "sha256": "2cd6f4cd69f76a9b96e7d02faee08ac8a27b510cebb43f122c40d401b73cb17f"
+        },
+        "data-1.bin": {
+          "bytes": 4194304,
+          "sha256": "335a63c6bd3ec971bea5b444412c292e758465b4dade8c8106f9409f3efbb6d6"
+        },
+        "data-2.bin": {
+          "bytes": 4194304,
+          "sha256": "132d35f7a158f537429c8310183eb4e91d90d2bc9033679e56c01b035191e03b"
+        },
+        "data-3.bin": {
+          "bytes": 4194304,
+          "sha256": "c31159e9df358dbc8542fd7bf9edfa6f2ab82d368eaf4399056d2c643502e6be"
+        }
+      },
+      "pack": [
+        "a",
+        "-t7z",
+        "-m0=LZMA2",
+        "-ms=on",
+        "-mmt=1",
+        "-mtc=off",
+        "-mtm=off",
+        "-mta=off",
+        "../sample.7z",
+        "data-0.bin",
+        "data-1.bin",
+        "data-2.bin",
+        "data-3.bin"
+      ],
+      "commands": {
+        "arcsafe/safe/default": [
+          [
+            "plan",
+            "sample.7z",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.7z",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ]
+        ],
+        "hatchzip/safe/default": [
+          [
+            "check",
+            "sample.7z",
+            "-o",
+            "out",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.7z",
+            "-o",
+            "out",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/safe/268435456": [
+          [
+            "plan",
+            "sample.7z",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.7z",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ]
+        ],
+        "hatchzip/safe/268435456": [
+          [
+            "check",
+            "sample.7z",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.7z",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/max-space/default": [
+          [
+            "plan",
+            "sample.7z",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.7z",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/default": [
+          [
+            "check",
+            "sample.7z",
+            "-o",
+            "out"
+          ],
+          [
+            "extract",
+            "sample.7z",
+            "-o",
+            "out",
+            "--yes"
+          ]
+        ],
+        "arcsafe/max-space/268435456": [
+          [
+            "plan",
+            "sample.7z",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.7z",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/268435456": [
+          [
+            "check",
+            "sample.7z",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456"
+          ],
+          [
+            "extract",
+            "sample.7z",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--yes"
+          ]
+        ]
+      }
+    },
+    "split-rar": {
+      "case": "split-rar",
+      "source": {
+        "sample.part1.rar": {
+          "bytes": 8388608,
+          "sha256": "6abd60d12114fd57ec27188b06c20e9dbf870302230fb03485257d15a3029d7a"
+        },
+        "sample.part2.rar": {
+          "bytes": 8388608,
+          "sha256": "e6a41b8fae47031ffcbfac5eba4ecee27814b131422c013d205e41e7c95cff7f"
+        },
+        "sample.part3.rar": {
+          "bytes": 5243414,
+          "sha256": "67b83287f5f70a4eff289f55c696f4092a990aad03f1c4c5b2e30c97c0856d2d"
+        }
+      },
+      "expected": {
+        "data-0.bin": {
+          "bytes": 20971520,
+          "sha256": "49868eaf352e5fc62fa30bdd535af7f037b38f1f178f37a9693d2b93a6928603"
+        },
+        "data-1.bin": {
+          "bytes": 1048576,
+          "sha256": "f0eac8679be11360788948e05e61062df6c3124248e69f96e2427e637d66baea"
+        }
+      },
+      "pack": [
+        "a",
+        "-ma5",
+        "-m0",
+        "-s-",
+        "-ep1",
+        "-ts-",
+        "-v8m",
+        "-idq",
+        "../sample.rar",
+        "data-0.bin",
+        "data-1.bin"
+      ],
+      "commands": {
+        "arcsafe/safe/default": [
+          [
+            "plan",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ]
+        ],
+        "hatchzip/safe/default": [
+          [
+            "check",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/safe/268435456": [
+          [
+            "plan",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ]
+        ],
+        "hatchzip/safe/268435456": [
+          [
+            "check",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/max-space/default": [
+          [
+            "plan",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--rar-split"
+          ],
+          [
+            "extract",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--rar-split",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/default": [
+          [
+            "check",
+            "sample.part1.rar",
+            "-o",
+            "out"
+          ],
+          [
+            "extract",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--yes"
+          ]
+        ],
+        "arcsafe/max-space/268435456": [
+          [
+            "plan",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1",
+            "--rar-split"
+          ],
+          [
+            "extract",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1",
+            "--rar-split",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/268435456": [
+          [
+            "check",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456"
+          ],
+          [
+            "extract",
+            "sample.part1.rar",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--yes"
+          ]
+        ]
+      }
+    },
+    "small-files": {
+      "case": "small-files",
+      "source": {
+        "sample.zip": {
+          "bytes": 2156566,
+          "sha256": "54a36c9890ed547de5f5b2ac7da9a4478b6baa1077662260ae1506129d434a47"
+        }
+      },
+      "expected": {
+        "group-0/data-000.bin": {
+          "bytes": 4096,
+          "sha256": "b92fe99e8929922b38fe24c5e3ac9ef6fee5cf00fe545e32328d2f524695c3c1"
+        },
+        "group-0/data-001.bin": {
+          "bytes": 4096,
+          "sha256": "911562159d36165f3f9d2f2ab873828ffa63189f01e44c5eb091185662f2dbb7"
+        },
+        "group-0/data-002.bin": {
+          "bytes": 4096,
+          "sha256": "ddd1b53cdae1e5f3ae8d40af6ea646770300b861e12e7936fcaf5f6cf13e8e3e"
+        },
+        "group-0/data-003.bin": {
+          "bytes": 4096,
+          "sha256": "18360933c21fae210f0d1400bedeb6c0eadc678ea771f16625b4d915224d1f2c"
+        },
+        "group-0/data-004.bin": {
+          "bytes": 4096,
+          "sha256": "fc4c1b0de769d41edae8c1885906c990ac8f79eee75955116c8a6db9122688ca"
+        },
+        "group-0/data-005.bin": {
+          "bytes": 4096,
+          "sha256": "36bc9598b403986bdcf980edab2a80dfaf677755a65523d43badf59076dc84aa"
+        },
+        "group-0/data-006.bin": {
+          "bytes": 4096,
+          "sha256": "7ad28bb9dc1fc280e38813153b0ddb674406c8a773b11d32031bef8138e9574e"
+        },
+        "group-0/data-007.bin": {
+          "bytes": 4096,
+          "sha256": "7e66bcac76d21249b6acdb1456e0ccdf2caf674d44a0d2362748ad22603a43c4"
+        },
+        "group-0/data-008.bin": {
+          "bytes": 4096,
+          "sha256": "80e207ca50966325bbea604d8159040670eb0822870e1b9f660fa57846389e1a"
+        },
+        "group-0/data-009.bin": {
+          "bytes": 4096,
+          "sha256": "c41572faa4e9e5d4a98f88456f31eed829ce695aa039f5d16a8caf0772f10ddf"
+        },
+        "group-0/data-010.bin": {
+          "bytes": 4096,
+          "sha256": "b8c09b85d0c5251b7db262fdb67372db61c0ee42ea8099b152b535a6e991d1e4"
+        },
+        "group-0/data-011.bin": {
+          "bytes": 4096,
+          "sha256": "fdef2842d8650f42aa2ef1b6c416e539b87834e225db4995ebed7196f4980494"
+        },
+        "group-0/data-012.bin": {
+          "bytes": 4096,
+          "sha256": "27ae54e5c43838131b390683543461a077c39f9e185058752caa0a2d24cac82c"
+        },
+        "group-0/data-013.bin": {
+          "bytes": 4096,
+          "sha256": "d6fff2f564133010e0b9e570ad99c295c746718d8724fd8efadae4e112342a26"
+        },
+        "group-0/data-014.bin": {
+          "bytes": 4096,
+          "sha256": "08df3790f527eed7b77ea51e869c5a7cf72ed1f0ba2fc77a0229070bee8f4386"
+        },
+        "group-0/data-015.bin": {
+          "bytes": 4096,
+          "sha256": "678a644d1bbf274e6a8aed4ca933dc9828bce7a09edf9b0dea1c480428687453"
+        },
+        "group-0/data-016.bin": {
+          "bytes": 4096,
+          "sha256": "a9553c32559c429dd4688d1a623d5bd05da95eb3bac382471625d991f7e0f45a"
+        },
+        "group-0/data-017.bin": {
+          "bytes": 4096,
+          "sha256": "f6bda31291cb20cd2444f41d8600618449a94f8cb64c51a14316da941a7846d8"
+        },
+        "group-0/data-018.bin": {
+          "bytes": 4096,
+          "sha256": "a24893a1677cc21583eb90c6d22876cd8cd0753c90d75823a801022cf4961791"
+        },
+        "group-0/data-019.bin": {
+          "bytes": 4096,
+          "sha256": "df5e45c5f3bc8696fac78846041fa4de452868c1797d617b1d74f94322203dc3"
+        },
+        "group-0/data-020.bin": {
+          "bytes": 4096,
+          "sha256": "fca8679b22aab16cddc7d21496d0f7692bc31f9aca7af43c36c5c7f3d4f44ecd"
+        },
+        "group-0/data-021.bin": {
+          "bytes": 4096,
+          "sha256": "3c39db2e537e0427bdc6dbd1be209eee3cf043b17e580230d7a62c53af767370"
+        },
+        "group-0/data-022.bin": {
+          "bytes": 4096,
+          "sha256": "0f0e06a037d3b27435a6b2ef1fc5572e5383a57831cd0db3d25206451be96b02"
+        },
+        "group-0/data-023.bin": {
+          "bytes": 4096,
+          "sha256": "19ba24e61f68a1ee53a0a343fef11e46bbccf49d4398a8548d3bd33503c0e77c"
+        },
+        "group-0/data-024.bin": {
+          "bytes": 4096,
+          "sha256": "4781d04c515614fd71a4effeacdb9732634e7b76a56964673ede004f38de0e7c"
+        },
+        "group-0/data-025.bin": {
+          "bytes": 4096,
+          "sha256": "d9f684243adcb837cb9f1d2898b4b2a344823023f3d302f25c890f4b1c60c5e6"
+        },
+        "group-0/data-026.bin": {
+          "bytes": 4096,
+          "sha256": "05694c8fd4c58a58cfe0c43c1741ff459289121318b4b0f9cc3db92dd067cdde"
+        },
+        "group-0/data-027.bin": {
+          "bytes": 4096,
+          "sha256": "af672fb923a3abff7bbb8a7e169b930d1f0b0e4be9c35079059384f474e6d97b"
+        },
+        "group-0/data-028.bin": {
+          "bytes": 4096,
+          "sha256": "81ff995d8cbaf20a995de5cc9311b217818d9794d3610487c66a787e95a8850c"
+        },
+        "group-0/data-029.bin": {
+          "bytes": 4096,
+          "sha256": "c4c2340f429bdfdf8f88485e879e504b8881004c92923cb6932c936ece589f02"
+        },
+        "group-0/data-030.bin": {
+          "bytes": 4096,
+          "sha256": "30787f6370ce4488e5ea634678a4ced1683b028a970b65369d20c4a79aa14d53"
+        },
+        "group-0/data-031.bin": {
+          "bytes": 4096,
+          "sha256": "43b33efc5a9dc06e68257fe8fae93866b50358bc2d5c4b455892796a6bdafc7e"
+        },
+        "group-0/data-032.bin": {
+          "bytes": 4096,
+          "sha256": "b034a32b92e7a6238ab2497120667c2e6a806cadd4d2f7194d0e2e22eb0a9dde"
+        },
+        "group-0/data-033.bin": {
+          "bytes": 4096,
+          "sha256": "b0486d686e242d53e45bfa6e0c57292135318cbeb0eca8d67b08907217e008e7"
+        },
+        "group-0/data-034.bin": {
+          "bytes": 4096,
+          "sha256": "a038756884e73e5b80d41ff4d8217d10d7049590285b94ffee5dd957f40201cb"
+        },
+        "group-0/data-035.bin": {
+          "bytes": 4096,
+          "sha256": "e1bbc3f317bd75839f4fa705c78266eb70cfa713d6983a11d555c2c51769d3b2"
+        },
+        "group-0/data-036.bin": {
+          "bytes": 4096,
+          "sha256": "1d211cff547153f89d8ead9925578a09ae3e611797ad4669743934c6fee446d4"
+        },
+        "group-0/data-037.bin": {
+          "bytes": 4096,
+          "sha256": "223d5ce541203a01439635877aa5edb8a93c1cc8a1273c18ec7c624925ad4620"
+        },
+        "group-0/data-038.bin": {
+          "bytes": 4096,
+          "sha256": "f06bd68e914696048143f663a522a37256a7f8cda275ae78bd4dd22fac13a9e4"
+        },
+        "group-0/data-039.bin": {
+          "bytes": 4096,
+          "sha256": "a95a9ff0dd490f1261d355cb9e4ebb1af7e454060f77facd23a81f03c529d916"
+        },
+        "group-0/data-040.bin": {
+          "bytes": 4096,
+          "sha256": "95a2cecaf925601172635e49b915c901fe0f5c92617f34a77651d1f44b7452df"
+        },
+        "group-0/data-041.bin": {
+          "bytes": 4096,
+          "sha256": "d53831db78dfa4424564a6d48081e24ef84f085b2aedabea85790ef43b4a3231"
+        },
+        "group-0/data-042.bin": {
+          "bytes": 4096,
+          "sha256": "ba3864d6e13b8abd682d40978dc9cb9f3eae8df314f2982b749f57affc6fcb18"
+        },
+        "group-0/data-043.bin": {
+          "bytes": 4096,
+          "sha256": "becd30439f0f3b8f5fa46b7c1295ee6612d8876fe2df3811922b72050d9713be"
+        },
+        "group-0/data-044.bin": {
+          "bytes": 4096,
+          "sha256": "2318be1c548974e1f8ea8149fffb3e56595dc316c7185e5e153a0db0671048d2"
+        },
+        "group-0/data-045.bin": {
+          "bytes": 4096,
+          "sha256": "5ffbd6763d1f309954bfde62a2c78d9239f66f1c54d9d345403761d293d46d75"
+        },
+        "group-0/data-046.bin": {
+          "bytes": 4096,
+          "sha256": "4af5c299f055a693ef72d2a7a712468db4c0cffa40edce72aa20823210101d75"
+        },
+        "group-0/data-047.bin": {
+          "bytes": 4096,
+          "sha256": "45f5faf0ea1f30a9285974ae5ec4ad8357c7ee80f4c15c24193c633dc3fce667"
+        },
+        "group-0/data-048.bin": {
+          "bytes": 4096,
+          "sha256": "a32df99cbb89645009435b78b04041682837a6f4abd70a9f15f9dc93845aaf1b"
+        },
+        "group-0/data-049.bin": {
+          "bytes": 4096,
+          "sha256": "f3cf87d41f3a355cbfe6e7e87c9e2c2fe6ba0c8726c104b0bd1c51bfc982b584"
+        },
+        "group-0/data-050.bin": {
+          "bytes": 4096,
+          "sha256": "ada0d1a065dbfbc02d180a04be5d827fe1eb716c45357612ea8389b11631f1f3"
+        },
+        "group-0/data-051.bin": {
+          "bytes": 4096,
+          "sha256": "b940dace835c3d0426a83f88f2f766f732b7b9d34e09467a2243c65855f16094"
+        },
+        "group-0/data-052.bin": {
+          "bytes": 4096,
+          "sha256": "f07bb5736f62e4b2cf90ae2148ab739850f6275b7a59c2958e8a4209f41a42c9"
+        },
+        "group-0/data-053.bin": {
+          "bytes": 4096,
+          "sha256": "95234604fbf270ffabae7c67c7117f7d88cba8cc631471c36cb5f54ddfeda2e2"
+        },
+        "group-0/data-054.bin": {
+          "bytes": 4096,
+          "sha256": "68e2c327af2aae8185f8ac62b022075d483db5f5f2ffaaf523385562b1b1204d"
+        },
+        "group-0/data-055.bin": {
+          "bytes": 4096,
+          "sha256": "24b13b025f7fc22eff7d9b32e812fd801bebd7ce7b99f6609b45d14a9d98cabe"
+        },
+        "group-0/data-056.bin": {
+          "bytes": 4096,
+          "sha256": "cc76c23ce4ad4b58971b6a65e548c1934af10c62674e4581f9a063dd703d8cf9"
+        },
+        "group-0/data-057.bin": {
+          "bytes": 4096,
+          "sha256": "f542b28525a8e0b748d1d607d7b43090fa6ae0b13150f40534e5c0ee51db4664"
+        },
+        "group-0/data-058.bin": {
+          "bytes": 4096,
+          "sha256": "b47d0eb83199844e6a1e7ffa5107da4524ee18d203e26eb230612acf4c8d212d"
+        },
+        "group-0/data-059.bin": {
+          "bytes": 4096,
+          "sha256": "7c446b8d3bcd19bfe26dd5c8b4bc3a02f8fad09dd4cab8d78fe54b37c4494e36"
+        },
+        "group-0/data-060.bin": {
+          "bytes": 4096,
+          "sha256": "3ca2e0ad93a67b7cfe836498426f5b07c065faee1b01e873a6de8b0e9047d11d"
+        },
+        "group-0/data-061.bin": {
+          "bytes": 4096,
+          "sha256": "a6c4ebb477feebbb786b332f49fe925baf516fa5a669ebe13ed919808c617887"
+        },
+        "group-0/data-062.bin": {
+          "bytes": 4096,
+          "sha256": "414fa42ffcdf43e7487a5d980974f56913500219f50805d24ff8fa979655d800"
+        },
+        "group-0/data-063.bin": {
+          "bytes": 4096,
+          "sha256": "b30885c88d07c4cf6ba60098df1581309694ec1068e77d1facb7a46a320c6960"
+        },
+        "group-1/data-064.bin": {
+          "bytes": 4096,
+          "sha256": "da8753e36c55f0e6a700d4b9168bd1cc64ac666f700286c1fcde9395a9348d35"
+        },
+        "group-1/data-065.bin": {
+          "bytes": 4096,
+          "sha256": "b478cf2d9273e022f8ffb636b5716ebc86a989a0ac3f5f3056543c7f8d80bd57"
+        },
+        "group-1/data-066.bin": {
+          "bytes": 4096,
+          "sha256": "eebdf15ae20ecd60b7f5d215421826521836d564e957a3fab1600587019be23f"
+        },
+        "group-1/data-067.bin": {
+          "bytes": 4096,
+          "sha256": "2c729de8d1921afb8105884c0688c76b624d1d2d5573be571ea6f891efcf9f74"
+        },
+        "group-1/data-068.bin": {
+          "bytes": 4096,
+          "sha256": "cf006512fdf59c0c84656746b1a2c0224bfd2fc87fba06dcac146959509ab747"
+        },
+        "group-1/data-069.bin": {
+          "bytes": 4096,
+          "sha256": "34b4afbe0993fc54b503785741dd99094fc00b7fdff53a6fb550619a568ac397"
+        },
+        "group-1/data-070.bin": {
+          "bytes": 4096,
+          "sha256": "dc6aa435208fb7383e299bd50556eaf336a39eb7e85465ebe656c6ba3c5e119d"
+        },
+        "group-1/data-071.bin": {
+          "bytes": 4096,
+          "sha256": "a223f02bd5b9a92b4e0e774a26b5add6a41d702a3f7c5de833bb8339bb9b04fb"
+        },
+        "group-1/data-072.bin": {
+          "bytes": 4096,
+          "sha256": "9039e6a198b01043e0dde70b4dba62156bd4944b799b20fe7da68390f25457ac"
+        },
+        "group-1/data-073.bin": {
+          "bytes": 4096,
+          "sha256": "b18c46ef5df371636aa1b0a7905ca5d106016ddf70110173f5199408f38ffa30"
+        },
+        "group-1/data-074.bin": {
+          "bytes": 4096,
+          "sha256": "d40ba7dfad870b52778c238a5fcf8527e6540add28133844861cf056a7273e45"
+        },
+        "group-1/data-075.bin": {
+          "bytes": 4096,
+          "sha256": "ee5f57a4eb0fdbc0de8b1978a2f04199995b65f1cca389f4853a0f216849a9c1"
+        },
+        "group-1/data-076.bin": {
+          "bytes": 4096,
+          "sha256": "aebb288b5956979516d41ab1592ac550b1fead2662384edd6b8293b7bc0b1eb9"
+        },
+        "group-1/data-077.bin": {
+          "bytes": 4096,
+          "sha256": "39196b125a0adf781ae4f7fea170e33e2e6f4413d40109747fb5ec1bc838cb9c"
+        },
+        "group-1/data-078.bin": {
+          "bytes": 4096,
+          "sha256": "4a7b1a519622acf29167e0c5737d7b58d418674a79c83dbab2eecff3bce05ff7"
+        },
+        "group-1/data-079.bin": {
+          "bytes": 4096,
+          "sha256": "d17145237ca65ff10bc8cb4634ad3f19f9ba8e59b3eebef0d6ba77295481ed8a"
+        },
+        "group-1/data-080.bin": {
+          "bytes": 4096,
+          "sha256": "2c6d9fac3f7d2a93c498f0e0d3397c3a36d6d2d9990a6914c25b7bc6c52bf4fa"
+        },
+        "group-1/data-081.bin": {
+          "bytes": 4096,
+          "sha256": "fa35140dbf55cbcceba9f5a9d3e750c07cf67829dd520b21cb2562084d630138"
+        },
+        "group-1/data-082.bin": {
+          "bytes": 4096,
+          "sha256": "e3837d6fbcc0dc9b6e3629ba3cab5fb88fd42b21fc388d51305b53bf76e0806f"
+        },
+        "group-1/data-083.bin": {
+          "bytes": 4096,
+          "sha256": "5e56e6a82adc82b3e4b882d335601214c1958411496b4be2f14bcd9e09af1361"
+        },
+        "group-1/data-084.bin": {
+          "bytes": 4096,
+          "sha256": "d1ad2fe2a4fab57ed7942a27f98eda443c3a033995a59f2e01745dad689b3454"
+        },
+        "group-1/data-085.bin": {
+          "bytes": 4096,
+          "sha256": "a2eab7f148585b3b73050f28432f059a89d0e6e83ec69e297e58e896b6c757cf"
+        },
+        "group-1/data-086.bin": {
+          "bytes": 4096,
+          "sha256": "b139f6206dba8be125523906099ce50dbf5cb82211b97d47dea1ac8233bba381"
+        },
+        "group-1/data-087.bin": {
+          "bytes": 4096,
+          "sha256": "1d3054275085f352b590571368d9474a8ce6b7e79c080a3b7aeb6f59d524e7d2"
+        },
+        "group-1/data-088.bin": {
+          "bytes": 4096,
+          "sha256": "438972e22700043dfee8e71c682a150834569e3a51fa1e9bef6827a7c1606dbe"
+        },
+        "group-1/data-089.bin": {
+          "bytes": 4096,
+          "sha256": "5a8464800dd40b7ee09ef677685234fd71fd39514f20f948e3e10a355173b084"
+        },
+        "group-1/data-090.bin": {
+          "bytes": 4096,
+          "sha256": "6c4b43069a44621f7f6b86a998cdaa6807c6dfd76276fc2b67de6efd1fdd7196"
+        },
+        "group-1/data-091.bin": {
+          "bytes": 4096,
+          "sha256": "4e1744d47492a702e4fc6a0bb0a3274e35d890064908746578918243b08a62f7"
+        },
+        "group-1/data-092.bin": {
+          "bytes": 4096,
+          "sha256": "a37f958a1ddbc3cfb478d2225d96fa306a2cccd2424f9de17fa737b54d6d1ec7"
+        },
+        "group-1/data-093.bin": {
+          "bytes": 4096,
+          "sha256": "3298da3259c5500a95a791728d85893ec2f4f36f50e467d17821aa88cea56f80"
+        },
+        "group-1/data-094.bin": {
+          "bytes": 4096,
+          "sha256": "3cc29d5841f0edd1e82b55ac92b1042dff6ffefc1291e9827641fbf5e903db09"
+        },
+        "group-1/data-095.bin": {
+          "bytes": 4096,
+          "sha256": "9429bf173aa113979fe441f8d27f09485ed19bec4312b721b1e448220c2ace1f"
+        },
+        "group-1/data-096.bin": {
+          "bytes": 4096,
+          "sha256": "dde05b2a52b5a9208fa03ad65d7983a2911f35c27c87a20f2010fddefc7e6a54"
+        },
+        "group-1/data-097.bin": {
+          "bytes": 4096,
+          "sha256": "c058bcecb1ecd03b701c13963e30373a4d2e15acebd78e6a153e047bf4fb6c5f"
+        },
+        "group-1/data-098.bin": {
+          "bytes": 4096,
+          "sha256": "c2ec9321ec556362059fe07d6634d3662c0a989d32b58e95648060adefe7efa3"
+        },
+        "group-1/data-099.bin": {
+          "bytes": 4096,
+          "sha256": "e90bb7a72405750921d0a44160e4db402c80bd7ec51f12f6f22a8131d856a5a2"
+        },
+        "group-1/data-100.bin": {
+          "bytes": 4096,
+          "sha256": "7131f758656ad372386dd058efa2c076aff6b506384b0a0a18948aa9f036df3d"
+        },
+        "group-1/data-101.bin": {
+          "bytes": 4096,
+          "sha256": "00d57ff419473bb53afb001b931c4685eab75d2cf6b6889856197ccdcfe82aa3"
+        },
+        "group-1/data-102.bin": {
+          "bytes": 4096,
+          "sha256": "01a673bbd7b50d1b055e56a164da6408715f9ce40ef9bf98562cdc47073da72c"
+        },
+        "group-1/data-103.bin": {
+          "bytes": 4096,
+          "sha256": "8eb3eeb7a8c73ab552ace04a380e8ca4b8617b63eb26253e7718f10ac3a3eea7"
+        },
+        "group-1/data-104.bin": {
+          "bytes": 4096,
+          "sha256": "f2c5322aa67ca9e77dcde6505e2e869222a707e50c227078fb8cdae82cc609f1"
+        },
+        "group-1/data-105.bin": {
+          "bytes": 4096,
+          "sha256": "263f345187a1cf8c593b1f5dcae4fd11ba1fbb23472e300bb473410e48cbbfbb"
+        },
+        "group-1/data-106.bin": {
+          "bytes": 4096,
+          "sha256": "a6336d6961910a611a7234e444787dac91e7a839b2f99b44d43ae9152c4e8f61"
+        },
+        "group-1/data-107.bin": {
+          "bytes": 4096,
+          "sha256": "de5523f9fd37de687eca08f666a226bb3d9c0a7b91d00621ca6d6341cc4cfec6"
+        },
+        "group-1/data-108.bin": {
+          "bytes": 4096,
+          "sha256": "a06bad28e6301e9c4fb52dbbb6a1e0a9aa39e33fcc944dbe7ce056daed17b6d7"
+        },
+        "group-1/data-109.bin": {
+          "bytes": 4096,
+          "sha256": "3d077ddffe3b0424f166268d664a5c765071ac5276ae205dc66e140e13b7e8ea"
+        },
+        "group-1/data-110.bin": {
+          "bytes": 4096,
+          "sha256": "e926f0d25138086190601fcc74cec197afa8baca354d12d98e262e3371f21873"
+        },
+        "group-1/data-111.bin": {
+          "bytes": 4096,
+          "sha256": "a7a0351b931e33efc10a5e6d3df97a17d763141a94f34c2443eea9ce7205bc1c"
+        },
+        "group-1/data-112.bin": {
+          "bytes": 4096,
+          "sha256": "dad9fb5be5adb5d2fd3a1a2572ab43de05d23610fcf33503cc33425e64df71a8"
+        },
+        "group-1/data-113.bin": {
+          "bytes": 4096,
+          "sha256": "73ae3f486d115ef63749574a01ec3ee960d4df1057d7548b261281639172ab3c"
+        },
+        "group-1/data-114.bin": {
+          "bytes": 4096,
+          "sha256": "7352c358b9facc6b9bcb7d7f25eb440e863600fb05a492cff960c11e0e634af4"
+        },
+        "group-1/data-115.bin": {
+          "bytes": 4096,
+          "sha256": "d5d09b648f67502110dffbbbd493d71a4029e39f763e4bad5640b3467ab599a1"
+        },
+        "group-1/data-116.bin": {
+          "bytes": 4096,
+          "sha256": "7f923abbd2b4978ea8ef7dfde70984a6ca9dec6890e9d178e06962eef4442ee9"
+        },
+        "group-1/data-117.bin": {
+          "bytes": 4096,
+          "sha256": "979c6713fe2a670a7d651b39a57ab67396a5e2d673cdd9fc1a42739e43bb21d2"
+        },
+        "group-1/data-118.bin": {
+          "bytes": 4096,
+          "sha256": "39c4719f1abf3450535adde179ec7393551cbed551e17fc6e9557bbcec191188"
+        },
+        "group-1/data-119.bin": {
+          "bytes": 4096,
+          "sha256": "3ce0c9ac74e1bfbd56b7c02cf87f51eea1da338cd4708e6c1f75df7640e6cb86"
+        },
+        "group-1/data-120.bin": {
+          "bytes": 4096,
+          "sha256": "ef8af982ee967ac9c5479bc3c71758c38113551d741b40cb58013c2366ae9cc3"
+        },
+        "group-1/data-121.bin": {
+          "bytes": 4096,
+          "sha256": "cdb72a0ef291b1e7beae43df9a33c1791f119caa29d6e18007cb3171ca2c0f1b"
+        },
+        "group-1/data-122.bin": {
+          "bytes": 4096,
+          "sha256": "19ad56dfbd8a30ef362674f5630bd950e650efb031779b107c44a2852b57e259"
+        },
+        "group-1/data-123.bin": {
+          "bytes": 4096,
+          "sha256": "40575af0166f30c0a95eddf4996f56735d3a172667a95119340bbff25d59abcc"
+        },
+        "group-1/data-124.bin": {
+          "bytes": 4096,
+          "sha256": "4c51b1b467d0b900ff1cfc28d242ebae05b4d4a23b85fa2cab6def2721d93eb4"
+        },
+        "group-1/data-125.bin": {
+          "bytes": 4096,
+          "sha256": "60c903c68d4735cc26878f5b411f37c9c91f465ed8c7b9903c23aada702d9af7"
+        },
+        "group-1/data-126.bin": {
+          "bytes": 4096,
+          "sha256": "ab424cc43e927da6902da9a60a4e7d161401059457907d3494a52e316705d163"
+        },
+        "group-1/data-127.bin": {
+          "bytes": 4096,
+          "sha256": "3fa631842ce103809e76f48056f35c6ce204d6a132b8c6b4ebcc1065a5eb9487"
+        },
+        "group-2/data-128.bin": {
+          "bytes": 4096,
+          "sha256": "d7edb07f9f01e30f21ea14d2c472d9a8376d1a6ddc1bc4ba32771738ab74b85f"
+        },
+        "group-2/data-129.bin": {
+          "bytes": 4096,
+          "sha256": "e6344fb199960ab89a41134ca646e679e081eca97718da66a1e363bff5934205"
+        },
+        "group-2/data-130.bin": {
+          "bytes": 4096,
+          "sha256": "a6c5d764ba265b276286a432b5ee1c2ac4f3c3c595f4eec8c0eb82daace6b39a"
+        },
+        "group-2/data-131.bin": {
+          "bytes": 4096,
+          "sha256": "a1c6574e29e7970e151bced17b18ab69e4a1211cda3c8c2707afa4d511f9c516"
+        },
+        "group-2/data-132.bin": {
+          "bytes": 4096,
+          "sha256": "d605b4ddee7ba39cb0c1be266613d777ec00d59d1f76b213e89f88d7c1c5f4b5"
+        },
+        "group-2/data-133.bin": {
+          "bytes": 4096,
+          "sha256": "0ea5e1f983c6c8b65a4548afbdca62b852e37405e7bc7fa64d7a28ab5aad3480"
+        },
+        "group-2/data-134.bin": {
+          "bytes": 4096,
+          "sha256": "fd2d5d0ec5ede5f8de47fd224ad283225f5de7fd47bb7de4d81a2750f5b33140"
+        },
+        "group-2/data-135.bin": {
+          "bytes": 4096,
+          "sha256": "9f3101fa73a02dd4cbd1703665bc9a75dfd0d7c3f0ff2964c50b8bee37520722"
+        },
+        "group-2/data-136.bin": {
+          "bytes": 4096,
+          "sha256": "4317da7412b5460b5044acb451a80fdfd80021f7e8817c71c823f179f6677914"
+        },
+        "group-2/data-137.bin": {
+          "bytes": 4096,
+          "sha256": "68b1bd4f35577c205731c00e29c4f4fa4488e868d62da63f24ce417e851aac3a"
+        },
+        "group-2/data-138.bin": {
+          "bytes": 4096,
+          "sha256": "e90241b8f2babd7d772a91f70b45dfdafc274a6a4bf0f15cc460f2ffde0dd8cd"
+        },
+        "group-2/data-139.bin": {
+          "bytes": 4096,
+          "sha256": "39223dfb04f12141ff3bb9d5d2958ff50a13c74c6960f6500d178521022687e6"
+        },
+        "group-2/data-140.bin": {
+          "bytes": 4096,
+          "sha256": "2344614d08ad4f0d4d1026f2152504c677e07450f0d0aa28013895a7cbec4ac7"
+        },
+        "group-2/data-141.bin": {
+          "bytes": 4096,
+          "sha256": "ecb09fc772d7b234c01d15c98a0d1f11214e4c6f9eccbadab6c1dfde3dbf65da"
+        },
+        "group-2/data-142.bin": {
+          "bytes": 4096,
+          "sha256": "aefc5cf7055037e65eec6baad0bcec670d70e2472485788572e148742f0efb8f"
+        },
+        "group-2/data-143.bin": {
+          "bytes": 4096,
+          "sha256": "553f555167d338bce2188fbb27c012cd0ba82e0ebdc1402cbb3c8b71a3d5379f"
+        },
+        "group-2/data-144.bin": {
+          "bytes": 4096,
+          "sha256": "bc2dc122addd5135330f2120c70e4601750f3a42bbd589e704f4874ab54e2169"
+        },
+        "group-2/data-145.bin": {
+          "bytes": 4096,
+          "sha256": "aad4674bfd57326bb11a74cd4e9972d9f3186b89501a4fdcfcdf256ef5a05cb5"
+        },
+        "group-2/data-146.bin": {
+          "bytes": 4096,
+          "sha256": "c2f53d9d6fbebf26809836cca6fac24ff740de813f3cb4d1865ebc2a8d4a66d7"
+        },
+        "group-2/data-147.bin": {
+          "bytes": 4096,
+          "sha256": "9bac55a574998f882b819209008ac7969ba747c01541295a29158c920310ced9"
+        },
+        "group-2/data-148.bin": {
+          "bytes": 4096,
+          "sha256": "d9b7e1efe1aea055ac37c02f0d9007b661cd11e7ccba77a3ca2748fa320ddd15"
+        },
+        "group-2/data-149.bin": {
+          "bytes": 4096,
+          "sha256": "f795a0b312e7f6db70224cd4a8c38881563d69d150c414cb959b63e0cd3e360e"
+        },
+        "group-2/data-150.bin": {
+          "bytes": 4096,
+          "sha256": "29d873107f7041cd13861306c278bdfde8ac22c23091c73bf0f533baa0e62f2b"
+        },
+        "group-2/data-151.bin": {
+          "bytes": 4096,
+          "sha256": "88d7e97b74b21e4325566f0675f7c71ab48315a98017c0838dfae5e4b4f923e9"
+        },
+        "group-2/data-152.bin": {
+          "bytes": 4096,
+          "sha256": "b64fee28b7600e083d08d6320c9bedca5dc5699d5239040b626cc7f1f9fd7e6f"
+        },
+        "group-2/data-153.bin": {
+          "bytes": 4096,
+          "sha256": "96635e5e6651d47ee9818f451183e4228dbeff924ef899f59b6097ec022b5b41"
+        },
+        "group-2/data-154.bin": {
+          "bytes": 4096,
+          "sha256": "e68232b8869a2c93dabfc00a782b4327ebf252e891397e96da3bf89105e3529b"
+        },
+        "group-2/data-155.bin": {
+          "bytes": 4096,
+          "sha256": "251f52e6cdb19490452a50b8ebff9edb2c805bdb54417910f8626ca588b2a295"
+        },
+        "group-2/data-156.bin": {
+          "bytes": 4096,
+          "sha256": "8b4b7013f3a876cdf5d77e67945aa9c6a125399f8a61245c462558fe8993fb05"
+        },
+        "group-2/data-157.bin": {
+          "bytes": 4096,
+          "sha256": "ee6b9c84a62753725663d21a76e75b35cba962c46f25a4b071cea1ee191b29bb"
+        },
+        "group-2/data-158.bin": {
+          "bytes": 4096,
+          "sha256": "2b554f00b4243be837470784b133f9af3dbab8a1d3081ff5810d2d6a55fe94e6"
+        },
+        "group-2/data-159.bin": {
+          "bytes": 4096,
+          "sha256": "8dd50fa4e8cd3447d47acabf5cb0ae1479500d503084d7eb0ff790d654f3b978"
+        },
+        "group-2/data-160.bin": {
+          "bytes": 4096,
+          "sha256": "4397c9a5f0ed2ec5723526086edd43a1b82a4cf43711d7b360389e02ec925f83"
+        },
+        "group-2/data-161.bin": {
+          "bytes": 4096,
+          "sha256": "afe688677f642d5d1222e8eda6fe579de6f1acda164747287f805c0f3cf4fc70"
+        },
+        "group-2/data-162.bin": {
+          "bytes": 4096,
+          "sha256": "0b692485a899bb6448502f158c453c221ff4344d3614ca90a5afad187b285db6"
+        },
+        "group-2/data-163.bin": {
+          "bytes": 4096,
+          "sha256": "b9ca94700f76acd03f0561b03a67facd4fc8133f36af80a2989e01892bf90a07"
+        },
+        "group-2/data-164.bin": {
+          "bytes": 4096,
+          "sha256": "ae769ba959eb17fa19eb91061fe62154b433e5ede64fe62c3cb5c32bebfa2d84"
+        },
+        "group-2/data-165.bin": {
+          "bytes": 4096,
+          "sha256": "6f01540b3c9470223eb504aa4d3898067650c229ea07e1ebf80517fb330b3eaa"
+        },
+        "group-2/data-166.bin": {
+          "bytes": 4096,
+          "sha256": "fd377d7596f95320679819d8cbaccdf6925cf5ed026eab659333f8e1722b0a5f"
+        },
+        "group-2/data-167.bin": {
+          "bytes": 4096,
+          "sha256": "9ecc65cffb6e5e40e426ce68826879a6ae4a0b156b292abb883bedec26076f35"
+        },
+        "group-2/data-168.bin": {
+          "bytes": 4096,
+          "sha256": "4b4e19519de14989de01ab322532b4216e544ac271590178acb22e8c30e3756d"
+        },
+        "group-2/data-169.bin": {
+          "bytes": 4096,
+          "sha256": "45a5d7ec9c2afabacf6403a1762f04788b02decbbb4613429942b2721fb07dc7"
+        },
+        "group-2/data-170.bin": {
+          "bytes": 4096,
+          "sha256": "0b8280c7f2479022540f70799369426c288481132365ddc8c81e10bfc48e0b2d"
+        },
+        "group-2/data-171.bin": {
+          "bytes": 4096,
+          "sha256": "0a46753153d5cd4d1e9ed16ceefdfee3900c4486517cf14e6cb3af2410b224f8"
+        },
+        "group-2/data-172.bin": {
+          "bytes": 4096,
+          "sha256": "581f261a1e720f1df480cb460ae008172d8d0c99638f1214d0085cb948657b2b"
+        },
+        "group-2/data-173.bin": {
+          "bytes": 4096,
+          "sha256": "77aefb65e3d26101853ba33ae0dcb1ff7b09dafe0187f8a0815a140d7f79a971"
+        },
+        "group-2/data-174.bin": {
+          "bytes": 4096,
+          "sha256": "0dfd354bab479377bc54232f4aa8271facbe4fb73bdf09bd29c447235636f233"
+        },
+        "group-2/data-175.bin": {
+          "bytes": 4096,
+          "sha256": "777ac46f54ec905618c7f6c6927f587b2073c6de9d3945f34a8c84c3e35b5d99"
+        },
+        "group-2/data-176.bin": {
+          "bytes": 4096,
+          "sha256": "bf05d05cc02112cdcd910eff2088057ff634eab799c5fbc935087102c1de49d8"
+        },
+        "group-2/data-177.bin": {
+          "bytes": 4096,
+          "sha256": "cf5e65635adbb73a0ed205348be66c269b32db9aba5fc076b3911d10c08b5d6a"
+        },
+        "group-2/data-178.bin": {
+          "bytes": 4096,
+          "sha256": "31ba1f3408cde730ca21de47ad3d94a91f4d3be4da7880476f2750b024a5faec"
+        },
+        "group-2/data-179.bin": {
+          "bytes": 4096,
+          "sha256": "9f5ff3d8794d8031be90916005bee2459c10a2272535788d8406de6380d96aa0"
+        },
+        "group-2/data-180.bin": {
+          "bytes": 4096,
+          "sha256": "6093feeda282b274586d1b566f7da2d08986bffdc394103e437fbd91914a2e74"
+        },
+        "group-2/data-181.bin": {
+          "bytes": 4096,
+          "sha256": "acaeaa00d96d29804a4208353b8d08dfdef432d1cf96f4155b4e4c2d397fce42"
+        },
+        "group-2/data-182.bin": {
+          "bytes": 4096,
+          "sha256": "c29e87f2ff8e244b44fe3bfb170f89183af2af82b2bdd08361d6a28e6bc5a398"
+        },
+        "group-2/data-183.bin": {
+          "bytes": 4096,
+          "sha256": "3806e1641e5e4f95101a52131df61161e32ef9cc8d399dde7d1ab7000827e5e7"
+        },
+        "group-2/data-184.bin": {
+          "bytes": 4096,
+          "sha256": "098a3f31ee8f95e672696d89dd90f90cd7585e7203d157d43dbf8e40034ab155"
+        },
+        "group-2/data-185.bin": {
+          "bytes": 4096,
+          "sha256": "b7f1315c951aad5dc3fbdc8f6ad8aa81fcef1853b7f833b63325cf830739605a"
+        },
+        "group-2/data-186.bin": {
+          "bytes": 4096,
+          "sha256": "f397275afd0aaab1c689e6b12332de7d281473a8318e6c0c6a48068dc99e075a"
+        },
+        "group-2/data-187.bin": {
+          "bytes": 4096,
+          "sha256": "e5998b1cd64159f7988d77999ae522b536843df65cc6918def73d02f8a9d2296"
+        },
+        "group-2/data-188.bin": {
+          "bytes": 4096,
+          "sha256": "2d92d7451c9e3195d949f68b9271e80b98c462fa12b36d89b07be4ec6c6c2560"
+        },
+        "group-2/data-189.bin": {
+          "bytes": 4096,
+          "sha256": "b9b855fb6023e19a2d17b63bdee7066997958efc5fb8facc663587b31bceca40"
+        },
+        "group-2/data-190.bin": {
+          "bytes": 4096,
+          "sha256": "fab0ca5a7e55561e71e182014d863ea12d94f8f6f18d60530cffe22d86130e09"
+        },
+        "group-2/data-191.bin": {
+          "bytes": 4096,
+          "sha256": "5684f4c28301b0e96616d0bc83e52b0f1e6d7ca7a7084f392a03343ec5a12199"
+        },
+        "group-3/data-192.bin": {
+          "bytes": 4096,
+          "sha256": "85d55a5f2f638e8081876415312e7457debe624513cd2825d1dc215546cc8c0d"
+        },
+        "group-3/data-193.bin": {
+          "bytes": 4096,
+          "sha256": "11d52c3e33389fc8b10014c7ff38709d1bdace3f652ee27d55e8ea57b1a6d7b3"
+        },
+        "group-3/data-194.bin": {
+          "bytes": 4096,
+          "sha256": "1ffba205ab31b824d28af1dee59dba8699a36f8e633e7898dcbb39ac2f28dc8b"
+        },
+        "group-3/data-195.bin": {
+          "bytes": 4096,
+          "sha256": "571ecd59dd8032dc5f0def2bf216ec73f5ba5d2f38bdc89a915e69abb1e67559"
+        },
+        "group-3/data-196.bin": {
+          "bytes": 4096,
+          "sha256": "243fa10358727ae6c5f5952e988f0ed11016a29b632251b64d639043c1b3137b"
+        },
+        "group-3/data-197.bin": {
+          "bytes": 4096,
+          "sha256": "a05060c54623a7f4e0cb141801ff7095cc28ee249795152f5190bc76aaf456c1"
+        },
+        "group-3/data-198.bin": {
+          "bytes": 4096,
+          "sha256": "f0a07101548e2efb2b73adea5e1bb5f0b7c5152bdb5970bbe5e5568130a2b88d"
+        },
+        "group-3/data-199.bin": {
+          "bytes": 4096,
+          "sha256": "240c29e24f1dca438491b95894249dff3874a3d25473d1c662ce4cbd738a44e1"
+        },
+        "group-3/data-200.bin": {
+          "bytes": 4096,
+          "sha256": "77d589dffe1797475bba7193b48029a2b8f8cea6f11dcd33f897a3b8909949a8"
+        },
+        "group-3/data-201.bin": {
+          "bytes": 4096,
+          "sha256": "8d198f38511b368d44751995a0844ab75ca66d88b44a90b78a14e4cbd78ea5cd"
+        },
+        "group-3/data-202.bin": {
+          "bytes": 4096,
+          "sha256": "833208e6ba720d100b5170f85d252cdd3b490542db112529bf4f711bd2ae1429"
+        },
+        "group-3/data-203.bin": {
+          "bytes": 4096,
+          "sha256": "48f4f8091bac8e58becb947c80d63fe486a0666eca9cf4295fa2f05d51c4e428"
+        },
+        "group-3/data-204.bin": {
+          "bytes": 4096,
+          "sha256": "b4e2ce08fdb6305cfc3cc2fbc55bb68d1a383969f6bd4937b97959143300e3c5"
+        },
+        "group-3/data-205.bin": {
+          "bytes": 4096,
+          "sha256": "8333e7a66a2279dab9c91fe030ce302077cc7cdd400f885c6f14b401c30a73b8"
+        },
+        "group-3/data-206.bin": {
+          "bytes": 4096,
+          "sha256": "7e4da981649618383cb0b0716bbe01e43a7568e291efd9bff6ff10c87b9e6581"
+        },
+        "group-3/data-207.bin": {
+          "bytes": 4096,
+          "sha256": "57ee452d2378bd0f1bc3c50e5f13f1fae0851585bb4327dd7cddb5b029813a4f"
+        },
+        "group-3/data-208.bin": {
+          "bytes": 4096,
+          "sha256": "69a6c67f6cb6c272287887b6e864ef9d4ac9a9562589f4584991bc93af3ea96e"
+        },
+        "group-3/data-209.bin": {
+          "bytes": 4096,
+          "sha256": "12ce52495ac0d672d1971b5692e6ff3b8c8c2f5cca02c4eb3325e7c73302118b"
+        },
+        "group-3/data-210.bin": {
+          "bytes": 4096,
+          "sha256": "9263e3a661f57713551f5739492f3e2ac8b7976e33d01f52e4cd3a3a2f10ee9f"
+        },
+        "group-3/data-211.bin": {
+          "bytes": 4096,
+          "sha256": "43d014791f74b04e741981608815b28c4e8ddba11f8f15067f4fec09c9297aa1"
+        },
+        "group-3/data-212.bin": {
+          "bytes": 4096,
+          "sha256": "edf441aae0a301a6dfc55a8c684bf83c8b3ca75228e98edd99053fe8dc86c9a4"
+        },
+        "group-3/data-213.bin": {
+          "bytes": 4096,
+          "sha256": "7d4904ea3470561e4c6ca3318775c691ea77a6144705b7ea9bac9dac3bbc8fdf"
+        },
+        "group-3/data-214.bin": {
+          "bytes": 4096,
+          "sha256": "7be9ac157a541561dbbff9cfd5408dd20007521d9ba8416f3279e520e6dda8be"
+        },
+        "group-3/data-215.bin": {
+          "bytes": 4096,
+          "sha256": "f3d82d089c034640c061a1451d4838cf8d8683c04c2c032e14f6dc09d6289cc6"
+        },
+        "group-3/data-216.bin": {
+          "bytes": 4096,
+          "sha256": "d84b05715f77498664984c3020f02f5cf631bff548522b43ddf6978c8d41f7ec"
+        },
+        "group-3/data-217.bin": {
+          "bytes": 4096,
+          "sha256": "80042e312c68ab93db241b9f5eddf93b739358ade654a24dbb7d172fafa848b9"
+        },
+        "group-3/data-218.bin": {
+          "bytes": 4096,
+          "sha256": "9236761ef7b671f4f9d5a66035d4e7bf5af459d15a76ddb3518bfc543726841c"
+        },
+        "group-3/data-219.bin": {
+          "bytes": 4096,
+          "sha256": "2350dec5a9377b3208371f0d6b4fddeb0cfc87188b6edf315e6b68498b954ba2"
+        },
+        "group-3/data-220.bin": {
+          "bytes": 4096,
+          "sha256": "3054f8e9adff6aef5c7fdda4f0c38c842f8d9040cc5f2708e549425eccf97521"
+        },
+        "group-3/data-221.bin": {
+          "bytes": 4096,
+          "sha256": "8b33e557ce7d66a3f73f6affade2555dd2fe9e0e141c2899978807f1222d504c"
+        },
+        "group-3/data-222.bin": {
+          "bytes": 4096,
+          "sha256": "c790ce44b87ef6770aba05c58affad5494c1b46271f2f42c2091539ff0012449"
+        },
+        "group-3/data-223.bin": {
+          "bytes": 4096,
+          "sha256": "cefc678eec1c4878087a0df7108ad5b4efe6dedde472796c8a66983de3c234a6"
+        },
+        "group-3/data-224.bin": {
+          "bytes": 4096,
+          "sha256": "be4e0d0ec009535b70d0ffcdf7a8c1a7cdcbdd1bee7d99bbbdd9b6585a1258cb"
+        },
+        "group-3/data-225.bin": {
+          "bytes": 4096,
+          "sha256": "8b4d0a2236e2cc5fd0e51395d4fec6656242cfa69ea053aece422f960eb63244"
+        },
+        "group-3/data-226.bin": {
+          "bytes": 4096,
+          "sha256": "fd03db88a287264486a99f93528fca686267ac70fbe154f5577382663147d910"
+        },
+        "group-3/data-227.bin": {
+          "bytes": 4096,
+          "sha256": "73786e07036ed75153533ad1e5104a7ae6b7f91d49ad02af1b582b6ef3d28f50"
+        },
+        "group-3/data-228.bin": {
+          "bytes": 4096,
+          "sha256": "25c4843ae3f9cc625b79de32d06634cb735ffc16a76e9a49b1cd9294bb34096d"
+        },
+        "group-3/data-229.bin": {
+          "bytes": 4096,
+          "sha256": "488f82757cdd6375d75d6ec0f8ba62eb09b3229b6848de5cd689db9a17387610"
+        },
+        "group-3/data-230.bin": {
+          "bytes": 4096,
+          "sha256": "b2171aca1f338358daae4248c39c08956dfb282d08518ebce642b331a50def2c"
+        },
+        "group-3/data-231.bin": {
+          "bytes": 4096,
+          "sha256": "a420129946b3a3b2f5dfc13dcb3a97a8c9c2f4605d151331463aa6352be20d3f"
+        },
+        "group-3/data-232.bin": {
+          "bytes": 4096,
+          "sha256": "293dd06b11df73a0ee852ce6c6708c0c9bef3239f852e0b6e43c1b7b838bd43e"
+        },
+        "group-3/data-233.bin": {
+          "bytes": 4096,
+          "sha256": "9ecf2761d1f4b0223072c0df5e0ae1202b022e8341fb5d9e61f8304ed0700b50"
+        },
+        "group-3/data-234.bin": {
+          "bytes": 4096,
+          "sha256": "6a0258d9c7da6f8b69cb9a13db08661a09ddd22a4f803902b2dfcd246578e160"
+        },
+        "group-3/data-235.bin": {
+          "bytes": 4096,
+          "sha256": "3f022377341d50b0d79b4e1ed73b3dff5b3c977cccd775c5d3be0a99360c2a7c"
+        },
+        "group-3/data-236.bin": {
+          "bytes": 4096,
+          "sha256": "1dba079448239cc157d1467a4007c4fd1a0b6181468015b0aac3354df82b8d34"
+        },
+        "group-3/data-237.bin": {
+          "bytes": 4096,
+          "sha256": "46dd8827fe9542ce1f0c6d7e219296a1ef055ae33511811a32cf23d7331fd5b0"
+        },
+        "group-3/data-238.bin": {
+          "bytes": 4096,
+          "sha256": "c96173b6ea061e65cf1a668ae6f1b423f3357f60d56559b19cdddba44989cc64"
+        },
+        "group-3/data-239.bin": {
+          "bytes": 4096,
+          "sha256": "c5670bdf8566617f29a90333dddce0ecbda57b3436cb89c2e3153a7df2fc147a"
+        },
+        "group-3/data-240.bin": {
+          "bytes": 4096,
+          "sha256": "c80f535cb88db5c9cf55302556a9d72d5e5a07946ce3515cb894b7388280c816"
+        },
+        "group-3/data-241.bin": {
+          "bytes": 4096,
+          "sha256": "9251e38daa9306b2ba8cf25605681b5b79b6f1905745aed432f106bd7cbc3f19"
+        },
+        "group-3/data-242.bin": {
+          "bytes": 4096,
+          "sha256": "60f454b2221c2b9fcdfaa5bc74ac4f5224e15b10a1e003885d8499cfac3eef0f"
+        },
+        "group-3/data-243.bin": {
+          "bytes": 4096,
+          "sha256": "927c83e12157bb2bb23b4f23b89bc63c70c207ec528c1f65892b2daea2b78c81"
+        },
+        "group-3/data-244.bin": {
+          "bytes": 4096,
+          "sha256": "4cd4e2e7e19b43c8760190983ece921fc429e682e08be302785c4ee38e00f492"
+        },
+        "group-3/data-245.bin": {
+          "bytes": 4096,
+          "sha256": "7d9c2803a3c98c4556224067e1b675db9cbb6bec02b592c111f3cea671a1cdf8"
+        },
+        "group-3/data-246.bin": {
+          "bytes": 4096,
+          "sha256": "2b8cdf103c720d43f0538e4acc11cccce8a9f568289979f55db7f7ce5576a9c7"
+        },
+        "group-3/data-247.bin": {
+          "bytes": 4096,
+          "sha256": "3621819880063c270b6921452a9e182809a32a2786dfb42473b298966741430c"
+        },
+        "group-3/data-248.bin": {
+          "bytes": 4096,
+          "sha256": "41e26197c906d4ed532524d3f8ece9a934dda16cd99abd989dce9964cd60991f"
+        },
+        "group-3/data-249.bin": {
+          "bytes": 4096,
+          "sha256": "4b437d8f135365642d456cfff37ac61f6a8e332aac5f74a17574a8ee548ca892"
+        },
+        "group-3/data-250.bin": {
+          "bytes": 4096,
+          "sha256": "fc63b9c39a9528e3c19f4a2cca4a5f3b24dda63cc814c15ff8c806295cb855e8"
+        },
+        "group-3/data-251.bin": {
+          "bytes": 4096,
+          "sha256": "2b17abebf8022aab2ddda2f5e273e7d46d8a3b0b74d7b6fed6a8a173a1014cd4"
+        },
+        "group-3/data-252.bin": {
+          "bytes": 4096,
+          "sha256": "eb8f42d80d96930881f425ecc347f2ec201bb19820640f7d243df7b1601fa511"
+        },
+        "group-3/data-253.bin": {
+          "bytes": 4096,
+          "sha256": "ac4e38ea2ca6d234e2867e48fc43a0f798a15221dc0df42df5d2986c2c8c002f"
+        },
+        "group-3/data-254.bin": {
+          "bytes": 4096,
+          "sha256": "b3a73d39192632ac4d14f2ad6f324c7af455ab4dba1bbff337349dbcad3f927a"
+        },
+        "group-3/data-255.bin": {
+          "bytes": 4096,
+          "sha256": "0e1e44a1defe86ecb9ed2fabb5cfe7003df5e4762a06f6f6a62ce225301addff"
+        },
+        "group-4/data-256.bin": {
+          "bytes": 4096,
+          "sha256": "eb7574bfb87a13863a8cedfa24078f7c75d298d12267d9d6dcfd50c53221d3f7"
+        },
+        "group-4/data-257.bin": {
+          "bytes": 4096,
+          "sha256": "b8e121f3c4c41b3b60fc581667d2c9d9785bb83a155ae47d9fad26b1d4cfc169"
+        },
+        "group-4/data-258.bin": {
+          "bytes": 4096,
+          "sha256": "f39029a2c3b82664b1a11b8b9cbdcea70b2b78c35a6cf33389a61d17918f22c9"
+        },
+        "group-4/data-259.bin": {
+          "bytes": 4096,
+          "sha256": "fc72dc538baf75f47656dd5181f570f13b29d27e6404a6f8203f2d64eea51938"
+        },
+        "group-4/data-260.bin": {
+          "bytes": 4096,
+          "sha256": "71e32eee7e4c091e9590836865b4d94b0c200dc2d412152b049d1d262b3d3c5f"
+        },
+        "group-4/data-261.bin": {
+          "bytes": 4096,
+          "sha256": "045486ddac55b16c9b21ffaf184725826413764dcf3a3daa76fa242263f3c733"
+        },
+        "group-4/data-262.bin": {
+          "bytes": 4096,
+          "sha256": "09da76a053fcb3855fe5933788803176a3bb538a2c0e774cc6b993da2024624b"
+        },
+        "group-4/data-263.bin": {
+          "bytes": 4096,
+          "sha256": "71ccd6db15bb6ae329676422ea51201c1ee082811246c7b644bf6232930c91ed"
+        },
+        "group-4/data-264.bin": {
+          "bytes": 4096,
+          "sha256": "8928062b4a0521c466317e69de1c1c4d5d650e4ac3d0db5a8ca2e0b7a45724d3"
+        },
+        "group-4/data-265.bin": {
+          "bytes": 4096,
+          "sha256": "56cbdc2bf0ab27122e9be0dc178eb1d5f418bcf4ca6576f5b92d14e32ac80064"
+        },
+        "group-4/data-266.bin": {
+          "bytes": 4096,
+          "sha256": "6286fb8d0a49537e29bc6365df312a096973329d02ff9ecc2318aabbe0849227"
+        },
+        "group-4/data-267.bin": {
+          "bytes": 4096,
+          "sha256": "e4719bdf00d3de6d98bfb05a48be11f66a1970be3303715d383afa72ee405902"
+        },
+        "group-4/data-268.bin": {
+          "bytes": 4096,
+          "sha256": "b5e6efaea1de2cd2b9d5eee7619970176f4eedb271ed33dd37542860cd41e22d"
+        },
+        "group-4/data-269.bin": {
+          "bytes": 4096,
+          "sha256": "7ccf6434d081cb57a8936c17bf5e69a4b39761dab019ba965a8bb6f033daf196"
+        },
+        "group-4/data-270.bin": {
+          "bytes": 4096,
+          "sha256": "e60c0fa56eee5168007bc178657223f8da9f93f384b67f6e7d8c4955c7bc14eb"
+        },
+        "group-4/data-271.bin": {
+          "bytes": 4096,
+          "sha256": "17fa59a71b0f2edd8d6c69271d44a4bf28e8681a5956e0362458440db5a58391"
+        },
+        "group-4/data-272.bin": {
+          "bytes": 4096,
+          "sha256": "b2fc44c907f17126ef1842f16887f7d251fa042dbfce006071662623f588ecc9"
+        },
+        "group-4/data-273.bin": {
+          "bytes": 4096,
+          "sha256": "9b6fcf4a776c23efe73481872d9cdd286e9d2153968bb4f86788a76f4636db76"
+        },
+        "group-4/data-274.bin": {
+          "bytes": 4096,
+          "sha256": "70c8826ecd0efb78aee16cb857960c43f5a2a941a85f1f92440da875653f8829"
+        },
+        "group-4/data-275.bin": {
+          "bytes": 4096,
+          "sha256": "506bd064d4609bfd4b6e513e3d129bb17138609c7f23babded9fb8bb88c1c4a8"
+        },
+        "group-4/data-276.bin": {
+          "bytes": 4096,
+          "sha256": "af0c2b24eaa67e9c034c236b5ea6c2ea66ebed25d24a53319eb302c2a863777b"
+        },
+        "group-4/data-277.bin": {
+          "bytes": 4096,
+          "sha256": "0870fb01a1d34ecd83e3c4f6e205a895ad59fe3f69725b4bb3aa8794b83f4d66"
+        },
+        "group-4/data-278.bin": {
+          "bytes": 4096,
+          "sha256": "2242ebf6570541088998b8f1a075bf1caa8da4e162f0cdefb50d09642bc7f576"
+        },
+        "group-4/data-279.bin": {
+          "bytes": 4096,
+          "sha256": "a38ae2001f51ecb4fd7113e276cdb9cc777a190a41c1e12db17978f7f9132073"
+        },
+        "group-4/data-280.bin": {
+          "bytes": 4096,
+          "sha256": "f7b803d1c358e39ee3f66b493560bf5852b881988957c46535c3d33a24acfbbf"
+        },
+        "group-4/data-281.bin": {
+          "bytes": 4096,
+          "sha256": "4ae2d0bd390af1f4713c2386553dc256c1a9c3ae68385dbd2a9466bcf8a7b7ba"
+        },
+        "group-4/data-282.bin": {
+          "bytes": 4096,
+          "sha256": "6d8887836d204cd275177e07b60551104024994a93b5a3126a2cb335a7d99759"
+        },
+        "group-4/data-283.bin": {
+          "bytes": 4096,
+          "sha256": "1013097d74755c09f158dcdd52c7226c8f632468e37509de1e28de59b879b928"
+        },
+        "group-4/data-284.bin": {
+          "bytes": 4096,
+          "sha256": "871b452bfac375da233bdafd31bd751ca811e04f537ed48da52dcf7fd6dc04ec"
+        },
+        "group-4/data-285.bin": {
+          "bytes": 4096,
+          "sha256": "ee457592db1d3922edfe65685bdd1d637ffec0d319536b19cdd9b52fe3ba0750"
+        },
+        "group-4/data-286.bin": {
+          "bytes": 4096,
+          "sha256": "95f80c3b4e61c953a0fb7c9376d0bfeb4131dd11678e25e8908f97afdbb08876"
+        },
+        "group-4/data-287.bin": {
+          "bytes": 4096,
+          "sha256": "5e7e38a96fea544684f087b90ad820c767f8b25c369f004750d1128a362830da"
+        },
+        "group-4/data-288.bin": {
+          "bytes": 4096,
+          "sha256": "15152814b1f430f50fe721fe2ea2f7c398a4c0bab92236bdc3bb387ee2c16c28"
+        },
+        "group-4/data-289.bin": {
+          "bytes": 4096,
+          "sha256": "5616ed66c760791f1a810c6f361f83406471600c0f9bf420be9c88cb80ecc0a4"
+        },
+        "group-4/data-290.bin": {
+          "bytes": 4096,
+          "sha256": "23872540593982933fbe85d99faed4365c054217f6fe19aa61ec090cc9fb227d"
+        },
+        "group-4/data-291.bin": {
+          "bytes": 4096,
+          "sha256": "76d96aaf0ab552d643b798ad10e30cd2720b8fb79cad58199b1d866022bc006f"
+        },
+        "group-4/data-292.bin": {
+          "bytes": 4096,
+          "sha256": "64ec3479b3f49333e8086babb70bf1c975b0175dc8935d4024cb29fdc0b57642"
+        },
+        "group-4/data-293.bin": {
+          "bytes": 4096,
+          "sha256": "26214011c6c30f04067488467dd0c561c321765973b25c10f345b325d88774be"
+        },
+        "group-4/data-294.bin": {
+          "bytes": 4096,
+          "sha256": "d9bfa4a9108e945b7e3e7c0831a2e1751a21163e605b22d4d8ffdfc7474d6885"
+        },
+        "group-4/data-295.bin": {
+          "bytes": 4096,
+          "sha256": "1475752da0006786758bff7637107cae6eed89f9106e2caa44c12df15e217239"
+        },
+        "group-4/data-296.bin": {
+          "bytes": 4096,
+          "sha256": "9bf8a6a4c67ebd8c7e908f828ba4689c90c9f5d61dc1e0494beeaf3d87296002"
+        },
+        "group-4/data-297.bin": {
+          "bytes": 4096,
+          "sha256": "07ceb2f4e2283a1400e15f54225798ae20166db0a81b1e093d28ad547b083b27"
+        },
+        "group-4/data-298.bin": {
+          "bytes": 4096,
+          "sha256": "8716447df4771559181d39fa3b6ebb49208bb70f43f549b80d236ede7209a1a2"
+        },
+        "group-4/data-299.bin": {
+          "bytes": 4096,
+          "sha256": "94471c3a3d0ac1d8e4978eadfd4e0c4a86424a5d84c1b2af1c9041b8194a16fa"
+        },
+        "group-4/data-300.bin": {
+          "bytes": 4096,
+          "sha256": "c35972c8bf65739e472668e5b03f72ff9b3f8f5e208a8130d685e0b41e9773c5"
+        },
+        "group-4/data-301.bin": {
+          "bytes": 4096,
+          "sha256": "d96b360db0753f749ec9ed1b41c8c4e1fb6a4529dd5aa80860eb600a5691bc8b"
+        },
+        "group-4/data-302.bin": {
+          "bytes": 4096,
+          "sha256": "27541fcdbc59e6c4faff25f591385ce2174f8531b1688061eabf58a106b266a0"
+        },
+        "group-4/data-303.bin": {
+          "bytes": 4096,
+          "sha256": "2a4bec76d87e0b35833889901cf46adbeed302be8deba9a359561525b0f7b0ee"
+        },
+        "group-4/data-304.bin": {
+          "bytes": 4096,
+          "sha256": "2acd0934a701b6074003b8df23a1ba7b8fb504cd158e85df1aebc189c55ffce4"
+        },
+        "group-4/data-305.bin": {
+          "bytes": 4096,
+          "sha256": "5b4243d8006e1d6116c8d59140ac27a0c1309a4f531150c8e537458ae69b4208"
+        },
+        "group-4/data-306.bin": {
+          "bytes": 4096,
+          "sha256": "c415f5584f6d4d18fbe7ad7d3a657b0ad035cd21835048cf8b1ded64565604dc"
+        },
+        "group-4/data-307.bin": {
+          "bytes": 4096,
+          "sha256": "a99996872d76b68a92df7b2ce5decabfc451ee2ae2875ce57af1374d7859d968"
+        },
+        "group-4/data-308.bin": {
+          "bytes": 4096,
+          "sha256": "b299ba82643069e7c802a5950a962f78e49abba3f924d4d2cc8ba702e80d2ca2"
+        },
+        "group-4/data-309.bin": {
+          "bytes": 4096,
+          "sha256": "2148419af12e4a94732a784a41f837eeddc88f6d4a91de27b2b0701ec0ea0b4f"
+        },
+        "group-4/data-310.bin": {
+          "bytes": 4096,
+          "sha256": "057e0c519fcd8551f77a0cb5a063990040637a0abc46b16751027e846a52fc30"
+        },
+        "group-4/data-311.bin": {
+          "bytes": 4096,
+          "sha256": "e7c70e4374be559694d0cae5730e0887d7038132cd406da5ca944cd09a1da759"
+        },
+        "group-4/data-312.bin": {
+          "bytes": 4096,
+          "sha256": "65a027c39f0fd3066bcdcb3ac7360ab0f1f26ce83e8d7fd252045a738ed63e69"
+        },
+        "group-4/data-313.bin": {
+          "bytes": 4096,
+          "sha256": "cd53e5b19e123ff315260c26a401b893c5ab92f730f2a88b17e67c3a9a9fc5b0"
+        },
+        "group-4/data-314.bin": {
+          "bytes": 4096,
+          "sha256": "5bb3f34a29f5a7524e9ff4e60dc2c26be704f41ca1b2c52e7e35e7bfe3720dd7"
+        },
+        "group-4/data-315.bin": {
+          "bytes": 4096,
+          "sha256": "1d960d629c06377dcfee3d17c332604cf26c147118d6ff0c678d22537a39bb4a"
+        },
+        "group-4/data-316.bin": {
+          "bytes": 4096,
+          "sha256": "b7e68b9c3bf9dab2ab3ed634499579929685ce061d584d263b9fe7288132b677"
+        },
+        "group-4/data-317.bin": {
+          "bytes": 4096,
+          "sha256": "9de047111d63191c1db7f3d0b8fce452f9880528b73ab12b0c9b56e8546372c5"
+        },
+        "group-4/data-318.bin": {
+          "bytes": 4096,
+          "sha256": "fdb0a52631de93cc46e6f36174750bf3d28c6c479fc92d05edb64e4cf7ac4191"
+        },
+        "group-4/data-319.bin": {
+          "bytes": 4096,
+          "sha256": "42dd3d49b139c13249ede1285f1e83e19dfc82b53f8721540d8dea24219a6502"
+        },
+        "group-5/data-320.bin": {
+          "bytes": 4096,
+          "sha256": "e5f63ded44738283d1585b04446b44df52cd24c0968a37edc4d42f09f3673bee"
+        },
+        "group-5/data-321.bin": {
+          "bytes": 4096,
+          "sha256": "2e0bef0fb89f84f90313fbcb76842554c662db07d291d3ae596ed40d9fa32465"
+        },
+        "group-5/data-322.bin": {
+          "bytes": 4096,
+          "sha256": "f6716ac3dad086fb8455f34f19b7bc84811a281f7466de6bd8a59dcd1fe13e1f"
+        },
+        "group-5/data-323.bin": {
+          "bytes": 4096,
+          "sha256": "4e318f722a82a3de6b049c594aa76d63105d12ce8403fdef02d638d7c357b06b"
+        },
+        "group-5/data-324.bin": {
+          "bytes": 4096,
+          "sha256": "f58e750ef4f90e5a902d82ddd167958f10721bd6e0c211472122b8a960509a4c"
+        },
+        "group-5/data-325.bin": {
+          "bytes": 4096,
+          "sha256": "b8a8c3b07e841df8fc9c77e14f2df7da13358543fee1a635cc8c78f4251a8a92"
+        },
+        "group-5/data-326.bin": {
+          "bytes": 4096,
+          "sha256": "f95ebec0ed193b1b72458bc84ea603a5832a7d0dd39942f1244d1d27eca74068"
+        },
+        "group-5/data-327.bin": {
+          "bytes": 4096,
+          "sha256": "faa78082a2f731d7bb9076f7f73041ea897bd66759e19c7f1aee988a7c4f4612"
+        },
+        "group-5/data-328.bin": {
+          "bytes": 4096,
+          "sha256": "24d600b601d48ddc9f476318a674a361d02d2de7a8e02e4705a3b21364876f4f"
+        },
+        "group-5/data-329.bin": {
+          "bytes": 4096,
+          "sha256": "6f34aeadc108960e3a65348286e67519dec284461c8153f82b7cb6aa99c8d46c"
+        },
+        "group-5/data-330.bin": {
+          "bytes": 4096,
+          "sha256": "6cf19b3b97418cc93d4f4d6ac0fb2047d35c50b206f82fc079f9dac85fb02338"
+        },
+        "group-5/data-331.bin": {
+          "bytes": 4096,
+          "sha256": "50be2e7834cae559ca4eaa0499333ff6eafcb98b7a5e191218c05d633c127948"
+        },
+        "group-5/data-332.bin": {
+          "bytes": 4096,
+          "sha256": "b74e92d73ce9b1bf751c949dda6e98ee942540c96c23f9ce08bdeeb889ae6304"
+        },
+        "group-5/data-333.bin": {
+          "bytes": 4096,
+          "sha256": "2cbdfa8f64ba4a14b02e9a50f9817efa11d33ccbf65d00f26ef8df98a5e791d7"
+        },
+        "group-5/data-334.bin": {
+          "bytes": 4096,
+          "sha256": "8ebb46161000ee0328d41dd7d19284b04f0e5bdca8a3f54b65e30043f4638e49"
+        },
+        "group-5/data-335.bin": {
+          "bytes": 4096,
+          "sha256": "4ea3945fbf66f7436d535ea1aed7fb3e1fb4e5a63a22fe78bdd8bac2116b1b68"
+        },
+        "group-5/data-336.bin": {
+          "bytes": 4096,
+          "sha256": "3055920c2d1b08a9e04b547320cb1b97baa37a23b04102e523770fb5277a9581"
+        },
+        "group-5/data-337.bin": {
+          "bytes": 4096,
+          "sha256": "91caa796ef4bb2eb37c8e481bde3a73958684dd5c1615fe74b5def1c6e4461f0"
+        },
+        "group-5/data-338.bin": {
+          "bytes": 4096,
+          "sha256": "fff2d60fc1b77dc53d46ffa1736758e7aad44aa3d417db2a137f3d2d1e0fa055"
+        },
+        "group-5/data-339.bin": {
+          "bytes": 4096,
+          "sha256": "7cfa5b461b132948e95c3536dfb9c2b49ec44120c7b2bed013e3248b5d88b5da"
+        },
+        "group-5/data-340.bin": {
+          "bytes": 4096,
+          "sha256": "2f46f44efeb825b105bf8df48561669fdd08380700eab33943f1b0b04b13452a"
+        },
+        "group-5/data-341.bin": {
+          "bytes": 4096,
+          "sha256": "75bd4042ab0c1b6399854bb475544d242768bf813b80b8814500cf4952e59ad6"
+        },
+        "group-5/data-342.bin": {
+          "bytes": 4096,
+          "sha256": "0230d3c280d09f718c375de67c516577f85eff57bf9ccd806048f57128da005a"
+        },
+        "group-5/data-343.bin": {
+          "bytes": 4096,
+          "sha256": "e7e91df7c565e06505d2ae39868de85feabc47c3f2e408b07aab35576ba55f35"
+        },
+        "group-5/data-344.bin": {
+          "bytes": 4096,
+          "sha256": "fa5aa4466ba4282d20d57ac84d495d2b2e2b7b4d7b345d9d82456a112367fed2"
+        },
+        "group-5/data-345.bin": {
+          "bytes": 4096,
+          "sha256": "55808479bc0bafd06891981e2c98deab56293bbaa69828a6a7ae920c347af251"
+        },
+        "group-5/data-346.bin": {
+          "bytes": 4096,
+          "sha256": "44f9f78232762946419f9d5e6f92b9a29098c72cabb6f705b1812709a96ce328"
+        },
+        "group-5/data-347.bin": {
+          "bytes": 4096,
+          "sha256": "77e75853e9074c68c7fe92e4e1dbddc36610830ad42838b31db08e163b023025"
+        },
+        "group-5/data-348.bin": {
+          "bytes": 4096,
+          "sha256": "835c65064088c81e30b95e7bbb5eaecbc492df38bc2662c717c9d5a266910cc0"
+        },
+        "group-5/data-349.bin": {
+          "bytes": 4096,
+          "sha256": "c8e624627afbb4c5f33c4af4dffaaa4c59eba60be7ff7f79f4cd57b0bc5f23e5"
+        },
+        "group-5/data-350.bin": {
+          "bytes": 4096,
+          "sha256": "e64e4d0407a1edada23e969c17529b265fabbe9b6f782baaa45043723de051c3"
+        },
+        "group-5/data-351.bin": {
+          "bytes": 4096,
+          "sha256": "f8c1f815601a939f9e2dfa5b8c79e07816a15c51bfbcf26a2b0e45ffb8582828"
+        },
+        "group-5/data-352.bin": {
+          "bytes": 4096,
+          "sha256": "47f273211ad771c91d5135f05740a4cd4cd0007f0398a625b6d20dc40ce8db92"
+        },
+        "group-5/data-353.bin": {
+          "bytes": 4096,
+          "sha256": "c3325ff0d102997ececa694d0af19caf2b23c3bf29b14ca46220038b4c151370"
+        },
+        "group-5/data-354.bin": {
+          "bytes": 4096,
+          "sha256": "c85a6420aaa86bffd3689d2cf42ceacb02f31dd210527444c9b606182df6e136"
+        },
+        "group-5/data-355.bin": {
+          "bytes": 4096,
+          "sha256": "3dfa1682a52f988e82d0ff1e317d63eed015caf7ac480824ad82e4b2451b10a4"
+        },
+        "group-5/data-356.bin": {
+          "bytes": 4096,
+          "sha256": "c5627fda235f3af1f4385d164e79aa2c869cb3d53dcf3f869f787af1e722bfbd"
+        },
+        "group-5/data-357.bin": {
+          "bytes": 4096,
+          "sha256": "daaef3f3df29ed11d12cb01828b4b0a750ebc482f4be0020bb1186d08b6dfc98"
+        },
+        "group-5/data-358.bin": {
+          "bytes": 4096,
+          "sha256": "06cb3d51a1b07caf15aed41dd77ffa8bb54047be16c4c971b07b3cc135f98fd3"
+        },
+        "group-5/data-359.bin": {
+          "bytes": 4096,
+          "sha256": "061ebc9a1b8a7d52f5cb57c254eae6b91366328512cce7e1b934a0e751fd83c8"
+        },
+        "group-5/data-360.bin": {
+          "bytes": 4096,
+          "sha256": "f7527fe61e94013c181822cb01740d1b56ddce231f4ee0a5a47700e20db99313"
+        },
+        "group-5/data-361.bin": {
+          "bytes": 4096,
+          "sha256": "c2617dd341880bf2cf817a8c0d0c1670d36bc5d314a372ee05ecc9294e1e9045"
+        },
+        "group-5/data-362.bin": {
+          "bytes": 4096,
+          "sha256": "844405b5655f542a82979d549ec257335dd0794df24eabf3f28675fdc0905b59"
+        },
+        "group-5/data-363.bin": {
+          "bytes": 4096,
+          "sha256": "30d71872b766034133ea5388c61f9f55689fdbf2b133e776a4c0da1d17df3d74"
+        },
+        "group-5/data-364.bin": {
+          "bytes": 4096,
+          "sha256": "d86373b39eb4ff714f5e68acbedb53f91b39d69b90dfec88707c8f04402c1cf0"
+        },
+        "group-5/data-365.bin": {
+          "bytes": 4096,
+          "sha256": "4bbb1e3cb5f03907d39a0fd1dbd1412aefd644fc8ec4a7969865f40d9de67b5b"
+        },
+        "group-5/data-366.bin": {
+          "bytes": 4096,
+          "sha256": "352b240869cc4af2915008a6a9ab44bc2a9c902ee05dd6b92fd1eb1a67063f92"
+        },
+        "group-5/data-367.bin": {
+          "bytes": 4096,
+          "sha256": "90e1f5de18fc6713951189260959c1889cabc6b8b6ab09a8c1cfa898fddd2cb7"
+        },
+        "group-5/data-368.bin": {
+          "bytes": 4096,
+          "sha256": "ae70a00f5e88a2bb0063df01571ca815c78bd227ff476533f0145c6f89f70d60"
+        },
+        "group-5/data-369.bin": {
+          "bytes": 4096,
+          "sha256": "f40faa467074ce6eaae82f9452c937b12232e491539e133966f2bd606bd268ab"
+        },
+        "group-5/data-370.bin": {
+          "bytes": 4096,
+          "sha256": "387e9af5d87b1370ee96219887f30566aa5e2e95f6a454f273298fa1f9f88919"
+        },
+        "group-5/data-371.bin": {
+          "bytes": 4096,
+          "sha256": "56f39d10812c08fe7b6b70d6ef2d4209d6a84ebb03706571a1beb81e9d8345e1"
+        },
+        "group-5/data-372.bin": {
+          "bytes": 4096,
+          "sha256": "5714970d85c66f7772389723ac98c44adca60acf5cae7e1736dfd5f9afb5ed13"
+        },
+        "group-5/data-373.bin": {
+          "bytes": 4096,
+          "sha256": "a0518c8ccc44bd4a5014c334095d0a9e89214beb5ccd0cd3b64d5796001f8f5c"
+        },
+        "group-5/data-374.bin": {
+          "bytes": 4096,
+          "sha256": "83b8e7266d67149e6ca0a0616e34eee53d2bf1efee555a0859aaa681ac7da323"
+        },
+        "group-5/data-375.bin": {
+          "bytes": 4096,
+          "sha256": "efb445379b3f744ab975387c2999d7092cf92859f73519bad317fbbe023e8598"
+        },
+        "group-5/data-376.bin": {
+          "bytes": 4096,
+          "sha256": "6c09cb5aebf16f0a7cda9574ae33316d73cca73006206a3f42d4ee6e5c0ca788"
+        },
+        "group-5/data-377.bin": {
+          "bytes": 4096,
+          "sha256": "17bd5de26ce3876369f0c2cb43ae746f29955a0b986939b24a3dd8293724225d"
+        },
+        "group-5/data-378.bin": {
+          "bytes": 4096,
+          "sha256": "b7edff2954af449d88b8d7239df2150d58ffc7a17c17a178f9823b49d82a0f03"
+        },
+        "group-5/data-379.bin": {
+          "bytes": 4096,
+          "sha256": "8a9796f1b60c69e89cc488c73fde3a5cb3279f43d85d2823f4c90a4cf7dff674"
+        },
+        "group-5/data-380.bin": {
+          "bytes": 4096,
+          "sha256": "ab0f660ed6a4b1dd18910fbba105512e3c3eced5c98c5facd663a2065c3a9a3f"
+        },
+        "group-5/data-381.bin": {
+          "bytes": 4096,
+          "sha256": "1d92900ad758c3bafd4f5552d53a818907a4e52fa2cc6ff94286a61916c15adf"
+        },
+        "group-5/data-382.bin": {
+          "bytes": 4096,
+          "sha256": "eeb2ac99b107a85b156e235bbdc8b6f711a4c97f68c8506e21f2fd2a6af6015b"
+        },
+        "group-5/data-383.bin": {
+          "bytes": 4096,
+          "sha256": "ddcf0ccd7b8bb19f50733e9a2305cb682be9c8d7325dd5ffd46bb3ea22d6de5e"
+        },
+        "group-6/data-384.bin": {
+          "bytes": 4096,
+          "sha256": "96b5366ad9d7dc129279490827dc1d4c5a1276f4edf66e1e293e932074f5f2b6"
+        },
+        "group-6/data-385.bin": {
+          "bytes": 4096,
+          "sha256": "0a2725f29f124d86a697a199ce80145ae115d0475eb88e0a991f89372cb8a183"
+        },
+        "group-6/data-386.bin": {
+          "bytes": 4096,
+          "sha256": "185eade289c9fa08cbd3440184989bf1925f264865a6b497b398ec8703c62b4f"
+        },
+        "group-6/data-387.bin": {
+          "bytes": 4096,
+          "sha256": "174285f348837fd8f02c46fe2c3cc9be1374b21e2b254e6d67f39aa99434aecc"
+        },
+        "group-6/data-388.bin": {
+          "bytes": 4096,
+          "sha256": "c59da2c72085b853071c09807dbb20054fc9eb24f71e69d8e957eed95dec4132"
+        },
+        "group-6/data-389.bin": {
+          "bytes": 4096,
+          "sha256": "4871ec96a449b6a32f2679e7e54a640112d7fa45306c5ba7a93dbe0644219d15"
+        },
+        "group-6/data-390.bin": {
+          "bytes": 4096,
+          "sha256": "545b0bd826703aa56451a6e0102adda06fe26a0da70209708cdbe908cd0b1a28"
+        },
+        "group-6/data-391.bin": {
+          "bytes": 4096,
+          "sha256": "ddec4426540ba75538220b2294720b9e9542d067572c8356e2015883ec665e4a"
+        },
+        "group-6/data-392.bin": {
+          "bytes": 4096,
+          "sha256": "6ac40352251c6c129aad462d601d8b15c3afb07de0b3666d61dc442e4a53f24a"
+        },
+        "group-6/data-393.bin": {
+          "bytes": 4096,
+          "sha256": "16e3f6a06e0450dfbab42c64d605908793032d1e317b29ef0d4200c52492ca12"
+        },
+        "group-6/data-394.bin": {
+          "bytes": 4096,
+          "sha256": "2c825211c2ead57c1a6e073107cc6abcd39f46760ddd0579ad01fb03edd14bf6"
+        },
+        "group-6/data-395.bin": {
+          "bytes": 4096,
+          "sha256": "dbab7c342f5c211e5a37d508e385f6984799a7ff4df935db1700976d1a37dc37"
+        },
+        "group-6/data-396.bin": {
+          "bytes": 4096,
+          "sha256": "7d146af27fc05d0f89dd81dfdfa9c338b0eec3fe74d843c4d1a7badccc35e33b"
+        },
+        "group-6/data-397.bin": {
+          "bytes": 4096,
+          "sha256": "80233ba07874b5cfcb330cb9a9ab8865a0f435cd22114d12bbc4de62dfadc73c"
+        },
+        "group-6/data-398.bin": {
+          "bytes": 4096,
+          "sha256": "d54d9afe270742904430d6305856e8bd7beecf21e1758b90a5084610ce4f0ba2"
+        },
+        "group-6/data-399.bin": {
+          "bytes": 4096,
+          "sha256": "cab892abf1934b961c88b02d566dcdac952c202e072a565a4c10d974e9113b6f"
+        },
+        "group-6/data-400.bin": {
+          "bytes": 4096,
+          "sha256": "90ef370b286bf7b00f1e3d078f9614a66e89f8f801b436b4499b6e49b4d410de"
+        },
+        "group-6/data-401.bin": {
+          "bytes": 4096,
+          "sha256": "b42351d0846a78026c1af1a9968328c4aa1a524a0e241ba242e6852836b5769e"
+        },
+        "group-6/data-402.bin": {
+          "bytes": 4096,
+          "sha256": "81f9fb92e71d62fc14405d316c3550893135175fb849abb5b9bf7dc56e2385ed"
+        },
+        "group-6/data-403.bin": {
+          "bytes": 4096,
+          "sha256": "7aff13cb0b04dad7221240c35401242b7efef5b2057495c0f5cdff6c19798d7d"
+        },
+        "group-6/data-404.bin": {
+          "bytes": 4096,
+          "sha256": "93757e99e6e42250ba548535886efae8c5f2a278536c22eee53f4985ba0d1edb"
+        },
+        "group-6/data-405.bin": {
+          "bytes": 4096,
+          "sha256": "887a38fa6aed423e1a2fb5737058932cb8b5f68d6c60a73038fa017eb58c72d5"
+        },
+        "group-6/data-406.bin": {
+          "bytes": 4096,
+          "sha256": "dd18d4ff6e455e4876aef433078068b3267d104ed998886ca0016dc0a90aa4a7"
+        },
+        "group-6/data-407.bin": {
+          "bytes": 4096,
+          "sha256": "7dc0b73ccf02b0f00032773660a90e4c7285230242b10f3fbabdba291fd2b4ad"
+        },
+        "group-6/data-408.bin": {
+          "bytes": 4096,
+          "sha256": "a355d611a4d8db9e7b3ce95b9f185df182add5de2cce640b08c3e1c4611ee2c1"
+        },
+        "group-6/data-409.bin": {
+          "bytes": 4096,
+          "sha256": "a0f0baec914838204cd102bc9366de3684938633be7e6bc702ca21bb973b0e0f"
+        },
+        "group-6/data-410.bin": {
+          "bytes": 4096,
+          "sha256": "e78d41781813085d4fe89af27bbb57037378b9aa1645c9e8bd1fee8977ecea99"
+        },
+        "group-6/data-411.bin": {
+          "bytes": 4096,
+          "sha256": "2a9318007e1a4817a7fd02c1f7cbf54ca1b57f055605d77e320b21f2faacd625"
+        },
+        "group-6/data-412.bin": {
+          "bytes": 4096,
+          "sha256": "d312b14518ebf23e891c5eb42b9849add8ba3b0b333a76b84b323276f0504e9f"
+        },
+        "group-6/data-413.bin": {
+          "bytes": 4096,
+          "sha256": "2e953753178e5f363dfddd00d5399ec27c539b15ae5ec493adb17fdb09b68dbf"
+        },
+        "group-6/data-414.bin": {
+          "bytes": 4096,
+          "sha256": "12ffcfbae5cab0a774e60fefef7f24cde43db8be81ad64b86fbd5a185dee8905"
+        },
+        "group-6/data-415.bin": {
+          "bytes": 4096,
+          "sha256": "fee7e99bfa0091e967d739d034e5b302f15d7ec3c1059bfba0f4561bdac55112"
+        },
+        "group-6/data-416.bin": {
+          "bytes": 4096,
+          "sha256": "5d5d54b7a92ce474eaca2754956c93ec3c3839a741d338a908777d3a3e50069c"
+        },
+        "group-6/data-417.bin": {
+          "bytes": 4096,
+          "sha256": "785a4d15c480a4cac41be7fe09064d9f6e8a7fdd3f8a9bcc2ffdcd83d6ebcc4c"
+        },
+        "group-6/data-418.bin": {
+          "bytes": 4096,
+          "sha256": "e817cc3e1f4948d969ae9eccf4e68b241f24df74eef43a75093eac1f92ca86f9"
+        },
+        "group-6/data-419.bin": {
+          "bytes": 4096,
+          "sha256": "d397ee318ad60654899be43b728a999c14bc80304d70f2775187efe4e89b7d8f"
+        },
+        "group-6/data-420.bin": {
+          "bytes": 4096,
+          "sha256": "2a13862937ddd4c277877c5604aef5c1f46a3c5b57e2b1b555e844aaf8449220"
+        },
+        "group-6/data-421.bin": {
+          "bytes": 4096,
+          "sha256": "398e6643038b1dbb422273c12ce02580302e0a17ffae87e2c71762fafcbf5d41"
+        },
+        "group-6/data-422.bin": {
+          "bytes": 4096,
+          "sha256": "2e1ab7405ca506ab4c030a573104008c5fcfe1d70afcd68b87a488ae897d1f56"
+        },
+        "group-6/data-423.bin": {
+          "bytes": 4096,
+          "sha256": "ec016b9a2673f826fc409d68d3c315f299f51a2e3c32d0c148924dda821736f8"
+        },
+        "group-6/data-424.bin": {
+          "bytes": 4096,
+          "sha256": "ff4a9164a35966a9e32663cde78b3d4f6bb6fd630f16ddee437e5052bbaf7f8d"
+        },
+        "group-6/data-425.bin": {
+          "bytes": 4096,
+          "sha256": "6b4e5181579355aa0c3694549b54455886e96386a264d6ab988384eaa58953ed"
+        },
+        "group-6/data-426.bin": {
+          "bytes": 4096,
+          "sha256": "4f5bfb89a18c4fe9abd9cc081c17985bf131b8a92130f844e2f214f874c11d64"
+        },
+        "group-6/data-427.bin": {
+          "bytes": 4096,
+          "sha256": "ddf32883b83d2c3524f29307209842fd93bca11685bfd53839d51ff0546b398e"
+        },
+        "group-6/data-428.bin": {
+          "bytes": 4096,
+          "sha256": "203cdcea14d47361c1b72f05aa97155791c1600a96c7de0b10c2f73df7bc7165"
+        },
+        "group-6/data-429.bin": {
+          "bytes": 4096,
+          "sha256": "59c2c0d3f0f623997d95779c829d5de4b6e45d27e039d6ef103871dfe965afb5"
+        },
+        "group-6/data-430.bin": {
+          "bytes": 4096,
+          "sha256": "e42d65e2a4d64d74de897ae3f76665eaabc4dddf49cc6949706f0c800e489cd6"
+        },
+        "group-6/data-431.bin": {
+          "bytes": 4096,
+          "sha256": "62778a759a03538c11a996b65fc27fef705a0cb2beb30a5850fdbde81368f2e9"
+        },
+        "group-6/data-432.bin": {
+          "bytes": 4096,
+          "sha256": "249871ee4ead65e71352b175feb665f0763307338f7e3b600982e5a46d0c3453"
+        },
+        "group-6/data-433.bin": {
+          "bytes": 4096,
+          "sha256": "199834e798a24ec245f8823353a1fc03ff03bcc381279cbf38d5a73ea28a213e"
+        },
+        "group-6/data-434.bin": {
+          "bytes": 4096,
+          "sha256": "7ff33496be42eb0c07056ff2d977693832583a80de4936eb4efe36513eb9985e"
+        },
+        "group-6/data-435.bin": {
+          "bytes": 4096,
+          "sha256": "92d8e8a7d4fc4a449bf760f0e8ca8404212dcb4333d9c87893a69954d78b576c"
+        },
+        "group-6/data-436.bin": {
+          "bytes": 4096,
+          "sha256": "4096c47210b786a3004c7d5f2d9932c8617bf76001bea46e9ab73c12a25da0e6"
+        },
+        "group-6/data-437.bin": {
+          "bytes": 4096,
+          "sha256": "6761efa1e7e3e8c329d3fed688694bf937a733cea5a81345823a0bd05e17719a"
+        },
+        "group-6/data-438.bin": {
+          "bytes": 4096,
+          "sha256": "470db677ccd220d731b5d48b877abe3242f9493c9c65f9d7b0de5676bd35bc43"
+        },
+        "group-6/data-439.bin": {
+          "bytes": 4096,
+          "sha256": "798143c85f40ddf28634859da96ef260fbc3d434b642e6c4db37cc13a11f6795"
+        },
+        "group-6/data-440.bin": {
+          "bytes": 4096,
+          "sha256": "4fcd273ba935e281d21bb341c0751c26cd90e9c2d16c333f7215c6da04363599"
+        },
+        "group-6/data-441.bin": {
+          "bytes": 4096,
+          "sha256": "a362642dfa9afb691e252113939597aec69394aa88945b856b35ff6969078cd9"
+        },
+        "group-6/data-442.bin": {
+          "bytes": 4096,
+          "sha256": "551393b30e33bbf77ab281f6eb25bc1d7065691c4504740b52e0333c4f1dd0b8"
+        },
+        "group-6/data-443.bin": {
+          "bytes": 4096,
+          "sha256": "88a24c0aed45b8967310a26ab05999df6f952087974cc70dc991d6eb0265f373"
+        },
+        "group-6/data-444.bin": {
+          "bytes": 4096,
+          "sha256": "0cb62290b321ac200cf0cff66b7690267c4791bb5ac424253839941d86f848d5"
+        },
+        "group-6/data-445.bin": {
+          "bytes": 4096,
+          "sha256": "e20d789ba89246c740db41e650a524023c0a9009078ef833f164a14bcdb20c6d"
+        },
+        "group-6/data-446.bin": {
+          "bytes": 4096,
+          "sha256": "da1376f53926cc7bd351f5b1f19c0111510600ff974b78cb5e2e6937452a6809"
+        },
+        "group-6/data-447.bin": {
+          "bytes": 4096,
+          "sha256": "9a5729c2c57be30a1f243722ec24d865b8061bfef89ba339f5cd859c8718f259"
+        },
+        "group-7/data-448.bin": {
+          "bytes": 4096,
+          "sha256": "13de42ea44251303bc13e523d13b1ad093e373301a7c5e52abb3f7b418c77fd9"
+        },
+        "group-7/data-449.bin": {
+          "bytes": 4096,
+          "sha256": "f7ef025aa1b97dbb4f28c6b2d1ee50172be5a8a45eae55bf0364c07249f31b25"
+        },
+        "group-7/data-450.bin": {
+          "bytes": 4096,
+          "sha256": "be86cbd718dab5d9903c9698d67fe8ba72b0cc3932088dbd3d106c5987d9f67a"
+        },
+        "group-7/data-451.bin": {
+          "bytes": 4096,
+          "sha256": "7a7c0217abf413d39609db94fe0c979f148880951d70215e1a6d16a5d5cb65b6"
+        },
+        "group-7/data-452.bin": {
+          "bytes": 4096,
+          "sha256": "cb730059a0ce6da73fd80776a9e97a67b4a83d437cb22d81dd72352ab29d1afb"
+        },
+        "group-7/data-453.bin": {
+          "bytes": 4096,
+          "sha256": "9d89889796a72795162aea3ca102ec8b260b96b9d8f0b5efd4e508c1b93eeef3"
+        },
+        "group-7/data-454.bin": {
+          "bytes": 4096,
+          "sha256": "8c9bad4a26174453fe81d9970ee6ac3a211bee60bc3807c4e79fef407b018f1c"
+        },
+        "group-7/data-455.bin": {
+          "bytes": 4096,
+          "sha256": "4bfa73aa42dd023cfbef998933890ffa226d7a3c5ebd44d2919025734c7317be"
+        },
+        "group-7/data-456.bin": {
+          "bytes": 4096,
+          "sha256": "8640e7b4e8807d030fa76ad7d8a8f4ec5f8c55fbdad179ab7b69e4d6a01750ea"
+        },
+        "group-7/data-457.bin": {
+          "bytes": 4096,
+          "sha256": "c72a510346b36beea714c570627b767b797775acf9ff4a8cc735cce65390489c"
+        },
+        "group-7/data-458.bin": {
+          "bytes": 4096,
+          "sha256": "163f2f87ceabc18c7a5594c2b85a29d3b3963d46999c17ed0d2c6a937adcb79e"
+        },
+        "group-7/data-459.bin": {
+          "bytes": 4096,
+          "sha256": "30696da7f246193d571613f9746bf9098af4d13deb61ab554eb044f689415ee4"
+        },
+        "group-7/data-460.bin": {
+          "bytes": 4096,
+          "sha256": "c8f2c5934a594b7920ec12192fee9e2d953fa3e27970f8cc8d3142b1ac4e5fd2"
+        },
+        "group-7/data-461.bin": {
+          "bytes": 4096,
+          "sha256": "c3397005de9d421d44e91acc994327e4d15de88209f31ba14987bc060c874b49"
+        },
+        "group-7/data-462.bin": {
+          "bytes": 4096,
+          "sha256": "2611303d815853a9c0e5dbdecb94e53405b892ddb6709f320ac24d3c7ba7456f"
+        },
+        "group-7/data-463.bin": {
+          "bytes": 4096,
+          "sha256": "d89d81ebb11e939d6f61fa2ea18bc55fbb8fb8494d1bd21f9b9800e6eaac4793"
+        },
+        "group-7/data-464.bin": {
+          "bytes": 4096,
+          "sha256": "a71726a41efa5e0c951ac3bc4d8915cca65e2e9fc9a0da717c07407876ee0287"
+        },
+        "group-7/data-465.bin": {
+          "bytes": 4096,
+          "sha256": "e02e18ee3ee5cf9aa9c72441e15e2724fd0415840387f57bd0253d8786826adf"
+        },
+        "group-7/data-466.bin": {
+          "bytes": 4096,
+          "sha256": "66da8e834dae665a50bf991ab110f2da8ee250f04a7766bdd0fad7cf850ed641"
+        },
+        "group-7/data-467.bin": {
+          "bytes": 4096,
+          "sha256": "a96616b3810e3f0e583c7abd7edec562b108b0521c20818800a11bade71651a4"
+        },
+        "group-7/data-468.bin": {
+          "bytes": 4096,
+          "sha256": "9211ef2bcf25a013b457e2bf168b337226ee30b5cc79902a93962b9c9d2ec82b"
+        },
+        "group-7/data-469.bin": {
+          "bytes": 4096,
+          "sha256": "fc86bc7a3d4b5be291d14288e8c4fba0b5d4cc1e0215027c9bf923bfcf2af43c"
+        },
+        "group-7/data-470.bin": {
+          "bytes": 4096,
+          "sha256": "e266fedb4070869e7d3a27c10a15b5b7facb14bfe0392e110b7d4f3d63d015cd"
+        },
+        "group-7/data-471.bin": {
+          "bytes": 4096,
+          "sha256": "a883c6efaa08a6035961edf9753c329260105304d928037ec3842dda1058371b"
+        },
+        "group-7/data-472.bin": {
+          "bytes": 4096,
+          "sha256": "2a22336d95212bb6765ceba197fb061bf3bfb54e7f256f3c4d9ca062a84cd859"
+        },
+        "group-7/data-473.bin": {
+          "bytes": 4096,
+          "sha256": "2fa0c45db7e840cd7eaf06e279d9b26bc410ba33d05b7dffec3dee794966d58c"
+        },
+        "group-7/data-474.bin": {
+          "bytes": 4096,
+          "sha256": "2a7f5c94a68da6ff1b4dd407277441c65ce31d538762ead63307cae7efb482e9"
+        },
+        "group-7/data-475.bin": {
+          "bytes": 4096,
+          "sha256": "a1b54cabafdae72a319b27bbaa3db3c1cfe164c1845a7d17f595fc61da2d95d8"
+        },
+        "group-7/data-476.bin": {
+          "bytes": 4096,
+          "sha256": "8b95fdb14673cf3101f1cd442162b78eac529ff69e8d0230be7ddcf609649062"
+        },
+        "group-7/data-477.bin": {
+          "bytes": 4096,
+          "sha256": "97366309b318afee176a96d5d3d00862734af18c58e1d5ad4dd2662760b4d18b"
+        },
+        "group-7/data-478.bin": {
+          "bytes": 4096,
+          "sha256": "e778a604270a22265746f441dc1872f7363a4a9d210de0070cb6d2f65b06d6aa"
+        },
+        "group-7/data-479.bin": {
+          "bytes": 4096,
+          "sha256": "8c521ddc2baf282aea38d3cb587e21bed373325d124c12f336bbcae8cd8b9db7"
+        },
+        "group-7/data-480.bin": {
+          "bytes": 4096,
+          "sha256": "250667fe48fabbaa6b281eca173edea96eaa0cc3c4e50e75ae2161aad8b2f8c6"
+        },
+        "group-7/data-481.bin": {
+          "bytes": 4096,
+          "sha256": "040e8ed6f12b66191d1a251b6b224e2dc2034f72263d6a2cbfa77c288f408426"
+        },
+        "group-7/data-482.bin": {
+          "bytes": 4096,
+          "sha256": "39c5c97b924524ec4be6decc0ccce86a31a1b816e6f0325a786b2650fa72379b"
+        },
+        "group-7/data-483.bin": {
+          "bytes": 4096,
+          "sha256": "a7f971ba5cf857ab0d69a28f010b75d1b79f50327cd3f6e0577a875bbaadca69"
+        },
+        "group-7/data-484.bin": {
+          "bytes": 4096,
+          "sha256": "736a5b1c0c7916149a99f9be55ba27dc5f4d552a5d821f4897773ef4dc7b3083"
+        },
+        "group-7/data-485.bin": {
+          "bytes": 4096,
+          "sha256": "a4f87715219b2056751c12914192622318b0feb9827043f2a7e88701931525c9"
+        },
+        "group-7/data-486.bin": {
+          "bytes": 4096,
+          "sha256": "4da65f5c4ec0b3f7b08f6f57503aa418f5e12fa9077727adad918bfcfe283ee8"
+        },
+        "group-7/data-487.bin": {
+          "bytes": 4096,
+          "sha256": "7f51313a47fb0e3af6b6c660d81791bcff1c473adc3eaf250b5fe70df2e68881"
+        },
+        "group-7/data-488.bin": {
+          "bytes": 4096,
+          "sha256": "772de2baba4468efaff89d25aa58f0f763bbfab8515e01a9e6b84110d14260bd"
+        },
+        "group-7/data-489.bin": {
+          "bytes": 4096,
+          "sha256": "56b66e744f225b3813887e4f36d484e32faf04be34d7db5b001b9fc56c3b7548"
+        },
+        "group-7/data-490.bin": {
+          "bytes": 4096,
+          "sha256": "96a6ff14e50827a7c8754952aba710e33843f1b2e3c6aa80bb1e217eac67309e"
+        },
+        "group-7/data-491.bin": {
+          "bytes": 4096,
+          "sha256": "e8b7529d4769b6523c07ec3126d0190b40b37de06d8048efd6fbd70fc0468979"
+        },
+        "group-7/data-492.bin": {
+          "bytes": 4096,
+          "sha256": "8ccdafd89f5f313da94976614ac6aeaa0685f2891413362c87f88d031a5c3ad4"
+        },
+        "group-7/data-493.bin": {
+          "bytes": 4096,
+          "sha256": "02a608569ced075a28627b8074be6c3d55c7eaea58ebb2a0086823b3afb4c6bf"
+        },
+        "group-7/data-494.bin": {
+          "bytes": 4096,
+          "sha256": "79157a2388e0b4663c36dc10eb9412167867f53c80a1dcc071796b5e817b2b62"
+        },
+        "group-7/data-495.bin": {
+          "bytes": 4096,
+          "sha256": "170e13ee0419b1fe43230f44f948b0f63be504ec43abb945f438f162bca2b93a"
+        },
+        "group-7/data-496.bin": {
+          "bytes": 4096,
+          "sha256": "0c91b4e1ec20dd04e1dfae0bf4c95417394fa049976fb19be41fdc004b4ce4fb"
+        },
+        "group-7/data-497.bin": {
+          "bytes": 4096,
+          "sha256": "cf23c3d804d7b235e759e21e2d03446cc61ab3080c198b87f03d1a6d738cbeef"
+        },
+        "group-7/data-498.bin": {
+          "bytes": 4096,
+          "sha256": "9c8fb17a5f462b114ac5ac3ed684a104961856851f5882ddfa25fcd683df2a0c"
+        },
+        "group-7/data-499.bin": {
+          "bytes": 4096,
+          "sha256": "2d57eb38d8a38b74db78c14da88d44fd09bf142447a9ae2c4199c6977cd30bf2"
+        },
+        "group-7/data-500.bin": {
+          "bytes": 4096,
+          "sha256": "2095df97948d79261adaa7d75f6ed997916ad8bf0120efc2ee9100335dd86b33"
+        },
+        "group-7/data-501.bin": {
+          "bytes": 4096,
+          "sha256": "2ebbefb47c23075f4e7f511dea231640ae38a860ead60c53d19eb4be0231d057"
+        },
+        "group-7/data-502.bin": {
+          "bytes": 4096,
+          "sha256": "67e6875c3208a838108981111c7aebeaa256bb6ae8b47a58a05d105736d93c31"
+        },
+        "group-7/data-503.bin": {
+          "bytes": 4096,
+          "sha256": "85453d780b9f16a62195e47e6397bed752d6387ef34f10dd9e7d79d24ae6ccf4"
+        },
+        "group-7/data-504.bin": {
+          "bytes": 4096,
+          "sha256": "af486973bbc723604a061ee4ba6824050d2e485ef7d1abed36b7a47ce5900ac7"
+        },
+        "group-7/data-505.bin": {
+          "bytes": 4096,
+          "sha256": "cdf215d17a4b450409ddf1cd79827684362e96e0a65b79f52c8d8dbf9cf4788f"
+        },
+        "group-7/data-506.bin": {
+          "bytes": 4096,
+          "sha256": "5bc3b357467ba51e5d43038f16ea6eff5515381d7d065c54b07ecfc1da08d1bd"
+        },
+        "group-7/data-507.bin": {
+          "bytes": 4096,
+          "sha256": "4c40585ddf44b2f278f5285a076e063f85be6d51c33d6250dd73743ba9a750f2"
+        },
+        "group-7/data-508.bin": {
+          "bytes": 4096,
+          "sha256": "cb32b9d5863cd64dfc24a50f3bc2ac51e606d8a9655b1c58f5dc6ae9a3439b8a"
+        },
+        "group-7/data-509.bin": {
+          "bytes": 4096,
+          "sha256": "cbeade5d3111ff3cf65a8ba5269856acad07258d19edca2484c42743c0f1c32e"
+        },
+        "group-7/data-510.bin": {
+          "bytes": 4096,
+          "sha256": "b60df6b5a1ccba25617b3c42e9a153b3ea94bf3d4a7fe53ffc575a5e212a98af"
+        },
+        "group-7/data-511.bin": {
+          "bytes": 4096,
+          "sha256": "224b8ebd4a7286bd3249882159c17e9f05be9e86536fcc8068ef070963f35da3"
+        }
+      },
+      "pack": [],
+      "commands": {
+        "arcsafe/safe/default": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ]
+        ],
+        "hatchzip/safe/default": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/safe/268435456": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ]
+        ],
+        "hatchzip/safe/268435456": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/max-space/default": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/default": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--yes"
+          ]
+        ],
+        "arcsafe/max-space/268435456": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/268435456": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--yes"
+          ]
+        ]
+      }
+    },
+    "zip64-10g": {
+      "case": "zip64-10g",
+      "source": {
+        "sample.zip": {
+          "bytes": 10737418476,
+          "sha256": "d6f35e3c61acf880af53762eaabd671173c6c803136b469e1a588160c108aded"
+        }
+      },
+      "expected": {
+        "objects.bin": {
+          "bytes": 10737418240,
+          "sha256": "1152d142021828d2c04ed4f484d03f23fc797800669ecedbe08b747e4506eba8"
+        }
+      },
+      "pack": [],
+      "commands": {
+        "arcsafe/safe/default": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal"
+          ]
+        ],
+        "hatchzip/safe/default": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/safe/268435456": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "safe",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ]
+        ],
+        "hatchzip/safe/268435456": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--keep-archive"
+          ]
+        ],
+        "arcsafe/max-space/default": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/default": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--yes"
+          ]
+        ],
+        "arcsafe/max-space/268435456": [
+          [
+            "plan",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--mode",
+            "max-space",
+            "--journal",
+            "job.journal",
+            "--keep-free",
+            "268435456",
+            "--workers",
+            "1",
+            "--yes"
+          ]
+        ],
+        "hatchzip/max-space/268435456": [
+          [
+            "check",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456"
+          ],
+          [
+            "extract",
+            "sample.zip",
+            "-o",
+            "out",
+            "--keep-free",
+            "268435456",
+            "--yes"
+          ]
+        ]
+      }
+    }
+  }
+}

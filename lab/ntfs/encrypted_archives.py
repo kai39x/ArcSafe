@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import random
+import secrets
 import shutil
 import subprocess
 import tempfile
@@ -41,7 +42,10 @@ def generate(root, inputs, profile, fmt, flags, split, password, large=False):
         command = [RAR, "a", "-ma5", "-m0", "-idq", crypt + password, *volumes, archive, *names]
     else:
         command = [SEVEN, "a", "-t" + fmt, "-p" + password, *flags, *volumes, archive, *names]
-    subprocess.run(command, cwd=inputs, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # CalledProcessError includes the generator command and its test password.
+    result = subprocess.run(command, cwd=inputs, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if result.returncode:
+        raise RuntimeError(f"{profile} generator exited with {result.returncode}")
     return sorted(root.glob("sample.*"))
 
 
@@ -104,6 +108,9 @@ def safe_case(cli, case, parts, expected, profile, pwfile, wrong):
     run(cli, "extract", *common, "-o", case / "selection", "--select", "alpha.bin", "--password-file", pwfile)
     assert output_hashes(case / "selection", expected) == {"alpha.bin": expected["alpha.bin"]}
     refusal = [cli, "extract", *common, "-o", case / "refused", "--mode", "max-space", "--yes", "--password-file", pwfile]
+    if profile.startswith("zip-aes"):
+        # Automatic Max-Space can select authenticated AES. Plain EOF cannot.
+        refusal.append("--eof-only")
     if profile.startswith("zip-crypto"):
         refusal.append("--encrypted-zip")
     if profile == "rar-split":
@@ -183,10 +190,10 @@ def main():
     rows = []
     with tempfile.TemporaryDirectory(prefix="arcsafe-stage28-") as temp:
         root = Path(temp)
-        password = "ArcSafe28-generated-fixture"
+        password = secrets.token_hex(20)
         pwfile,wrong = root/"password.txt",root/"wrong.txt"
         pwfile.write_text(password,encoding="ascii")
-        wrong.write_text("not-the-password",encoding="ascii")
+        wrong.write_text(secrets.token_hex(20),encoding="ascii")
         inputs = root/"input"
         inputs.mkdir()
         rng = random.Random(28)

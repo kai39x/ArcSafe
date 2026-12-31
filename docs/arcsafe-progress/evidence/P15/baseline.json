@@ -1,0 +1,290 @@
+[
+  [
+    "zip-aes",
+    "wrong",
+    "verify",
+    5,
+    "Could not verify the archive: provided password is incorrect",
+    false
+  ],
+  [
+    "zip-aes",
+    "wrong",
+    "safe",
+    5,
+    "<work>\\zip-aes\\sample.zip: provided password is incorrect",
+    true
+  ],
+  [
+    "zip-aes",
+    "wrong",
+    "max-space",
+    5,
+    "<work>\\zip-aes\\sample.zip: Verify first failed for \"last.bin\": provided password is incorrect",
+    false
+  ],
+  [
+    "zip-aes",
+    "damaged",
+    "verify",
+    5,
+    "Could not verify the archive: Encrypted archive could not be verified: ZIP entry 1: Cannot verify payload for \"last.bin\": Invalid authentication code, this could be due to an invalid password or errors in the data: A valid archive password is required, or the encrypted data is damaged",
+    false
+  ],
+  [
+    "zip-aes",
+    "damaged",
+    "safe",
+    5,
+    "<work>\\zip-aes\\sample.zip: Encrypted archive could not be verified: ZIP entry 1: Cannot verify payload for \"last.bin\": Invalid authentication code, this could be due to an invalid password or errors in the data: A valid archive password is required, or the encrypted data is damaged",
+    true
+  ],
+  [
+    "zip-aes",
+    "damaged",
+    "max-space",
+    4,
+    "<work>\\zip-aes\\sample.zip: Verify first failed for \"last.bin\": Decoder could not verify the archive payload: Invalid authentication code, this could be due to an invalid password or errors in the data",
+    false
+  ],
+  [
+    "zip-crypto",
+    "wrong",
+    "verify",
+    5,
+    "Could not verify the archive: provided password is incorrect",
+    false
+  ],
+  [
+    "zip-crypto",
+    "wrong",
+    "safe",
+    5,
+    "<work>\\zip-crypto\\sample.zip: provided password is incorrect",
+    true
+  ],
+  [
+    "zip-crypto",
+    "wrong",
+    "max-space",
+    6,
+    "<work>\\zip-crypto\\sample.zip: Encrypted ZIP requires Safe mode: ZIP central and local header fields disagree or use unsupported flags",
+    false
+  ],
+  [
+    "zip-crypto",
+    "damaged",
+    "verify",
+    5,
+    "Could not verify the archive: Encrypted archive could not be verified: ZIP entry 1: Cannot verify payload for \"last.bin\": Invalid checksum: A valid archive password is required, or the encrypted data is damaged",
+    false
+  ],
+  [
+    "zip-crypto",
+    "damaged",
+    "safe",
+    5,
+    "<work>\\zip-crypto\\sample.zip: Encrypted archive could not be verified: ZIP entry 1: Cannot verify payload for \"last.bin\": Invalid checksum: A valid archive password is required, or the encrypted data is damaged",
+    true
+  ],
+  [
+    "zip-crypto",
+    "damaged",
+    "max-space",
+    6,
+    "<work>\\zip-crypto\\sample.zip: Encrypted ZIP requires Safe mode: ZIP central and local header fields disagree or use unsupported flags",
+    false
+  ],
+  [
+    "7z-aes",
+    "wrong",
+    "verify",
+    1,
+    "Could not verify the archive: Cannot verify payload for \"first.bin\": corrupted input data (LZMA2:0)",
+    false
+  ],
+  [
+    "7z-aes",
+    "wrong",
+    "safe",
+    1,
+    "<work>\\7z-aes\\sample.7z: Cannot verify payload for \"first.bin\": corrupted input data (LZMA2:0)",
+    true
+  ],
+  [
+    "7z-aes",
+    "wrong",
+    "max-space",
+    6,
+    "<work>\\7z-aes\\sample.7z: Encrypted 7z requires Safe mode until authenticated independent release is verified",
+    false
+  ],
+  [
+    "7z-aes",
+    "damaged",
+    "verify",
+    5,
+    "Could not verify the archive: Encrypted archive could not be verified: Cannot verify payload for \"last.bin\": ChecksumVerificationFailed: A valid archive password is required, or the encrypted data is damaged",
+    false
+  ],
+  [
+    "7z-aes",
+    "damaged",
+    "safe",
+    5,
+    "<work>\\7z-aes\\sample.7z: Encrypted archive could not be verified: Cannot verify payload for \"last.bin\": ChecksumVerificationFailed: A valid archive password is required, or the encrypted data is damaged",
+    true
+  ],
+  [
+    "7z-aes",
+    "damaged",
+    "max-space",
+    6,
+    "<work>\\7z-aes\\sample.7z: Encrypted 7z requires Safe mode until authenticated independent release is verified",
+    false
+  ],
+  [
+    "7z-headers",
+    "wrong",
+    "verify",
+    5,
+    "Could not verify the archive: A valid archive password is required, or the encrypted data is damaged: MaybeBadPassword(Custom { kind: InvalidInput, error: \"range decoder first byte is not zero\" })",
+    false
+  ],
+  [
+    "7z-headers",
+    "wrong",
+    "safe",
+    5,
+    "<work>\\7z-headers\\sample.7z: A valid archive password is required, or the encrypted data is damaged: MaybeBadPassword(Custom { kind: InvalidInput, error: \"range decoder first byte is not zero\" })",
+    false
+  ],
+  [
+    "7z-headers",
+    "wrong",
+    "max-space",
+    5,
+    "<work>\\7z-headers\\sample.7z: A valid archive password is required, or the encrypted data is damaged: MaybeBadPassword(Custom { kind: InvalidInput, error: \"range decoder first byte is not zero\" })",
+    false
+  ],
+  [
+    "7z-headers",
+    "damaged",
+    "verify",
+    5,
+    "Could not verify the archive: Encrypted archive could not be verified: Cannot verify payload for \"last.bin\": ChecksumVerificationFailed: A valid archive password is required, or the encrypted data is damaged",
+    false
+  ],
+  [
+    "7z-headers",
+    "damaged",
+    "safe",
+    5,
+    "<work>\\7z-headers\\sample.7z: Encrypted archive could not be verified: Cannot verify payload for \"last.bin\": ChecksumVerificationFailed: A valid archive password is required, or the encrypted data is damaged",
+    true
+  ],
+  [
+    "7z-headers",
+    "damaged",
+    "max-space",
+    6,
+    "<work>\\7z-headers\\sample.7z: Encrypted 7z requires Safe mode until authenticated independent release is verified",
+    false
+  ],
+  [
+    "rar-aes",
+    "wrong",
+    "verify",
+    5,
+    "Could not verify the archive: Cannot index RAR headers: at archive offset 0x19: wrong password or corrupt encrypted data: wrong password or corrupt encrypted data",
+    false
+  ],
+  [
+    "rar-aes",
+    "wrong",
+    "safe",
+    5,
+    "<work>\\rar-aes\\sample.rar: Cannot index RAR headers: at archive offset 0x19: wrong password or corrupt encrypted data: wrong password or corrupt encrypted data",
+    false
+  ],
+  [
+    "rar-aes",
+    "wrong",
+    "max-space",
+    5,
+    "<work>\\rar-aes\\sample.rar: Cannot index RAR headers: at archive offset 0x19: wrong password or corrupt encrypted data: wrong password or corrupt encrypted data",
+    false
+  ],
+  [
+    "rar-aes",
+    "damaged",
+    "verify",
+    5,
+    "Could not verify the archive: Encrypted archive could not be verified: Cannot verify payload for \"last.bin\": while verifying entry 'last.bin': checksum mismatch: expected 0x44551da0, got 0x1e03f612: checksum mismatch: expected 0x44551da0, got 0x1e03f612: A valid archive password is required, or the encrypted data is damaged",
+    false
+  ],
+  [
+    "rar-aes",
+    "damaged",
+    "safe",
+    5,
+    "<work>\\rar-aes\\sample.rar: Encrypted archive could not be verified: Cannot verify payload for \"last.bin\": while verifying entry 'last.bin': checksum mismatch: expected 0x44551da0, got 0x1e03f612: checksum mismatch: expected 0x44551da0, got 0x1e03f612: A valid archive password is required, or the encrypted data is damaged",
+    true
+  ],
+  [
+    "rar-aes",
+    "damaged",
+    "max-space",
+    6,
+    "<work>\\rar-aes\\sample.rar: Encrypted RAR requires Safe mode until authenticated independent release is verified",
+    false
+  ],
+  [
+    "rar-headers",
+    "wrong",
+    "verify",
+    5,
+    "Could not verify the archive: Cannot index RAR headers: wrong password or corrupt encrypted data",
+    false
+  ],
+  [
+    "rar-headers",
+    "wrong",
+    "safe",
+    5,
+    "<work>\\rar-headers\\sample.rar: Cannot index RAR headers: wrong password or corrupt encrypted data",
+    false
+  ],
+  [
+    "rar-headers",
+    "wrong",
+    "max-space",
+    5,
+    "<work>\\rar-headers\\sample.rar: Cannot index RAR headers: wrong password or corrupt encrypted data",
+    false
+  ],
+  [
+    "rar-headers",
+    "damaged",
+    "verify",
+    5,
+    "Could not verify the archive: Encrypted archive could not be verified: Cannot verify payload for \"last.bin\": while verifying entry 'last.bin': checksum mismatch: expected 0x2a40d04e, got 0x6a902414: checksum mismatch: expected 0x2a40d04e, got 0x6a902414: A valid archive password is required, or the encrypted data is damaged",
+    false
+  ],
+  [
+    "rar-headers",
+    "damaged",
+    "safe",
+    5,
+    "<work>\\rar-headers\\sample.rar: Encrypted archive could not be verified: Cannot verify payload for \"last.bin\": while verifying entry 'last.bin': checksum mismatch: expected 0x2a40d04e, got 0x6a902414: checksum mismatch: expected 0x2a40d04e, got 0x6a902414: A valid archive password is required, or the encrypted data is damaged",
+    true
+  ],
+  [
+    "rar-headers",
+    "damaged",
+    "max-space",
+    6,
+    "<work>\\rar-headers\\sample.rar: Encrypted RAR requires Safe mode until authenticated independent release is verified",
+    false
+  ]
+]

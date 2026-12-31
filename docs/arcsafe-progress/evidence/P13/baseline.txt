@@ -1,0 +1,47 @@
+boundary exit=0
+Source filesystem: NTFS
+Output filesystem: NTFS
+Solid 7z streaming: 3 verified restart intervals, 0 whole-block fallbacks
+Estimated peak additional bytes: 23278852
+Largest indivisible write: 6291456 bytes
+Accepted: independent extents, supported publication protocol and enough estimated space.
+  7z verified LZMA2 restart interval: packed 32..3193773, 1 members, 2097152 logical bytes eligible for release
+  7z verified LZMA2 restart interval: packed 3193773..6387445, 1 members, 2097152 logical bytes eligible for release
+  7z verified LZMA2 restart interval: packed 6387445..9581333, 1 members, 2097152 logical bytes eligible for release
+7A14371EED9D983F9EDBF1C1F00E8B5C4BE42E69D5A02AA0A399C51C0FCC78C1
+filter exit=0
+Source filesystem: NTFS
+Output filesystem: NTFS
+Solid 7z streaming: 0 verified restart intervals, 1 whole-block fallbacks
+Estimated peak additional bytes: 27338776
+Largest indivisible write: 18874368 bytes
+Accepted: independent extents, supported publication protocol and enough estimated space.
+  7z whole-block fallback: packed 32..9584078, 3 members, 8388608 logical bytes eligible for release
+8660592D2EF7CB83AC54AE47AA0A63A5CE401A16EC8DE3F4D69D4E3C40C0C9B3
+inside exit=0
+Source filesystem: NTFS
+Output filesystem: NTFS
+Solid 7z streaming: 0 verified restart intervals, 1 whole-block fallbacks
+Estimated peak additional bytes: 27338712
+Largest indivisible write: 18874368 bytes
+Accepted: independent extents, supported publication protocol and enough estimated space.
+  7z whole-block fallback: packed 32..9581333, 3 members, 8388608 logical bytes eligible for release
+5ABFF881199AD232356C8EBA7336F90B681F083E93B7C19BC9EEF95A5F8B6215
+none exit=0
+Source filesystem: NTFS
+Output filesystem: NTFS
+Solid 7z streaming: 0 verified restart intervals, 1 whole-block fallbacks
+Estimated peak additional bytes: 27338712
+Largest indivisible write: 18874368 bytes
+Accepted: independent extents, supported publication protocol and enough estimated space.
+  7z whole-block fallback: packed 32..9581085, 3 members, 8388608 logical bytes eligible for release
+2653814BAC96A3A1CA4DF45B5A0B5616054A52881FF29525A0B0D2BC2F51FED5
+raw exit=0
+Source filesystem: NTFS
+Output filesystem: NTFS
+Solid 7z streaming: 0 verified restart intervals, 1 whole-block fallbacks
+Estimated peak additional bytes: 27338712
+Largest indivisible write: 18874368 bytes
+Accepted: independent extents, supported publication protocol and enough estimated space.
+  7z whole-block fallback: packed 32..18875571, 3 members, 17825792 logical bytes eligible for release
+CA38B9257FB347889E88D76F1A0F5AD7F925334BFCE98EB1224AA3F5A0DE1CE9

@@ -1,0 +1,479 @@
+   Compiling cfg-if v1.0.5
+   Compiling libc v0.2.191
+   Compiling bitflags v2.13.2
+   Compiling linux-raw-sys v0.12.1
+   Compiling log v0.4.35
+   Compiling once_cell v1.21.4
+   Compiling memchr v2.8.3
+   Compiling rand_core v0.10.1
+   Compiling typenum v1.20.1
+   Compiling zeroize v1.9.2
+   Compiling simd-adler32 v0.3.10
+   Compiling crc32fast v1.5.6
+   Compiling cmov v0.5.4
+   Compiling zlib-rs v0.6.9
+   Compiling jobserver v0.1.35
+   Compiling hybrid-array v0.4.15
+   Compiling getrandom v0.4.3
+   Compiling cc v1.12.0
+   Compiling cpufeatures v0.3.1
+   Compiling rustix v1.1.6
+   Compiling ctutils v0.4.8
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling const-oid v0.10.3
+   Compiling adler2 v2.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling digest v0.11.3
+   Compiling block-padding v0.4.2
+   Compiling inout v0.2.6
+   Compiling smallvec v1.16.6
+   Compiling cipher v0.5.2
+   Compiling memmap2 v0.9.12
+   Compiling sha2 v0.11.3
+   Compiling cpubits v0.1.1
+   Compiling alloc-no-stdlib v2.0.4
+   Compiling alloc-stdlib v0.2.4
+   Compiling zstd-sys v2.2.0+zstd.1.6.0
+   Compiling lzma-sys v0.1.20
+   Compiling aes v0.9.4
+   Compiling hmac v0.13.0
+   Compiling constant_time_eq v0.6.2
+   Compiling brotli-decompressor v5.0.3
+   Compiling flate2 v1.1.11
+   Compiling sha1 v0.11.0
+   Compiling hashbrown v0.17.2
+   Compiling libbz2-rs-sys v0.2.7
+   Compiling ppmd-rust v1.6.0
+   Compiling bumpalo v3.20.4
+   Compiling twox-hash v2.1.5
+   Compiling equivalent v1.0.3
+   Compiling indexmap v2.14.2
+   Compiling lz4_flex v0.14.2
+   Compiling zopfli v0.8.4
+   Compiling bzip2 v0.6.1
+   Compiling xattr v1.7.0
+   Compiling brotli v8.0.4
+   Compiling num-traits v0.2.19
+   Compiling filetime v0.2.30
+   Compiling pbkdf2 v0.13.0
+   Compiling lzma-rust2 v0.25.0
+   Compiling cbc v0.2.1
+   Compiling libloading v0.8.9
+   Compiling deflate64 v0.1.12
+   Compiling lzma-rust2 v0.19.0
+   Compiling typed-path v0.13.0
+   Compiling xz2 v0.1.7
+   Compiling tar v0.4.46
+   Compiling serde_core v1.0.230
+   Compiling anyhow v1.0.105
+   Compiling sevenz-rust2 v0.21.6
+   Compiling arrayvec v0.7.9
+   Compiling blake3 v1.8.9
+   Compiling constant_time_eq v0.4.2
+   Compiling blake2s_simd v1.0.5
+   Compiling dlib v0.5.3
+   Compiling aho-corasick v1.1.5
+   Compiling lzma-rust2 v0.16.5
+   Compiling fastrand v2.5.0
+   Compiling serde v1.0.230
+   Compiling tempfile v3.27.0
+   Compiling rars v0.13.2
+   Compiling wayland-sys v0.31.11
+   Compiling wayland-backend v0.3.17
+   Compiling zmij v1.0.23
+   Compiling arcsafe-deflate v1.0.0 (<workspace>/crates/deflate)
+   Compiling scoped-tls v1.0.1
+   Compiling downcast-rs v1.2.1
+   Compiling tinyvec v1.13.3
+   Compiling itoa v1.0.19
+   Compiling iana-time-zone v0.1.65
+   Compiling unicode-normalization v0.1.26
+   Compiling chrono v0.4.45
+   Compiling serde_json v1.0.157
+   Compiling zstd-safe v8.4.0
+   Compiling zstd-safe v7.4.2
+   Compiling zstd v0.14.5
+   Compiling zstd v0.13.6
+   Compiling uuid v1.29.3
+   Compiling fs2 v0.4.3
+   Compiling zip v9.9.0
+   Compiling quick-xml v0.41.0
+   Compiling zerofrom v0.1.8
+   Compiling wait-timeout v0.2.1
+   Compiling stable_deref_trait v1.2.1
+   Compiling bit-vec v0.10.2
+   Compiling fnv v1.0.7
+   Compiling quick-error v1.2.3
+   Compiling bit-set v0.11.1
+   Compiling rusty-fork v0.3.1
+   Compiling yoke v0.8.4
+   Compiling chacha20 v0.10.2
+   Compiling rand v0.10.4
+   Compiling rand_xorshift v0.5.0
+   Compiling unarray v0.1.4
+   Compiling wayland-scanner v0.31.11
+   Compiling regex-syntax v0.8.12
+   Compiling core_detect v1.0.0
+   Compiling zerovec v0.11.9
+   Compiling bytemuck v1.25.2
+   Compiling arcsafe-testsupport v1.0.0 (<workspace>/crates/testsupport)
+   Compiling wayland-client v0.31.15
+   Compiling proptest v1.12.0
+   Compiling wayland-protocols v0.32.13
+   Compiling polling v3.11.0
+   Compiling tinystr v0.8.5
+   Compiling utf_types v1.0.0
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling icu_locale_core v2.4.0
+   Compiling utf8_iter v1.1.0
+   Compiling zerotrie v0.2.5
+   Compiling potential_utf v0.1.6
+   Compiling pin-project-lite v0.2.19
+   Compiling tracing-core v0.1.36
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling tracing v0.1.44
+   Compiling zerocopy v0.8.66
+   Compiling scopeguard v1.2.0
+   Compiling linux-raw-sys v0.4.15
+   Compiling cursor-icon v1.2.0
+   Compiling percent-encoding v2.3.2
+   Compiling xcursor v0.3.11
+   Compiling xkeysym v0.2.1
+   Compiling wayland-cursor v0.31.14
+   Compiling wayland-csd-frame v0.3.0
+   Compiling rustix v0.38.44
+   Compiling lock_api v0.4.14
+   Compiling thiserror v1.0.69
+   Compiling icu_normalizer_data v2.4.0
+   Compiling parking_lot_core v0.9.12
+   Compiling icu_properties_data v2.4.0
+   Compiling wayland-protocols-wlr v0.3.12
+   Compiling arcsafe-formats v1.0.0 (<workspace>/crates/formats)
+   Compiling ahash v0.8.15
+   Compiling ttf-parser v0.25.1
+   Compiling slab v0.4.12
+   Compiling icu_properties v2.4.0
+   Compiling calloop v0.13.0
+   Compiling parking_lot v0.12.5
+   Compiling icu_normalizer v2.4.0
+   Compiling owned_ttf_parser v0.25.3
+   Compiling arcsafe-core v1.0.0 (<workspace>/crates/core)
+   Compiling x11-dl v2.21.0
+   Compiling emath v0.33.3
+   Compiling gethostname v1.1.0
+   Compiling ab_glyph_rasterizer v0.1.10
+   Compiling x11rb-protocol v0.13.2
+   Compiling as-raw-xcb-connection v1.0.1
+   Compiling ab_glyph v0.2.33
+   Compiling ecolor v0.33.3
+   Compiling idna_adapter v1.2.2
+   Compiling calloop-wayland-source v0.3.0
+   Compiling calloop v0.14.5
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling profiling v1.0.18
+   Compiling nohash-hasher v0.2.0
+   Compiling epaint_default_fonts v0.33.3
+   Compiling pxfm v0.1.30
+   Compiling raw-window-handle v0.6.2
+   Compiling utf8parse v0.2.2
+   Compiling anstyle-parse v1.0.0
+   Compiling epaint v0.33.3
+   Compiling moxcms v0.8.1
+   Compiling thiserror v2.0.21
+   Compiling png v0.18.1
+   Compiling x11rb v0.13.2
+   Compiling calloop-wayland-source v0.4.1
+   Compiling smithay-client-toolkit v0.19.2
+   Compiling idna v1.1.0
+   Compiling wayland-protocols-experimental v20250721.0.1
+   Compiling wayland-protocols-misc v0.3.12
+   Compiling wayland-protocols-plasma v0.3.12
+   Compiling xkbcommon-dl v0.4.2
+   Compiling form_urlencoded v1.2.3
+   Compiling anstyle v1.0.14
+   Compiling anstyle-query v1.1.5
+   Compiling colorchoice v1.0.5
+   Compiling dpi v0.1.2
+   Compiling smol_str v0.2.2
+   Compiling unicode-segmentation v1.13.3
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling byteorder-lite v0.1.0
+   Compiling image v0.25.10
+   Compiling winit v0.30.13
+   Compiling anstream v1.0.0
+   Compiling egui v0.33.3
+   Compiling url v2.5.9
+   Compiling smithay-client-toolkit v0.20.0
+   Compiling glutin_glx_sys v0.6.1
+   Compiling glutin_egl_sys v0.7.1
+   Compiling clap_lex v1.1.2
+   Compiling strsim v0.11.1
+   Compiling clap_builder v4.6.10
+   Compiling smithay-clipboard v0.7.3
+   Compiling glutin v0.32.3
+   Compiling webbrowser v1.2.8
+   Compiling arboard v3.7.0
+   Compiling memoffset v0.9.1
+   Compiling is-docker v0.2.0
+   Compiling web-time v1.1.0
+   Compiling glow v0.16.0
+   Compiling egui-winit v0.33.3
+   Compiling is-wsl v0.4.0
+   Compiling glutin-winit v0.5.0
+   Compiling egui_glow v0.33.3
+   Compiling clap v4.6.10
+   Compiling static_assertions v1.1.0
+   Compiling arcsafe-gui v1.0.0 (<workspace>/crates/gui)
+   Compiling eframe v0.33.3
+   Compiling clap_complete v4.6.12
+   Compiling open v5.4.5
+   Compiling arcsafe-ntfs v1.0.0 (<workspace>/crates/ntfs)
+   Compiling unicode-bidi v0.3.18
+   Compiling arcsafe-cli v1.0.0 (<workspace>/crates/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 55.64s
+     Running unittests src/main.rs (target/debug/build/arcsafe-cli/b102af186faf1e16/out/arcsafe-b102af186faf1e16)
+
+running 1 test
+test tests::keep_free_uses_whole_bytes_and_binary_units ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/arcsafe-core/6f296b9222b94674/out/arcsafe_core-6f296b9222b94674)
+
+running 38 tests
+test engine::parallel::tests::batch_feedback_reduces_and_recovers_worker_width ... ok
+test engine::parallel::tests::batch_returns_plan_order_when_second_worker_finishes_first ... ok
+test engine::tests::buffered_decoders_match_the_serial_reference ... ok
+test engine::tests::buffered_max_space_commits_only_the_current_cut_and_resumes ... ok
+test engine::tests::buffered_safe_cancels_a_batch_and_resumes_publication_in_order ... ok
+test engine::tests::buffered_safe_rejects_worker_decode_failure_before_publication ... ok
+test engine::tests::changed_source_and_full_bad_journal_frame_are_rejected ... ok
+test engine::tests::checked_resume_rejects_replacement_with_the_same_paths ... ok
+test engine::tests::crash_child ... ok
+test engine::tests::crc_corruption_prevents_first_cut ... ok
+test engine::tests::damaged_journal_plan_and_intermediate_frames_are_rejected ... ok
+test engine::tests::destructive_resume_at_each_boundary_without_data_loss ... ok
+test engine::tests::failed_publication_preserves_existing_name_and_staged_payload ... ok
+test engine::tests::final_is_read_again_at_the_last_pre_cut_boundary ... ok
+test engine::tests::final_is_rechecked_after_publication_and_before_cut ... ok
+test engine::tests::replacement_refuses_edits_after_preflight_or_staging ... ok
+test engine::tests::resume_rejects_changed_retained_zip_prefix_after_cut ... ok
+test engine::tests::safe_existing_policies_survive_interruption_and_preserve_source ... ok
+test engine::tests::safe_resume_rejects_same_size_change_to_published_file ... ok
+test engine::tests::safe_resumes_after_worker_kill_at_each_boundary ... ok
+test engine::tests::seven_zip_corrupt_block_does_not_allow_a_cut ... ok
+test engine::tests::seven_zip_recovers_after_its_first_packed_stream_is_released ... ok
+test engine::tests::tar_resumes_after_cut_and_stops_on_changed_payload ... ok
+test engine::tests::torn_cut_record_and_modified_final_are_detected ... ok
+test engine::tests::torn_journal_tail_and_unflushed_staged_name_are_recoverable ... ok
+test engine::tests::validate_pending_zip_checkpoint_before_and_after_simulated_cut ... ok
+test engine::tests::verify_first_detects_damage_ahead_of_the_first_cut_and_restore_rebuilds_the_prefix ... ok
+test filesystem::tests::fat_limit_and_release_qualification_are_independent ... ok
+test plan::tests::detects_file_directory_collisions_and_unicode_aliases ... ok
+test plan::tests::peak_matches_a_block_allocation_simulation ... ok
+test plan::tests::split_allocation_rounds_each_physical_volume ... ok
+test release_choice::tests::excludes_refusals_and_falls_back_when_comparison_lacks_evidence ... ok
+test release_choice::tests::selects_less_work_within_the_total_space_budget ... ok
+test simulation::tests::sampling_keeps_extrema_in_order_and_preserves_signed_shortfall ... ok
+test smart::tests::workers_use_the_rate_cap_and_available_cpus ... ok
+test streaming::tests::adaptive_batch_respects_available_headroom_and_member_size ... ok
+test streaming::tests::adaptive_groups_verified_points_as_space_changes ... ok
+test streaming::tests::restarts_deflate_at_bit_boundaries_with_dictionary ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.33s
+
+     Running tests/extended_formats.rs (target/debug/build/arcsafe-core/04256d2aac512b8f/out/extended_formats-04256d2aac512b8f)
+
+running 1 test
+test new_zip_and_seven_zip_codecs_preserve_unicode_payloads_and_resume ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.92s
+
+     Running tests/formats.rs (target/debug/build/arcsafe-core/c26a13a93bc6722f/out/formats-c26a13a93bc6722f)
+
+running 14 tests
+test encrypted_rar_headers_require_password_and_preserve_source ... ok
+test encrypted_zip_and_password_retry ... ok
+test extract_here_refuses_a_member_named_like_the_source_or_an_existing_file ... ok
+test extract_here_reuses_directories_preserves_source_and_resumes ... ok
+test incomplete_archives_are_never_reported_healthy ... ok
+test integrity_check_distinguishes_damage_from_unverified_and_only_reads ... ok
+test max_space_multiple_formats_release_the_allocated_source ... ok
+test rar_safe_preserves_original_and_supports_selection ... ok
+test refusal_reasons_and_split_signature ... ok
+test reserve_changes_preflight_budget_and_7z_stream_accepts_configured_threads ... ok
+test safe_streams_preserve_source ... ok
+test selective_extraction_handles_stream_dependencies_and_rejects_stale_preview ... ok
+test selective_zip_resumes_only_the_reviewed_entries ... ok
+test unsafe_paths_and_space_checked_before_start ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.03s
+
+     Running tests/manager.rs (target/debug/build/arcsafe-core/224a2fcba6aa12ef/out/manager-224a2fcba6aa12ef)
+
+running 3 tests
+test edit_zip_verifies_retained_data_and_metadata_and_preserves_original ... ok
+test nested_expansion_is_atomic_on_limit_conflict_and_bad_path ... ok
+test tar_links_are_browsable_and_only_direct_hard_links_can_be_copied ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/pack.rs (target/debug/build/arcsafe-core/98f26f403f3cb20d/out/pack-98f26f403f3cb20d)
+
+running 3 tests
+test pack_conflicts_and_concurrent_publication_preserve_existing_names ... ok
+test pack_rejects_duplicate_member_names_before_writing ... ok
+test pack_round_trips_zip_and_seven_zip_with_numbered_encrypted_parts ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.87s
+
+     Running tests/recovery.rs (target/debug/build/arcsafe-core/1143426143e1b70d/out/recovery-1143426143e1b70d)
+
+running 2 tests
+test recovery_backups_torn_tail_and_refuses_complete_corrupt_frames ... ok
+test recovery_diagnoses_changed_and_missing_outputs_and_discovers_unfinished_jobs ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/restore.rs (target/debug/build/arcsafe-core/af9492ae8573bb48/out/restore-af9492ae8573bb48)
+
+running 1 test
+test native_zip_rebuilds_index_and_preserves_packed_bytes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/salvage.rs (target/debug/build/arcsafe-core/59c1b4562d3a431c/out/salvage-59c1b4562d3a431c)
+
+running 7 tests
+test central_directory_descriptor_damage_warns_and_preserves_verified_payloads ... ok
+test central_directory_recovers_after_corrupted_local_header ... ok
+test encrypted_and_symlink_members_are_not_published ... ok
+test incomplete_zip_zip64_and_streaming_descriptor_salvage ... ok
+test local_crc_failure_can_be_skipped_and_unknown_tail_is_reported ... ok
+test salvage_corrupt_member_requires_consent_and_preserves_source ... ok
+test unsafe_duplicate_paths_and_stale_review_are_refused ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/single_compressed.rs (target/debug/build/arcsafe-core/75f45ef98f87602f/out/single_compressed-75f45ef98f87602f)
+
+running 3 tests
+test compressed_tar_alias_and_empty_single_payload ... ok
+test single_compressed_safe_inventory_integrity_and_extraction ... ok
+test single_compressed_without_checksums_is_safe_only ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/smart.rs (target/debug/build/arcsafe-core/ad15a69d10fe5888/out/smart-ad15a69d10fe5888)
+
+running 3 tests
+test smart_does_not_offer_release_after_non_space_refusal ... ok
+test smart_preserves_selection_and_refuses_explicit_experimental_options ... ok
+test smart_safe_plan_is_read_only_and_journal_records_concrete_mode ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/source_checksum.rs (target/debug/build/arcsafe-core/0ea6b1533ec653de/out/source_checksum-0ea6b1533ec653de)
+
+running 2 tests
+test changed_source_is_rejected_again_before_journal_creation ... ok
+test checks_source_sha256_and_sfv_before_extraction ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/volumes.rs (target/debug/build/arcsafe-core/2aa8dd9351ed1a3d/out/volumes-2aa8dd9351ed1a3d)
+
+running 9 tests
+test checksum_manifest_must_cover_every_physical_part ... ok
+test encrypted_pkware_zip_sets_are_verified_and_preserved ... ok
+test encrypted_rar_volume_sets_are_verified_and_preserved ... ok
+test extract_here_from_a_middle_zip64_part_keeps_the_entire_set ... ok
+test game_rejects_incomplete_volume_set_and_verifies_completed_outputs ... ok
+test parenthesized_rar_set_checks_completeness_and_supports_safe_game_selection ... ok
+test split_profiles_resume_without_modifying_any_part ... ok
+test split_worker ... ok
+test split_zip_resumes_after_killing_the_worker_mid_member ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.91s
+
+     Running unittests src/lib.rs (target/debug/build/arcsafe-deflate/c115c2b7aeea08d7/out/arcsafe_deflate-c115c2b7aeea08d7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/arcsafe-formats/afd5f8fae5a61870/out/arcsafe_formats-afd5f8fae5a61870)
+
+running 1 test
+test integrity::tests::encrypted_7z_decoder_failure_is_ambiguous_but_io_errors_are_not ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/arcsafe-gui/5db29c2c3d6dfd6f/out/arcsafe_gui-5db29c2c3d6dfd6f)
+
+running 17 tests
+test explorer::tests::here_always_keeps_the_archive_and_folder_uses_the_preference ... ok
+test explorer::tests::shell_launch_keeps_the_full_path_and_requires_one_archive ... ok
+test extract_ui::progress::tests::eta_requires_stable_recent_writes_excluding_the_resume_checkpoint ... ok
+test extract_ui::tests::actual_space_samples_have_distinct_labels_from_the_estimate ... ok
+test extract_ui::tests::decision_shows_fitting_and_refused_plans_at_narrow_width_in_all_languages ... ok
+test extract_ui::tests::progress_hides_eta_while_waiting_verifying_or_paused_and_resamples_on_resume ... ok
+test locale::tests::mirrors_only_rtl_brackets_in_display_labels ... ok
+test locale::tests::shapes_arabic_and_keeps_latin_and_numbers_in_order ... ok
+test locale::tests::vowel_marks_preserve_joining_and_follow_their_letter ... ok
+test recent::tests::history_reloads_and_keeps_other_operations_when_one_finishes ... ok
+test settings::tests::all_preferences_round_trip_and_partial_settings_use_defaults ... ok
+test sidebar::tests::destination_meter_renders_with_mirrored_alignment_and_clears_unavailable_space ... ok
+test sidebar::tests::destination_refresh_follows_edits_and_the_selected_task ... ok
+test space::tests::simulator_draws_the_timeline_in_both_languages ... ok
+test space::tests::simulator_renders_low_space_fixture ... ignored, requires a generated two-member Stored ZIP on a disposable NTFS volume
+test space::volume::tests::reads_nearest_directory_without_creating_outputs ... ok
+test text_input::tests::arabic_joins_and_caret_boundaries_keep_logical_indices ... ok
+
+test result: ok. 16 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running unittests src/lib.rs (target/debug/build/arcsafe-ntfs/7b353bca4e376198/out/arcsafe_ntfs-7b353bca4e376198)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/arcsafe-testsupport/016e56f2e0a7fcce/out/arcsafe_testsupport-016e56f2e0a7fcce)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests arcsafe_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests arcsafe_deflate
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests arcsafe_formats
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests arcsafe_ntfs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests arcsafe_testsupport
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

@@ -1,6 +1,11 @@
+use crate::space::volume::{self, Reading};
 use crate::{App, Language, Settings, Theme, View, bytes};
 use eframe::egui::{self, Align, Align2, FontId, Layout, RichText, Ui, vec2};
-use std::{borrow::Cow, time::Instant};
+use std::{
+    borrow::Cow,
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
 
 impl View {
     const PAGES: &'static [Self] = &[
@@ -131,53 +136,152 @@ fn navigation_item(ui: &mut Ui, lang: Language, page: View, current: View, compa
     response.on_hover_text(label).clicked()
 }
 
+const DISK_REFRESH: Duration = Duration::from_secs(5);
+
+#[derive(PartialEq, Eq)]
+struct DiskPaths {
+    output: PathBuf,
+    archive: Option<PathBuf>,
+}
+
 #[derive(Default)]
 pub struct DiskUsage {
+    paths: Option<DiskPaths>,
     updated: Option<Instant>,
-    sample: Option<(String, u64, u64)>,
+    sample: Option<Reading>,
 }
 
 impl DiskUsage {
-    fn show(&mut self, ui: &mut Ui, lang: Language) {
-        if self.updated.is_none_or(|t| t.elapsed().as_secs() >= 5) {
-            self.updated = Some(Instant::now());
-            let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "/".into());
-            let root = if cfg!(windows) {
-                format!("{drive}\\")
-            } else {
-                drive.clone()
-            };
-            self.sample = fs2::statvfs(root)
-                .ok()
-                .map(|s| (drive, s.available_space(), s.total_space()));
+    fn refresh(
+        &mut self,
+        paths: Option<DiskPaths>,
+        now: Instant,
+        read: impl FnOnce(&Path, Option<&Path>) -> std::io::Result<Reading>,
+    ) -> bool {
+        if self.paths == paths
+            && self
+                .updated
+                .is_none_or(|updated| now - updated < DISK_REFRESH)
+        {
+            return false;
         }
-        if let Some((name, free, total)) = &self.sample {
-            ui.strong(format!(
-                "{} ({name})",
-                if cfg!(windows) {
-                    "Windows"
-                } else {
-                    std::env::consts::OS
-                }
-            ));
-            let fraction = 1.0 - *free as f32 / (*total).max(1) as f32;
+        self.sample = paths
+            .as_ref()
+            .and_then(|paths| read(&paths.output, paths.archive.as_deref()).ok());
+        self.updated = paths.as_ref().map(|_| now);
+        self.paths = paths;
+        true
+    }
+
+    fn show(&self, ui: &mut Ui, lang: Language) {
+        if self.paths.is_none() {
+            return;
+        }
+        ui.with_layout(Layout::top_down(lang.align()), |ui| {
+            ui.strong(lang.text("Destination volume", "وحدة تخزين الوجهة"));
+            let Some(sample) = &self.sample else {
+                ui.weak(lang.text("Space unavailable", "تعذّر قراءة المساحة"));
+                return;
+            };
+            ui.add(egui::Label::new(&sample.destination.label).truncate())
+                .on_hover_text(&sample.destination.label);
+            let fraction = 1.0 - sample.free as f32 / sample.total.max(1) as f32;
             ui.add(
-                egui::ProgressBar::new(fraction)
+                egui::ProgressBar::new(fraction.clamp(0.0, 1.0))
                     .desired_height(5.0)
                     .fill(ui.visuals().hyperlink_color),
             );
-            let space = format!("{} / {}", bytes(*free), bytes(*total));
+            let space = format!("{} / {}", bytes(sample.free), bytes(sample.total));
             let label = lang.text("Free", "المتاح");
-            ui.label(
-                RichText::new(if lang.arabic() {
-                    format!("{space}   {label}")
+            let free = if lang.arabic() {
+                format!("{space}   {label}")
+            } else {
+                format!("{label}   {space}")
+            };
+            ui.label(RichText::new(free).size(12.5).weak());
+            if let Some(source) = &sample.source {
+                let label = lang.text("Source volume", "وحدة تخزين المصدر");
+                let text = if lang.arabic() {
+                    format!("{}   {label}", source.label)
                 } else {
-                    format!("{label}   {space}")
-                })
-                .size(12.5)
-                .weak(),
-            );
+                    format!("{label}   {}", source.label)
+                };
+                ui.add(egui::Label::new(RichText::new(&text).weak()).truncate())
+                    .on_hover_text(text);
+            }
+        });
+    }
+}
+
+impl App {
+    fn disk_paths(&self) -> Option<DiskPaths> {
+        let fields = |archive: &str, output: &str| {
+            (!output.trim().is_empty()).then(|| DiskPaths {
+                output: output.trim().into(),
+                archive: (!archive.trim().is_empty()).then(|| archive.trim().into()),
+            })
+        };
+        match self.view {
+            View::Extract => {
+                #[cfg(windows)]
+                if self.batch.is_some() {
+                    return None;
+                }
+                if let Some(report) = &self.preflight {
+                    return Some(DiskPaths {
+                        output: self
+                            .completed_output
+                            .as_ref()
+                            .unwrap_or(&report.output)
+                            .clone(),
+                        archive: Some(report.archive.clone()),
+                    });
+                }
+                if let Some(output) = &self.operation_output {
+                    return Some(DiskPaths {
+                        output: output.clone(),
+                        archive: Some(self.archive.trim().into()),
+                    });
+                }
+                fields(&self.archive, &self.output)
+            }
+            View::Resume => self.recovery.as_ref().map(|status| DiskPaths {
+                output: status.output.clone(),
+                archive: Some(status.archive.clone()),
+            }),
+            View::Salvage => fields(&self.salvage_archive, &self.salvage_output),
+            _ => None,
         }
+    }
+
+    pub(crate) fn destination_volume(&self, output: &Path) -> Option<&str> {
+        self.disk
+            .paths
+            .as_ref()
+            .filter(|paths| paths.output == output)
+            .and(self.disk.sample.as_ref())
+            .map(|reading| reading.destination.label.as_str())
+    }
+
+    pub fn refresh_disk(&mut self, ctx: &egui::Context) {
+        let paths = self.disk_paths();
+        let now = Instant::now();
+        if self.disk.refresh(paths, now, volume::read) {
+            ctx.request_repaint();
+        }
+        if let Some(updated) = self.disk.updated {
+            ctx.request_repaint_after(DISK_REFRESH.saturating_sub(now - updated));
+        }
+    }
+
+    pub fn disk_in_content(ctx: &egui::Context) -> bool {
+        let size = ctx.content_rect().size();
+        size.x < 900.0 || size.y < 730.0
+    }
+
+    pub fn show_disk(&mut self, ui: &mut Ui) {
+        self.refresh_disk(ui.ctx());
+        self.disk.show(ui, self.language);
     }
 }
 
@@ -224,11 +328,9 @@ impl App {
                             for &page in View::PAGES {
                                 if page == View::Settings {
                                     let room = bottom - ui.next_widget_position().y;
-                                    if !compact && room > 150.0 {
-                                        ui.add_space(room - 126.0);
-                                        ui.with_layout(Layout::top_down(lang.align()), |ui| {
-                                            self.disk.show(ui, lang)
-                                        });
+                                    if !Self::disk_in_content(ctx) && self.disk_paths().is_some() {
+                                        ui.add_space((room - 160.0).max(0.0));
+                                        self.show_disk(ui);
                                     } else {
                                         ui.add_space((room - 67.0).max(0.0));
                                     }
@@ -347,5 +449,143 @@ impl App {
                 self.new_extraction();
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io;
+
+    fn reading(destination: &str, source: Option<&str>) -> Reading {
+        let volume = |label: &str| volume::Volume::new(label.into(), label.into());
+        Reading {
+            destination: volume(destination),
+            source: source.map(volume),
+            free: 64 * 1024 * 1024,
+            total: 128 * 1024 * 1024,
+        }
+    }
+
+    #[test]
+    fn destination_refresh_follows_edits_and_the_selected_task() {
+        let mut app = App {
+            archive: r"R:\archives\sample.zip".into(),
+            output: r"R:\out\sample".into(),
+            salvage_archive: r"R:\other.zip".into(),
+            salvage_output: r"C:\salvage\new".into(),
+            ..App::default()
+        };
+        let now = Instant::now();
+        let probe = |output: &Path, archive: Option<&Path>| {
+            let sample = match (output.to_str().unwrap(), archive.unwrap().to_str().unwrap()) {
+                (r"R:\out\sample", r"R:\archives\sample.zip") => reading("R:", None),
+                (r"C:\new\sample", r"R:\archives\sample.zip")
+                | (r"C:\salvage\new", r"R:\other.zip") => reading("C:", Some("R:")),
+                _ => panic!("Unexpected task paths"),
+            };
+            Ok(sample)
+        };
+        assert!(app.disk.refresh(app.disk_paths(), now, probe));
+        assert_eq!(app.disk.sample.as_ref().unwrap().destination.label, "R:");
+        assert!(app.disk.sample.as_ref().unwrap().source.is_none());
+        assert!(
+            !app.disk
+                .refresh(app.disk_paths(), now, |_, _| unreachable!())
+        );
+
+        app.output = r"C:\new\sample".into();
+        assert!(app.disk.refresh(app.disk_paths(), now, probe));
+        let sample = app.disk.sample.as_ref().unwrap();
+        assert_eq!(sample.destination.label, "C:");
+        assert_eq!(sample.source.as_ref().unwrap().label, "R:");
+
+        app.view = View::Salvage;
+        assert!(app.disk.refresh(app.disk_paths(), now, probe));
+        assert!(
+            app.disk
+                .refresh(app.disk_paths(), now + DISK_REFRESH, |_, _| {
+                    Err(io::ErrorKind::NotConnected.into())
+                })
+        );
+        assert!(app.disk.sample.is_none());
+
+        app.view = View::Resume;
+        assert!(
+            app.disk
+                .refresh(app.disk_paths(), now + DISK_REFRESH, |_, _| unreachable!())
+        );
+        assert!(app.disk.paths.is_none());
+    }
+
+    #[test]
+    fn destination_meter_renders_with_mirrored_alignment_and_clears_unavailable_space() {
+        let now = Instant::now();
+        let mut disk = DiskUsage::default();
+        let paths = || {
+            Some(DiskPaths {
+                output: r"R:\out".into(),
+                archive: None,
+            })
+        };
+        disk.refresh(paths(), now, |_, _| {
+            Ok(reading(
+                r"R:\a-long-mounted-volume-name-for-the-sidebar\",
+                Some("C:"),
+            ))
+        });
+        let context = egui::Context::default();
+        let _logo = crate::appearance::setup(&context, Theme::Obsidian);
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(198.0, 230.0));
+        let render = |lang: Language, disk: &DiskUsage| {
+            context
+                .run(
+                    egui::RawInput {
+                        screen_rect: Some(screen),
+                        ..Default::default()
+                    },
+                    |ctx| {
+                        egui::CentralPanel::default().show(ctx, |ui| disk.show(ui, lang));
+                    },
+                )
+                .shapes
+                .into_iter()
+                .filter_map(|shape| match shape.shape {
+                    egui::Shape::Text(text) => Some((
+                        text.galley.job.text.clone(),
+                        text.galley.rect.translate(text.pos.to_vec2()),
+                    )),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        for (language, title) in [
+            (Language::English, "Destination volume"),
+            (Language::Arabic, "وحدة تخزين الوجهة"),
+            (Language::Spanish, "Volumen de destino"),
+            (Language::French, "Volume de destination"),
+        ] {
+            let shapes = render(language, &disk);
+            let title = if language.arabic() {
+                language.text("Destination volume", title)
+            } else {
+                Cow::Borrowed(title)
+            };
+            let (_, rect) = shapes.iter().find(|(text, _)| text == &title).unwrap();
+            assert_eq!(rect.center().x > screen.center().x, language.arabic());
+            assert!(shapes.iter().any(|(text, _)| text.contains("64.0 MiB")));
+            assert!(shapes.iter().any(|(text, _)| text.contains("C:")));
+            assert!(shapes.iter().all(|(_, rect)| screen.contains_rect(*rect)));
+        }
+        disk.refresh(paths(), now + DISK_REFRESH, |_, _| {
+            Err(io::ErrorKind::NotConnected.into())
+        });
+        let shapes = render(Language::English, &disk);
+        assert!(shapes.iter().any(|(text, _)| text == "Space unavailable"));
+        assert!(
+            !shapes
+                .iter()
+                .any(|(text, _)| text.contains("MiB") || text.contains("R:"))
+        );
     }
 }

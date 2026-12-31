@@ -1,0 +1,25 @@
+   Compiling arcsafe-core v1.0.0 (<workspace>\crates\core)
+   Compiling arcsafe-gui v1.0.0 (<workspace>\crates\gui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.66s
+     Running unittests src\main.rs (target\debug\build\arcsafe-gui/2be2030a90e177a3\out\arcsafe_gui-2be2030a90e177a3.exe)
+
+running 16 tests
+test queue::approval::tests::only_a_checked_review_can_send_its_token ... ok
+test queue::batch::tests::additions_keep_the_selected_mode_and_group_reversed_rar_parts ... ok
+test queue::batch::tests::batch_does_not_auto_start_pending_jobs_or_inherit_shutdown_confirmation ... ok
+test queue::batch::tests::batch_uses_separate_safe_outputs_and_persists_before_start ... ok
+test queue::batch::tests::duplicate_destination_rolls_back_the_batch ... ok
+test queue::batch::tests::max_space_batch_waits_for_every_archive_even_after_reopen ... ok
+test queue::batch::tests::named_folder_for_a_split_set_stays_inside_chosen_parent ... ok
+test queue::batch::tests::next_archive_requires_new_consent_and_uses_its_own_output ... ok
+test queue::batch::tests::picker_and_drop_support_one_or_many_without_starting_a_job ... ok
+test queue::batch::tests::split_parts_and_duplicate_inputs_create_one_entry ... ok
+test queue::tests::a_confirmed_shutdown_countdown_requires_every_job_to_succeed ... ok
+test queue::tests::jobs_can_overlap_only_when_all_disk_numbers_are_disjoint ... ok
+test queue::tests::legacy_safe_default_and_reopening_never_arms_max_space ... ok
+test queue::tests::queue_resolves_disjoint_windows_disks ... ignored, requires generated ZIP fixtures on two disposable Windows disks
+test queue::tests::rejects_shared_parts_nested_output_and_journal_aliases ... ok
+test queue::tests::same_disk_and_max_space_reviews_reserve_the_worker_slot ... ok
+
+test result: ok. 15 passed; 0 failed; 1 ignored; 0 measured; 21 filtered out; finished in 0.20s
+

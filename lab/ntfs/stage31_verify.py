@@ -141,6 +141,8 @@ def main():
             execute(binary, 'resume', journal)
             found = {p.relative_to(output).as_posix(): sha(p) for p in output.rglob('*') if p.is_file()}
             reference = {name: hashlib.sha256(content).hexdigest() for name, content in expected.items()}
+            assert {name: (output / name).stat().st_size for name in found} == {
+                name: len(content) for name, content in expected.items()}
             assert found == reference, (archive.name, found, reference)
             assert before == sha(archive), archive.name
             status = execute(binary, 'status', journal)
@@ -150,6 +152,7 @@ def main():
             execute(binary, 'extract', archive, '-o', selected_output, '--select', selected)
             selected_hashes = {p.relative_to(selected_output).as_posix(): sha(p) for p in selected_output.rglob('*') if p.is_file()}
             assert selected_hashes == {selected: reference[selected]}
+            assert (selected_output / selected).stat().st_size == len(expected[selected])
             refusal = execute(binary, 'plan', archive, '-o', root / 'refused', '--mode', 'max-space', check=False)
             if archive.name != 'sample.ar':
                 assert 'Refused:' in refusal.stdout or refusal.returncode != 0, archive.name

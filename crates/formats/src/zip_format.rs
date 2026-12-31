@@ -504,6 +504,15 @@ fn split_end_record(file: &mut (impl Read + Seek)) -> Result<bool> {
     ))
 }
 
+// Damaged encrypted inputs can also fail the ZIP password check. Do not
+// forward the decoder's definitive password diagnosis in that case.
+fn zip_open_error(error: zip::result::ZipError) -> anyhow::Error {
+    match error {
+        zip::result::ZipError::InvalidPassword => ArchivePassword.into(),
+        other => other.into(),
+    }
+}
+
 pub fn stream(
     file: impl Read + Seek,
     password: Option<&[u8]>,
@@ -517,7 +526,8 @@ pub fn stream(
         }
         let encrypted = zip.by_index_raw(ordinal)?.encrypted();
         let mut item = if encrypted {
-            zip.by_index_decrypt(ordinal, password.context(crate::ZipPassword)?)?
+            zip.by_index_decrypt(ordinal, password.context(crate::ZipPassword)?)
+                .map_err(zip_open_error)?
         } else {
             zip.by_index(ordinal)?
         };

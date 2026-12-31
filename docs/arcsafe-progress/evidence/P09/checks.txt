@@ -1,0 +1,9 @@
+fmt exit=0 seconds=1.60
+clippy exit=0 seconds=5.32
+release exit=0 seconds=28.94
+smart-tests exit=0 seconds=7.06
+recovery exit=0 seconds=8.28
+calibration exit=0 seconds=29.14
+holdout exit=0 seconds=110.22
+workspace-tests exit=0 seconds=191.53
+safe-smoke exit=0 seconds=0.24

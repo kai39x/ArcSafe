@@ -1,0 +1,378 @@
+{
+  "seed": 2202,
+  "binary": {
+    "bytes": 14809088,
+    "sha256": "1047ee8a55c31dd13113ac206096218a5a7a8274c876d4a9eaca8b56318a310f"
+  },
+  "storage": {
+    "filesystem": "NTFS",
+    "fixed": true
+  },
+  "free_bytes": 420946317312,
+  "sample_interval_seconds": 0.05,
+  "older": {
+    "bytes": 14777856,
+    "sha256": "a3ca92612f40b7bb908765ab1c12038c5ca53d8c8f40590c2b040574ebdc7b74"
+  },
+  "review": {
+    "source_before": {
+      "bytes": 67108984,
+      "sha256": "9016f266a4d77fa1a32db7a6298c062a2b678702f532f628f19771f9ec839dea"
+    },
+    "source_after": {
+      "bytes": 67108984,
+      "sha256": "9016f266a4d77fa1a32db7a6298c062a2b678702f532f628f19771f9ec839dea"
+    },
+    "expected": {
+      "payload.bin": {
+        "bytes": 67108864,
+        "sha256": "73b356b3ebcefdad8dbbd45bddcedae2a18e61c7b7295e635d03c977915c186f"
+      }
+    },
+    "plan": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nAdaptive strategy: Truncation\nTruncation estimate: 75526144 bytes\nSparse streaming estimate: 26443776 bytes\nSpeed preference: The selected plan avoids an index pass and intermediate readbacks and syncs\nConfidence: Low (experimental comparison of checkpoint work)\nFormat: ZIP\nMode: max-space\nArchive bytes: 67108984\nOutput bytes: 67108864\nFree bytes: 420811923456\nEstimated peak additional bytes: 75526144\nLogical source bytes eligible for release: 67108984\nRelease strategy: Reverse truncation\nSource allocation: 67112960 bytes\nConventional output allocation: 67129344 bytes\nLargest indivisible write: 67108864 bytes\nJournal budget: 8192 bytes\nExpected source allocation release: 67112960 bytes\nOutput: \\\\?\\<trial>\\out\nJournal: \\\\?\\<trial>\\job.journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nAccepted: independent extents, supported publication protocol and enough estimated space.\n",
+    "smart": "Smart recommendation: safe\nSmart reason: Safe fits in the available space\nSafe peak: 75526144 bytes\nMax-Space peak: unavailable\nSmart decode worker limit: 1\nSource filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nFormat: ZIP\nMode: safe\nArchive bytes: 67108984\nOutput bytes: 67108864\nFree bytes: 420811923456\nEstimated peak additional bytes: 75526144\nLogical source bytes eligible for release: 0\nOutput: \\\\?\\<trial>\\out\nJournal: \\\\?\\<trial>\\job.journal\nAccepted: the source will be opened read-only.\n",
+    "consent_error": "Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nArcSafe: sample.zip: Pass --yes to confirm permanent release of source archive data\n",
+    "game": [
+      "Game recommendation: max-space",
+      "Game reason: The qualified Max-Space plan prioritizes recovering disk space",
+      "Game decode worker limit: 1",
+      "Release strategy: Reverse truncation"
+    ],
+    "only_fit": "Smart recommendation: max-space\nSmart reason: Safe needs more space; the qualified Max-Space plan fits\nSafe peak: 420836464640 bytes\nMax-Space peak: 420787382272 bytes\nSmart decode worker limit: 1\nSource filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nAdaptive strategy: Hole Punching\nTruncation estimate: 420836464640 bytes\nSparse streaming estimate: 420787382272 bytes\nSpeed preference: Only one eligible plan fits\nConfidence: Space eligibility only\nVerified streaming checkpoints: 4\nFormat: ZIP\nMode: max-space\nArchive bytes: 67108984\nOutput bytes: 67108864\nFree bytes: 420811923456\nKeep free: 420760938496 bytes\nEstimated peak additional bytes: 420787382272\nLogical source bytes eligible for release: 66060288\nEstimated free space needed above keep-free: 26443776 bytes\nRelease strategy: Member streaming\nSource allocation: 67112960 bytes\nConventional output allocation: 67129344 bytes\nLargest indivisible write: 16777216 bytes\nJournal budget: 12288 bytes\nExpected source allocation release: 65798144 bytes\nOutput: \\\\?\\<trial>\\out\nJournal: \\\\?\\<trial>\\job.journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nWarning: Streaming preflight verified the payloads and indexed restartable checkpoints.\nWarning: Streaming estimates credit conservative aligned release. Each batch checks actual available space before writing.\nAccepted: independent extents, supported publication protocol and enough estimated space.\n",
+    "refusal": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nAdaptive strategy: Unavailable\nTruncation estimate: 420877783040 bytes\nSparse streaming estimate: 420828700672 bytes\nSpeed preference: No eligible plan fits in the available space\nConfidence: No recommendation\nVerified streaming checkpoints: 4\nFormat: ZIP\nMode: max-space\nArchive bytes: 67108984\nOutput bytes: 67108864\nFree bytes: 420811923456\nKeep free: 420802256896 bytes\nEstimated peak additional bytes: 420828700672\nLogical source bytes eligible for release: 66060288\nEstimated free space needed above keep-free: 26443776 bytes\nRelease strategy: Member streaming\nSource allocation: 67112960 bytes\nConventional output allocation: 67129344 bytes\nLargest indivisible write: 16777216 bytes\nJournal budget: 12288 bytes\nExpected source allocation release: 65798144 bytes\nOutput: \\\\?\\<trial>\\out\nJournal: \\\\?\\<trial>\\job.journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nWarning: Streaming preflight verified the payloads and indexed restartable checkpoints.\nWarning: Streaming estimates credit conservative aligned release. Each batch checks actual available space before writing.\nRefused: Insufficient free space: 420811923456 bytes available, 420828700672 estimated required\n",
+    "fallback": "Source filesystem: NTFS\nOutput filesystem: NTFS\nQualified source release: truncation=true, hole punching=true\nAdaptive strategy: Hole Punching\nTruncation estimate: 58748928 bytes\nSparse streaming estimate: 26378240 bytes\nSpeed preference: Available evidence does not support a speed ranking; using the lower modeled peak\nConfidence: Space estimate only\nVerified streaming checkpoints: 4\nFormat: ZIP\nMode: max-space\nArchive bytes: 52429012\nOutput bytes: 52428800\nFree bytes: 420692267008\nEstimated peak additional bytes: 26378240\nLogical source bytes eligible for release: 50331648\nRelease strategy: Member streaming\nSource allocation: 52432896 bytes\nConventional output allocation: 52469760 bytes\nLargest indivisible write: 16777216 bytes\nJournal budget: 12288 bytes\nExpected source allocation release: 50069504 bytes\nOutput: \\\\?\\<trial>\\fallback\\out\nJournal: \\\\?\\<trial>\\fallback\\job.journal\nWarning: Max-Space permanently releases data from the original archive. If this is your only copy, the original archive cannot be recovered.\nWarning: Streaming preflight verified the payloads and indexed restartable checkpoints.\nWarning: Streaming estimates credit conservative aligned release. Each batch checks actual available space before writing.\nAccepted: independent extents, supported publication protocol and enough estimated space.\n"
+  },
+  "recovery": [
+    {
+      "writer": "candidate",
+      "extraction_args": [
+        "extract",
+        "sample.zip",
+        "-o",
+        "out",
+        "--journal",
+        "job.journal",
+        "--mode",
+        "max-space",
+        "--workers",
+        "1",
+        "--prefer-speed",
+        "--yes"
+      ],
+      "stop": {
+        "exit": 1,
+        "checkpoints": [
+          "CHECKPOINT 1 JournalCreated",
+          "CHECKPOINT 1 StageWriting",
+          "CHECKPOINT 1 StageSynced",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 Staged",
+          "CHECKPOINT 1 Renamed",
+          "CHECKPOINT 1 DirectoriesSynced",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 Published",
+          "CHECKPOINT 1 BeforeTruncate"
+        ]
+      },
+      "point": "BeforeTruncate",
+      "killed": false,
+      "source_at_stop": {
+        "bytes": 67108984,
+        "sha256": "9016f266a4d77fa1a32db7a6298c062a2b678702f532f628f19771f9ec839dea"
+      },
+      "journal_at_stop": {
+        "bytes": 1858,
+        "sha256": "f8d40227c036a15bbe30faf44920cd9752657906b683c9d5dbfa4dcc621252ed"
+      },
+      "resume_args": [
+        "resume",
+        "job.journal",
+        "--yes"
+      ],
+      "strategy": "Reverse truncation",
+      "source_after": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "checkpoint": {
+        "completed": 1,
+        "done": true,
+        "index": null,
+        "pending": null,
+        "recordedLength": 0
+      }
+    },
+    {
+      "writer": "candidate",
+      "extraction_args": [
+        "extract",
+        "sample.zip",
+        "-o",
+        "out",
+        "--journal",
+        "job.journal",
+        "--mode",
+        "max-space",
+        "--workers",
+        "1",
+        "--prefer-speed",
+        "--yes"
+      ],
+      "stop": {
+        "exit": 1,
+        "checkpoints": [
+          "CHECKPOINT 1 JournalCreated",
+          "CHECKPOINT 1 StageWriting",
+          "CHECKPOINT 1 StageSynced",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 Staged",
+          "CHECKPOINT 1 Renamed",
+          "CHECKPOINT 1 DirectoriesSynced",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 Published",
+          "CHECKPOINT 1 BeforeTruncate",
+          "CHECKPOINT 1 Truncated"
+        ]
+      },
+      "point": "Truncated",
+      "killed": true,
+      "source_at_stop": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "journal_at_stop": {
+        "bytes": 1858,
+        "sha256": "0c71f43b9e33cb06737a7a088348e8695ac8ffe36c91cb9c9f7c3ad6cc9d30c5"
+      },
+      "resume_args": [
+        "resume",
+        "job.journal",
+        "--yes"
+      ],
+      "strategy": "Reverse truncation",
+      "source_after": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "checkpoint": {
+        "completed": 1,
+        "done": true,
+        "index": null,
+        "pending": null,
+        "recordedLength": 0
+      }
+    },
+    {
+      "writer": "candidate",
+      "extraction_args": [
+        "extract",
+        "sample.zip",
+        "-o",
+        "out",
+        "--journal",
+        "job.journal",
+        "--mode",
+        "max-space",
+        "--workers",
+        "1",
+        "--keep-free",
+        "268435456",
+        "--prefer-speed",
+        "--yes"
+      ],
+      "stop": {
+        "exit": 1,
+        "checkpoints": [
+          "CHECKPOINT 1 JournalCreated",
+          "CHECKPOINT 1 StreamBatchWriting",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 StreamChunkReady"
+        ]
+      },
+      "point": "StreamChunkReady",
+      "killed": false,
+      "source_at_stop": {
+        "bytes": 67108984,
+        "sha256": "9016f266a4d77fa1a32db7a6298c062a2b678702f532f628f19771f9ec839dea"
+      },
+      "journal_at_stop": {
+        "bytes": 3068,
+        "sha256": "6d4b556ccde83dcc48054a40c2cdb07b0fc1c521de82bef53e59c2f6a08eb733"
+      },
+      "resume_args": [
+        "resume",
+        "job.journal",
+        "--yes"
+      ],
+      "strategy": "Member streaming",
+      "source_after": {
+        "bytes": 67108984,
+        "sha256": "51a01e02f72461ad773b07f27e94e9176d9c8a8ee953ab453fe49e426b4951ea"
+      },
+      "checkpoint": {
+        "completed": 1,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 65998848,
+        "recordedHoleBytes": 66060288,
+        "recordedLength": 0,
+        "sourceLength": 67108984,
+        "streamBatchEnd": null,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      }
+    },
+    {
+      "writer": "candidate",
+      "extraction_args": [
+        "extract",
+        "sample.zip",
+        "-o",
+        "out",
+        "--journal",
+        "job.journal",
+        "--mode",
+        "max-space",
+        "--workers",
+        "1",
+        "--keep-free",
+        "268435456",
+        "--prefer-speed",
+        "--yes"
+      ],
+      "stop": {
+        "exit": 1,
+        "checkpoints": [
+          "CHECKPOINT 1 JournalCreated",
+          "CHECKPOINT 1 StreamBatchWriting",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 StreamChunkReady",
+          "CHECKPOINT 1 StreamSparseMarked",
+          "CHECKPOINT 1 StreamHoleZeroed"
+        ]
+      },
+      "point": "StreamHoleZeroed",
+      "killed": true,
+      "source_at_stop": {
+        "bytes": 67108984,
+        "sha256": "431f64a328eed6389c4d829b50940d584f35ebfac87b591b0bc2c329f4365755"
+      },
+      "journal_at_stop": {
+        "bytes": 3069,
+        "sha256": "64a118ef1f3637086865a54e12bb3983dbdecd20b43dfca3075f673f670cc0a5"
+      },
+      "resume_args": [
+        "resume",
+        "job.journal",
+        "--yes"
+      ],
+      "strategy": "Member streaming",
+      "source_after": {
+        "bytes": 67108984,
+        "sha256": "51a01e02f72461ad773b07f27e94e9176d9c8a8ee953ab453fe49e426b4951ea"
+      },
+      "checkpoint": {
+        "completed": 1,
+        "done": true,
+        "holePunch": true,
+        "index": null,
+        "pending": null,
+        "recordedAllocatedRelease": 65998848,
+        "recordedHoleBytes": 66060288,
+        "recordedLength": 0,
+        "sourceLength": 67108984,
+        "streamBatchEnd": null,
+        "streamChunks": 0,
+        "streamOutputBytes": 0,
+        "streamPending": false
+      }
+    },
+    {
+      "writer": "older",
+      "extraction_args": [
+        "extract",
+        "sample.zip",
+        "-o",
+        "out",
+        "--journal",
+        "job.journal",
+        "--mode",
+        "max-space",
+        "--workers",
+        "1",
+        "--eof-only",
+        "--yes"
+      ],
+      "stop": {
+        "exit": 1,
+        "checkpoints": [
+          "CHECKPOINT 1 JournalCreated",
+          "CHECKPOINT 1 StageWriting",
+          "CHECKPOINT 1 StageSynced",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 Staged",
+          "CHECKPOINT 1 Renamed",
+          "CHECKPOINT 1 DirectoriesSynced",
+          "CHECKPOINT 1 JournalBeforeWrite",
+          "CHECKPOINT 1 JournalMidWrite",
+          "CHECKPOINT 1 JournalBeforeSync",
+          "CHECKPOINT 1 JournalAfterSync",
+          "CHECKPOINT 1 Published",
+          "CHECKPOINT 1 BeforeTruncate",
+          "CHECKPOINT 1 Truncated"
+        ]
+      },
+      "point": "Truncated",
+      "killed": true,
+      "source_at_stop": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "journal_at_stop": {
+        "bytes": 1763,
+        "sha256": "81993f9fb0dcb29de8fe4ea5c75bfa8c75c572217e4b1e70b2a9fbb4d0d70f0f"
+      },
+      "resume_args": [
+        "resume",
+        "job.journal",
+        "--yes"
+      ],
+      "strategy": "Reverse truncation",
+      "source_after": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "checkpoint": {
+        "completed": 1,
+        "done": true,
+        "index": null,
+        "pending": null,
+        "recordedLength": 0
+      }
+    }
+  ]
+}

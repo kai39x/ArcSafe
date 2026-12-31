@@ -1,0 +1,314 @@
+   Compiling arcsafe-core v1.0.0 (<repo>\crates\core)
+   Compiling arcsafe-cli v1.0.0 (<repo>\crates\cli)
+   Compiling arcsafe-gui v1.0.0 (<repo>\crates\gui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.84s
+     Running unittests src\main.rs (target\debug\build\arcsafe-cli/544aa581f9a1ce65\out\arcsafe-544aa581f9a1ce65.exe)
+
+running 1 test
+test tests::keep_free_uses_whole_bytes_and_binary_units ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\arcsafe-core/7cf3d7f786ffe1b6\out\arcsafe_core-7cf3d7f786ffe1b6.exe)
+
+running 67 tests
+test engine::parallel::tests::batch_feedback_reduces_and_recovers_worker_width ... ok
+test engine::parallel::tests::batch_returns_plan_order_when_second_worker_finishes_first ... ok
+test engine::parallel::tests::safe_zip_budget_limits_batches_under_pressure_and_in_queue_workers ... ok
+test engine::queue::tests::queue_rechecks_identity_under_lock_before_journal_creation ... ok
+test engine::queue::tests::queue_resume_refuses_unconfirmed_or_changed_checkpoint ... ok
+test engine::space::entry_capacity_resolves_the_current_directory ... ok
+test engine::space::sampling_follows_the_current_directory_instead_of_reusing_an_old_handle ... ok
+test engine::tests::adaptive_stream_resumes_an_authorized_group ... ok
+test engine::tests::buffered_decoders_match_the_serial_reference ... ok
+test engine::tests::buffered_max_space_commits_only_the_current_cut_and_resumes ... ok
+test engine::tests::buffered_safe_cancels_a_batch_and_resumes_publication_in_order ... ok
+test engine::tests::buffered_safe_rejects_worker_decode_failure_before_publication ... ok
+test engine::tests::changed_source_and_full_bad_journal_frame_are_rejected ... ok
+test engine::tests::checked_resume_rejects_replacement_with_the_same_paths ... ok
+test engine::tests::crash_child ... ok
+test engine::tests::crc_corruption_prevents_first_cut ... ok
+test engine::tests::damaged_journal_plan_and_intermediate_frames_are_rejected ... ok
+test engine::tests::destructive_resume_at_each_boundary_without_data_loss ... ok
+test engine::tests::failed_publication_preserves_existing_name_and_staged_payload ... ok
+test engine::tests::final_is_read_again_at_the_last_pre_cut_boundary ... ok
+test engine::tests::ntfs_zip64_rejects_tail_damage_without_published_record ... ok
+test engine::tests::ntfs_zip64_resume_checks_prefix_and_output_when_eof_rolls_back ... ok
+test engine::tests::phase23_storage_full_after_release ... ok
+test engine::tests::phase24_storage_full_after_release ... ok
+test engine::tests::phase25_storage_full_after_release ... ok
+test engine::tests::phase26_storage_full_after_release ... ok
+test engine::tests::removal_accepts_download_metadata_but_refuses_extra_payloads ... ok
+test engine::tests::removal_finishes_sparse_archives_after_output_verification ... ok
+test engine::tests::removal_keeps_checkpoint_and_requires_resume_consent ... ok
+test engine::tests::removal_rechecks_outputs_before_unlink ... ok
+test engine::tests::removal_requires_max_space_and_separate_consent ... ok
+test engine::tests::replacement_refuses_edits_after_preflight_or_staging ... ok
+test engine::tests::resume_rejects_changed_retained_zip_prefix_after_cut ... ok
+test engine::tests::reviewed_deflate_checks_payload_identity_destination_and_space ... ok
+test engine::tests::safe_existing_policies_survive_interruption_and_preserve_source ... ok
+test engine::tests::safe_resume_rejects_same_size_change_to_published_file ... ok
+test engine::tests::safe_resumes_after_worker_kill_at_each_boundary ... ok
+test engine::tests::sampling_cancel_before_release_keeps_source_and_resumes ... ok
+test engine::tests::sampling_restarts_after_wait_and_preserves_event_order ... ok
+test engine::tests::solid_seven_checks_every_published_member_before_cutting_the_block ... ok
+test engine::tests::solid_seven_resumes_inside_a_block_and_on_both_sides_of_cut_recording ... ok
+test engine::tests::solid_stream_falls_back_to_whole_block_without_restart ... ok
+test engine::tests::solid_stream_restarts_inside_single_and_split_blocks ... ok
+test engine::tests::sparse_release_is_explicit_and_refuses_compressed_zip ... ok
+test engine::tests::sparse_release_preserves_eof_and_recovers_at_publication_and_hole_boundaries ... ok
+test engine::tests::staged_reserve_tracks_live_quota_and_independent_journal ... ok
+test engine::tests::staged_volume_is_per_handle_and_requires_a_known_output ... ok
+test engine::tests::torn_cut_record_and_modified_final_are_detected ... ok
+test engine::tests::torn_journal_tail_and_unflushed_staged_name_are_recoverable ... ok
+test engine::tests::validate_pending_zip_checkpoint_before_and_after_simulated_cut ... ok
+test engine::tests::verify_first_detects_damage_ahead_of_the_first_cut_and_restore_rebuilds_the_prefix ... ok
+test engine::tests::waits_on_space_failure_and_reopens_the_journal ... ok
+test engine::tests::windows_7z_reports_largest_solid_block_and_releases_non_solid_files ... ok
+test engine::tests::windows_rar_recovers_after_truncation_without_a_cut_record ... ok
+test engine::tests::windows_zip64_admits_bzip2_and_zstandard_and_recovers_between_cuts ... ok
+test filesystem::tests::apfs_features_do_not_qualify_source_release ... ok
+test filesystem::tests::fat_limit_and_release_qualification_are_independent ... ok
+test plan::tests::detects_file_directory_collisions_and_unicode_aliases ... ok
+test plan::tests::peak_matches_a_block_allocation_simulation ... ok
+test plan::tests::split_allocation_rounds_each_physical_volume ... ok
+test release_choice::tests::excludes_refusals_and_falls_back_when_comparison_lacks_evidence ... ok
+test release_choice::tests::selects_less_work_within_the_total_space_budget ... ok
+test simulation::tests::sampling_keeps_extrema_in_order_and_preserves_signed_shortfall ... ok
+test smart::tests::workers_use_the_rate_cap_and_available_cpus ... ok
+test streaming::tests::adaptive_batch_respects_available_headroom_and_member_size ... ok
+test streaming::tests::adaptive_groups_verified_points_as_space_changes ... ok
+test streaming::tests::restarts_deflate_at_bit_boundaries_with_dictionary ... ok
+
+test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 89.50s
+
+     Running tests\extended_formats.rs (target\debug\build\arcsafe-core/8ca8b36ff3f240ad\out\extended_formats-8ca8b36ff3f240ad.exe)
+
+running 3 tests
+test new_zip_and_seven_zip_codecs_preserve_unicode_payloads_and_resume ... ok
+test ntfs_long_unicode_component ... ok
+test xz_zip_ntfs_tail_release_and_resume ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.56s
+
+     Running tests\formats.rs (target\debug\build\arcsafe-core/bf4018435dae7980\out\formats-bf4018435dae7980.exe)
+
+running 16 tests
+test automatic_max_space_streams_stored_and_verifies_the_whole_bzip2_member ... ok
+test compressed_tar_forward_release_and_resume ... ok
+test encrypted_rar_headers_require_password_and_preserve_source ... ok
+test encrypted_zip_and_password_retry ... ok
+test extract_here_refuses_a_member_named_like_the_source_or_an_existing_file ... ok
+test extract_here_reuses_directories_preserves_source_and_resumes ... ok
+test incomplete_archives_are_never_reported_healthy ... ok
+test integrity_check_distinguishes_damage_from_unverified_and_only_reads ... ok
+test rar_safe_preserves_original_and_supports_selection ... ok
+test refusal_reasons_and_split_signature ... ok
+test reserve_changes_preflight_budget_and_7z_stream_accepts_configured_threads ... ok
+test safe_streams_preserve_source ... ok
+test selective_extraction_handles_stream_dependencies_and_rejects_stale_preview ... ok
+test selective_zip_resumes_only_the_reviewed_entries ... ok
+test unsafe_paths_and_space_checked_before_start ... ok
+test zip64_aes_authentication_precedes_any_cut_and_survives_resume ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.07s
+
+     Running tests\manager.rs (target\debug\build\arcsafe-core/11a7010e2324f591\out\manager-11a7010e2324f591.exe)
+
+running 3 tests
+test edit_zip_verifies_retained_data_and_metadata_and_preserves_original ... ok
+test nested_expansion_is_atomic_on_limit_conflict_and_bad_path ... ok
+test tar_links_are_browsable_and_only_direct_hard_links_can_be_copied ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests\pack.rs (target\debug\build\arcsafe-core/55ae14fe4a5db3ae\out\pack-55ae14fe4a5db3ae.exe)
+
+running 3 tests
+test pack_conflicts_and_concurrent_publication_preserve_existing_names ... ok
+test pack_rejects_duplicate_member_names_before_writing ... ok
+test pack_round_trips_zip_and_seven_zip_with_numbered_encrypted_parts ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.96s
+
+     Running tests\recovery.rs (target\debug\build\arcsafe-core/4d0c3575697ade9a\out\recovery-4d0c3575697ade9a.exe)
+
+running 3 tests
+test recovery_backups_torn_tail_and_refuses_complete_corrupt_frames ... ok
+test recovery_diagnoses_changed_and_missing_outputs_and_discovers_unfinished_jobs ... ok
+test recovery_reports_a_cut_and_restores_the_remaining_member ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+     Running tests\restore.rs (target\debug\build\arcsafe-core/31c1aa681204a7d3\out\restore-31c1aa681204a7d3.exe)
+
+running 2 tests
+test native_tar_and_ar_restore_retained_prefix ... ok
+test native_zip_rebuilds_index_and_preserves_packed_bytes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.17s
+
+     Running tests\salvage.rs (target\debug\build\arcsafe-core/edab55b18e32eef9\out\salvage-edab55b18e32eef9.exe)
+
+running 7 tests
+test central_directory_descriptor_damage_warns_and_preserves_verified_payloads ... ok
+test central_directory_recovers_after_corrupted_local_header ... ok
+test encrypted_and_symlink_members_are_not_published ... ok
+test incomplete_zip_zip64_and_streaming_descriptor_salvage ... ok
+test local_crc_failure_can_be_skipped_and_unknown_tail_is_reported ... ok
+test salvage_corrupt_member_requires_consent_and_preserves_source ... ok
+test unsafe_duplicate_paths_and_stale_review_are_refused ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+     Running tests\single_compressed.rs (target\debug\build\arcsafe-core/abd7555ee0276878\out\single_compressed-abd7555ee0276878.exe)
+
+running 4 tests
+test compressed_tar_alias_and_empty_single_payload ... ok
+test single_compressed_ntfs_release_resume_and_single_unit_fallback ... ok
+test single_compressed_safe_inventory_integrity_and_extraction ... ok
+test single_compressed_without_checksums_is_safe_only ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.02s
+
+     Running tests\smart.rs (target\debug\build\arcsafe-core/eebf2c5314d10454\out\smart-eebf2c5314d10454.exe)
+
+running 4 tests
+test smart_does_not_offer_release_after_non_space_refusal ... ok
+test smart_preserves_selection_and_refuses_explicit_experimental_options ... ok
+test smart_safe_plan_is_read_only_and_journal_records_concrete_mode ... ok
+test speed_preference_rechecks_space_before_starting_the_reviewed_plan ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+
+     Running tests\source_checksum.rs (target\debug\build\arcsafe-core/6225484dc2d48294\out\source_checksum-6225484dc2d48294.exe)
+
+running 2 tests
+test changed_source_is_rejected_again_before_journal_creation ... ok
+test checks_source_sha256_and_sfv_before_extraction ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests\volumes.rs (target\debug\build\arcsafe-core/eeb049fb890b29e2\out\volumes-eeb049fb890b29e2.exe)
+
+running 19 tests
+test checksum_manifest_must_cover_every_physical_part ... ok
+test encrypted_pkware_zip_sets_are_verified_and_preserved ... ok
+test encrypted_rar_volume_sets_are_verified_and_preserved ... ok
+test experimental_rar_volumes_preserve_and_release_explicit_sets ... ok
+test extract_here_from_a_middle_zip64_part_keeps_the_entire_set ... ok
+test game_rejects_incomplete_volume_set_and_verifies_completed_outputs ... ok
+test ntfs_disk_zip_refuses_inconsistent_physical_footers_before_release ... ok
+test ntfs_disk_zip_resumes_from_an_intermediate_part_boundary ... ok
+test ntfs_split_7z_resumes_after_a_consumed_part_name_disappears ... ok
+test ntfs_zip_resumes_from_an_intermediate_part_boundary ... ok
+test parenthesized_rar_set_checks_completeness_and_supports_safe_game_selection ... ok
+test parenthesized_stored_rar_releases_allocation_mid_member_and_resumes ... ok
+test removal_prunes_consumed_parts_then_removes_first_on_verified_resume ... ok
+test reviewed_split_zip_rejects_changed_part_before_release ... ok
+test split_cut_rechecks_published_bytes_before_releasing_any_part ... ok
+test split_profiles_resume_without_modifying_any_part ... ok
+test split_rar_resume_refuses_new_duplicate_before_cut ... ok
+test split_worker ... ok
+test split_zip_resumes_after_killing_the_worker_mid_member ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.36s
+
+     Running unittests src\lib.rs (target\debug\build\arcsafe-deflate/34feca97bb98b376\out\arcsafe_deflate-34feca97bb98b376.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\arcsafe-formats/fd1dab731d0c2d25\out\arcsafe_formats-fd1dab731d0c2d25.exe)
+
+running 1 test
+test integrity::tests::encrypted_7z_decoder_failure_is_ambiguous_but_io_errors_are_not ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\main.rs (target\debug\build\arcsafe-gui/40135cbb56f37796\out\arcsafe_gui-40135cbb56f37796.exe)
+
+running 38 tests
+test drag::tests::explorer_data_offers_wide_file_paths ... ok
+test explorer::tests::here_always_keeps_the_archive_and_folder_uses_the_preference ... ok
+test explorer::tests::shell_launch_keeps_the_full_path_and_requires_one_archive ... ok
+test extract_ui::progress::tests::eta_requires_stable_recent_writes_excluding_the_resume_checkpoint ... ok
+test extract_ui::tests::actual_space_samples_have_distinct_labels_from_the_estimate ... ok
+test extract_ui::tests::decision_shows_fitting_and_refused_plans_at_narrow_width_in_all_languages ... ok
+test extract_ui::tests::progress_hides_eta_while_waiting_verifying_or_paused_and_resamples_on_resume ... ok
+test extract_ui::tests::speed_preference_and_resume_require_explicit_consent_on_generated_ntfs_zip ... ok
+test extract_ui::tests::unsupported_platform_offers_safe_and_keeps_the_archive ... ok
+test locale::tests::mirrors_only_rtl_brackets_in_display_labels ... ok
+test locale::tests::shapes_arabic_and_keeps_latin_and_numbers_in_order ... ok
+test locale::tests::vowel_marks_preserve_joining_and_follow_their_letter ... ok
+test queue::approval::tests::only_a_checked_review_can_send_its_token ... ok
+test queue::batch::tests::additions_keep_the_selected_mode_and_group_reversed_rar_parts ... ok
+test queue::batch::tests::batch_does_not_auto_start_pending_jobs_or_inherit_shutdown_confirmation ... ok
+test queue::batch::tests::batch_uses_separate_safe_outputs_and_persists_before_start ... ok
+test queue::batch::tests::duplicate_destination_rolls_back_the_batch ... ok
+test queue::batch::tests::max_space_batch_waits_for_every_archive_even_after_reopen ... ok
+test queue::batch::tests::named_folder_for_a_split_set_stays_inside_chosen_parent ... ok
+test queue::batch::tests::next_archive_requires_new_consent_and_uses_its_own_output ... ok
+test queue::batch::tests::picker_and_drop_support_one_or_many_without_starting_a_job ... ok
+test queue::batch::tests::split_parts_and_duplicate_inputs_create_one_entry ... ok
+test queue::tests::a_confirmed_shutdown_countdown_requires_every_job_to_succeed ... ok
+test queue::tests::jobs_can_overlap_only_when_all_disk_numbers_are_disjoint ... ok
+test queue::tests::legacy_safe_default_and_reopening_never_arms_max_space ... ok
+test queue::tests::queue_resolves_disjoint_windows_disks ... ignored, requires generated ZIP fixtures on two disposable Windows disks
+test queue::tests::rejects_shared_parts_nested_output_and_journal_aliases ... ok
+test queue::tests::same_disk_and_max_space_reviews_reserve_the_worker_slot ... ok
+test recent::tests::history_reloads_and_keeps_other_operations_when_one_finishes ... ok
+test settings::tests::all_preferences_round_trip_and_partial_settings_use_defaults ... ok
+test sidebar::tests::destination_meter_renders_with_mirrored_alignment_and_clears_unavailable_space ... ok
+test sidebar::tests::destination_refresh_follows_edits_and_the_selected_task ... ok
+test space::tests::simulator_draws_the_timeline_in_both_languages ... ok
+test space::tests::simulator_renders_low_space_fixture ... ignored, requires a generated two-member Stored ZIP on a disposable NTFS volume
+test space::volume::tests::reads_nearest_directory_without_creating_outputs ... ok
+test space::volume::tests::reads_second_volume ... ignored, requires a second mounted volume at ARCSAFE_P04_SECOND_ROOT
+test text_input::tests::arabic_joins_and_caret_boundaries_keep_logical_indices ... ok
+test updates::tests::accepts_only_numeric_release_tags ... ok
+
+test result: ok. 35 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 2.19s
+
+     Running unittests src\lib.rs (target\debug\build\arcsafe-ntfs/5688626eaf197dbf\out\arcsafe_ntfs-5688626eaf197dbf.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\arcsafe-testsupport/d205794e858e7fed\out\arcsafe_testsupport-d205794e858e7fed.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests arcsafe_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests arcsafe_deflate
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests arcsafe_formats
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests arcsafe_ntfs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests arcsafe_testsupport
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

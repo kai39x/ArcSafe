@@ -1,0 +1,19 @@
+{
+  "recorded_utc": "2026-12-28T20:54:25.8564506Z",
+  "os": "Windows 26H2 10.0.26300.10251",
+  "architecture": "X64",
+  "filesystem": "NTFS",
+  "drive_type": "Fixed",
+  "logical_processors": 12,
+  "cli": "arcsafe 1.0.0",
+  "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "python": "Python 3.12.10",
+  "plan_reference": "4b2b651c8b9a70baefdd04deca4384a6c54f3984",
+  "binaries_sha256": {
+    "p07": "8ae0cb17a134cedd12f486291953823853add710e13266f9ed54202e29bb7781",
+    "before": "f363c602ac9010965de23ab1f45c1191f2b568d726c6629c53e869dee56c1600",
+    "after": "542e05c50c40cdb39e52e523fc5cba34e23a4089845c74f504e6dc39bd20e10c",
+    "retained_rebuild": "a3ca92612f40b7bb908765ab1c12038c5ca53d8c8f40590c2b040574ebdc7b74"
+  }
+}

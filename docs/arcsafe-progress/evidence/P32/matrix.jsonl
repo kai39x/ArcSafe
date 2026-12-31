@@ -1,0 +1,118 @@
+{"cli": {"bytes": 14362624, "sha256": "b2d92726c94f958fbf5bd2868d92f5b7d67aa49f67acba4ec019eadf318fffd2"}, "helper": {"bytes": 9223168, "sha256": "cd5ec2462e0523b8a84feaa6f2057e489387f7c1d851e3191cf60ded210ed899"}, "old": {"bytes": 14203392, "sha256": "9111a52f5cf4cfd22f9f5ca135aef7b63d250003636e4106e127c39978cc9d71"}}
+{"test": "safe", "mode": "safe", "index": 0, "point": "JournalCreated", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 1, "point": "StageWriting", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 2, "point": "StageSynced", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 3, "point": "JournalBeforeWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 4, "point": "JournalMidWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 5, "point": "JournalBeforeSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 6, "point": "JournalAfterSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 7, "point": "Staged", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 8, "point": "Renamed", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 9, "point": "DirectoriesSynced", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 10, "point": "JournalBeforeWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 11, "point": "JournalMidWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 12, "point": "JournalBeforeSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 13, "point": "JournalAfterSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 14, "point": "Published", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 15, "point": "StageSynced", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 16, "point": "JournalBeforeWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 17, "point": "JournalMidWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 18, "point": "JournalBeforeSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 19, "point": "JournalAfterSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 20, "point": "Staged", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 21, "point": "Renamed", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 22, "point": "DirectoriesSynced", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 23, "point": "JournalBeforeWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 24, "point": "JournalMidWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 25, "point": "JournalBeforeSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 26, "point": "JournalAfterSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 27, "point": "Published", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 28, "point": "JournalBeforeWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 29, "point": "JournalMidWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 30, "point": "JournalBeforeSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 31, "point": "JournalAfterSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "safe", "index": 32, "point": "Done", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 0, "point": "JournalCreated", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 1, "point": "StageWriting", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 2, "point": "StageSynced", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 3, "point": "JournalBeforeWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 4, "point": "JournalMidWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 5, "point": "JournalBeforeSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 6, "point": "JournalAfterSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 7, "point": "Staged", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 8, "point": "Renamed", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 9, "point": "DirectoriesSynced", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 10, "point": "JournalBeforeWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 11, "point": "JournalMidWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 12, "point": "JournalBeforeSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 13, "point": "JournalAfterSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 14, "point": "Published", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 15, "point": "StageSynced", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 16, "point": "JournalBeforeWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 17, "point": "JournalMidWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 18, "point": "JournalBeforeSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 19, "point": "JournalAfterSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 20, "point": "Staged", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 21, "point": "Renamed", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 22, "point": "DirectoriesSynced", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 23, "point": "JournalBeforeWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 24, "point": "JournalMidWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 25, "point": "JournalBeforeSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 26, "point": "JournalAfterSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 27, "point": "Published", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 28, "point": "JournalBeforeWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 29, "point": "JournalMidWrite", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 30, "point": "JournalBeforeSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 31, "point": "JournalAfterSync", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "safe", "mode": "smart", "index": 32, "point": "Done", "verified": 2, "original": {"bytes": 133682, "sha256": "b585d638294452931ed297ba73da9974becb876aa309bd2556b8766ff88e6b13"}, "preserved": true}
+{"test": "max-space", "index": 0, "point": "JournalCreated", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 1, "point": "StageWriting", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 2, "point": "StageSynced", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 3, "point": "JournalBeforeWrite", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 4, "point": "JournalMidWrite", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 5, "point": "JournalBeforeSync", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 6, "point": "JournalAfterSync", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 7, "point": "Staged", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 8, "point": "Renamed", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 9, "point": "DirectoriesSynced", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 10, "point": "JournalBeforeWrite", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 11, "point": "JournalMidWrite", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 12, "point": "JournalBeforeSync", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 13, "point": "JournalAfterSync", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 14, "point": "Published", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 15, "point": "BeforeTruncate", "prefix": 266442, "checked": 0, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 16, "point": "Truncated", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 17, "point": "BeforeAllocation", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 18, "point": "CutSynced", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 19, "point": "JournalBeforeWrite", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 20, "point": "JournalMidWrite", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 21, "point": "JournalBeforeSync", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 22, "point": "JournalAfterSync", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 23, "point": "CutRecorded", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 24, "point": "StageSynced", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 25, "point": "JournalBeforeWrite", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 26, "point": "JournalMidWrite", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 27, "point": "JournalBeforeSync", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 28, "point": "JournalAfterSync", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 29, "point": "Staged", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 30, "point": "Renamed", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 31, "point": "DirectoriesSynced", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 32, "point": "JournalBeforeWrite", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 33, "point": "JournalMidWrite", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 34, "point": "JournalBeforeSync", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 35, "point": "JournalAfterSync", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 36, "point": "Published", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 37, "point": "BeforeTruncate", "prefix": 4133, "checked": 1, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 38, "point": "Truncated", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 39, "point": "BeforeAllocation", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 40, "point": "CutSynced", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 41, "point": "JournalBeforeWrite", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 42, "point": "JournalMidWrite", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 43, "point": "JournalBeforeSync", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 44, "point": "JournalAfterSync", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 45, "point": "CutRecorded", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 46, "point": "JournalBeforeWrite", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 47, "point": "JournalMidWrite", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 48, "point": "JournalBeforeSync", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 49, "point": "JournalAfterSync", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}
+{"test": "max-space", "index": 50, "point": "Done", "prefix": 0, "checked": 2, "refused_change": null, "verified": 2}

@@ -1,0 +1,1 @@
+python -B -X utf8 lab/performance/p08_small_files.py --before target/p09/before/arcsafe.exe --after target/release/arcsafe.exe --old-journal lab/performance/baselines/P01/arcsafe.exe --work target/p11 --recovery-only --output docs/arcsafe-progress/evidence/P11/journal-recovery.json

@@ -1,0 +1,4 @@
+fmt exit=0 seconds=0.89
+clippy exit=0 seconds=1.85
+workspace-tests exit=0 seconds=164.19
+gui-release exit=0 seconds=70.41

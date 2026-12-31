@@ -1,0 +1,2 @@
+b2d92726c94f958fbf5bd2868d92f5b7d67aa49f67acba4ec019eadf318fffd2  arcsafe.exe
+25925e2b5aff0e032290dd71e4d1de11dc10c02dc32fdafa7cae165ad54644cc  arcsafe-gui.exe
