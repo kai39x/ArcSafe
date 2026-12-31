@@ -1,12 +1,12 @@
 {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Archive extraction with preflight disk-space estimates and resumable jobs.",
     "homepage": "https://github.com/kai39x/ArcSafe",
     "license": "MIT|Apache-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/kai39x/ArcSafe/releases/download/v1.0.0/ArcSafe-Windows-x64.zip",
-            "hash": "a288a9b06582e44590d940d9fc91f45d529b7a064736607c6429c3f3953cb7b8"
+            "url": "https://github.com/kai39x/ArcSafe/releases/download/v1.0.1/ArcSafe-Windows-x64.zip",
+            "hash": "c38c0ff9a8de4df8b7a3e926d43f4fd0132eb1d7f3595c78976d0a86f4a7ce7d"
         }
     },
     "bin": "arcsafe.exe",
